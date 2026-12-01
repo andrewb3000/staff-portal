@@ -66,6 +66,11 @@ overrides:
   rimraf: ^6.1.4
   # GHSA-48c2-rrv3-qjmp, through cosmiconfig@7 (babel-plugin-macros).
   yaml@1: ^1.10.3
+  # GHSA-ghv9-86vm-4v8m. @hey-api/shared pins 7.0.6 exactly, so the lockfile
+  # can't move it on its own.
+  cross-spawn@7: ^7.1.0
+  # GHSA-qxr8-q827-836c, through @sentry/bundler-plugins and rimraf.
+  glob@14: ^14.0.6
   # Peers the latest releases have not caught up with; npm ignored them
   # through legacy-peer-deps. Each already ran on these versions under npm.
   '@datum-cloud/activity-ui>monaco-editor': 'catalog:'
