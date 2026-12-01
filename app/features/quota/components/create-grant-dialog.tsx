@@ -13,6 +13,8 @@ interface CreateGrantDialogProps {
   /** What the consumer can be granted, from `grantableResources`. */
   resources: GrantableResource[];
   loading?: boolean;
+  /** The resource list failed to load. */
+  loadError?: boolean;
   /** The organization or project receiving the grant. */
   consumerName: string;
   createGrantFn: (payload: ComMiloapisQuotaV1Alpha1ResourceGrant['spec']) => Promise<unknown>;
@@ -43,6 +45,7 @@ export function CreateGrantDialog({
   onOpenChange,
   resources,
   loading,
+  loadError,
   consumerName,
   createGrantFn,
 }: CreateGrantDialogProps) {
@@ -98,6 +101,7 @@ export function CreateGrantDialog({
           searchPlaceholder={t`Search resources...`}
           options={options}
           loading={loading}
+          emptyContent={loadError ? t`Couldn't load resources.` : t`No resources found.`}
         />
       </Form.Field>
       <AmountField resources={resources} />

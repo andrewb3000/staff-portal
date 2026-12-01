@@ -28,6 +28,15 @@ const isFeatureFlag = (registration: Registration): boolean =>
   // The generated type predates the Feature type.
   (registration.spec?.type as string) === 'Feature';
 
+/**
+ * Registrations the quota system marked inactive (Active=False) would reject a
+ * grant, so it would never count. One with no conditions yet is still allowed.
+ */
+const isInactive = (registration: Registration): boolean =>
+  (registration.status?.conditions ?? []).some(
+    (condition) => condition.type === 'Active' && condition.status === 'False'
+  );
+
 const toGrantableResource = (registration: Registration): GrantableResource => ({
   resourceType: registration.spec.resourceType,
   displayName:
@@ -38,7 +47,7 @@ const toGrantableResource = (registration: Registration): GrantableResource => (
   consumerType: registration.spec.consumerType,
 });
 
-/** Resources that can be granted to an Organization or a Project, by name. */
+/** Active resources that can be granted to an Organization or a Project, by name. */
 export function grantableResources(
   registrations: readonly Registration[],
   consumerKind: 'Organization' | 'Project'
@@ -46,6 +55,7 @@ export function grantableResources(
   return registrations
     .filter((registration) => registration.spec?.consumerType?.kind === consumerKind)
     .filter((registration) => !isFeatureFlag(registration))
+    .filter((registration) => !isInactive(registration))
     .map(toGrantableResource)
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
 }

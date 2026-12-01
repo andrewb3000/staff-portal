@@ -70,6 +70,17 @@ describe('grantableResources', () => {
     expect(grantableResources([unlabelled], 'Organization')).toEqual([]);
   });
 
+  it('leaves out registrations the quota system marked inactive', () => {
+    const inactive = {
+      ...connectors,
+      status: { conditions: [{ type: 'Active', status: 'False' }] },
+    } as unknown as ComMiloapisQuotaV1Alpha1ResourceRegistration;
+    const pending = { ...dnsZones, status: {} } as ComMiloapisQuotaV1Alpha1ResourceRegistration;
+    expect(grantableResources([inactive, pending], 'Project').map((r) => r.displayName)).toEqual([
+      'DNS Zones',
+    ]);
+  });
+
   it('carries what the form shows and what the grant needs', () => {
     expect(grantableResources([dnsZones], 'Project')[0]).toEqual({
       resourceType: 'dns.networking.miloapis.com/dnszones',

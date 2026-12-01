@@ -28,10 +28,10 @@ export const meta: Route.MetaFunction = ({ matches }) => {
 export default function Page() {
   const data = useOrganizationDetailData();
   const orgName = data.metadata?.name ?? '';
+  const [createOpen, setCreateOpen] = useState(false);
   const grantsQuery = useOrgQuotaGrantListQuery(orgName);
   const deleteMutation = useOrgQuotaGrantDeleteMutation();
   const createMutation = useOrgQuotaGrantCreateMutation();
-  const [createOpen, setCreateOpen] = useState(false);
   const registrationsQuery = useResourceRegistrationListQuery();
   const resources = useMemo(
     () => grantableResources(registrationsQuery.data?.items ?? [], 'Organization'),
@@ -53,10 +53,10 @@ export default function Page() {
         onOpenChange={setCreateOpen}
         resources={resources}
         loading={registrationsQuery.isLoading}
+        loadError={registrationsQuery.isError}
         consumerName={orgName}
         createGrantFn={(payload) => createMutation.mutateAsync({ orgName, payload })}
       />
-
       <QuotaGrantList
         queryKeyPrefix={[...quotaQueryKeys.organizations.grants.all(orgName), 'gql']}
         fetchFn={() => listOrgQuotaGrants(orgName)}
