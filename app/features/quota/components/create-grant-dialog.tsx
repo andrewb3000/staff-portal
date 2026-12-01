@@ -1,4 +1,4 @@
-import { toBaseAmount, type GrantableResource } from '../lib/quota-registrations';
+import { isNamedUnit, toBaseAmount, type GrantableResource } from '../lib/quota-registrations';
 import { DialogForm } from '@/components/dialog';
 import { Form } from '@datum-cloud/datum-ui/form';
 import { toast } from '@datum-cloud/datum-ui/toast';
@@ -28,8 +28,12 @@ function AmountField({ resources }: { resources: GrantableResource[] }) {
   return (
     <Form.Field
       name="amount"
-      label={resource ? t`Amount (${resource.displayUnit})` : t`Amount`}
-      description={resource?.description ?? t`Pick a resource to see what it limits.`}
+      label={
+        resource && isNamedUnit(resource.displayUnit)
+          ? t`Amount (${resource.displayUnit})`
+          : t`Amount`
+      }
+      description={resource ? resource.description : t`Pick a resource to see what it limits.`}
       required>
       <Form.Input type="number" min={1} step={1} />
     </Form.Field>
@@ -75,7 +79,7 @@ export function CreateGrantDialog({
     await createGrantFn({
       consumerRef: {
         apiGroup: resource.consumerType.apiGroup,
-        kind: resource.consumerType.kind as 'Organization' | 'Project',
+        kind: resource.consumerType.kind,
         name: consumerName,
       },
       allowances: [{ resourceType, buckets: [{ amount: toBaseAmount(amount, resource) }] }],

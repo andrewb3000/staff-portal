@@ -1,4 +1,4 @@
-import { grantableResources, toBaseAmount } from './quota-registrations';
+import { grantableResources, isNamedUnit, toBaseAmount } from './quota-registrations';
 import type { ComMiloapisQuotaV1Alpha1ResourceRegistration } from '@openapi/quota.miloapis.com/v1alpha1';
 import { describe, expect, it } from 'vitest';
 
@@ -95,6 +95,13 @@ describe('grantableResources', () => {
   it('falls back to the resource type when there is no display name', () => {
     const bare = registration('example.com/widgets', 'Project');
     expect(grantableResources([bare], 'Project')[0].displayName).toBe('example.com/widgets');
+  });
+});
+
+describe('isNamedUnit', () => {
+  it('keeps named units and drops bare numbers', () => {
+    // Staging's Billing Accounts registration uses "1" as its display unit.
+    expect(['zones', 'GiB', '1', ' 10 '].map(isNamedUnit)).toEqual([true, true, false, false]);
   });
 });
 

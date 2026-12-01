@@ -1127,7 +1127,7 @@ msgstr "Address line 2"
 msgid "Address line 2 is too long (256 characters max)"
 msgstr "Address line 2 is too long (256 characters max)"
 
-#: app/features/quota/components/create-grant-dialog.tsx:91
+#: app/features/quota/components/create-grant-dialog.tsx:95
 msgid "Adds to this resource's limit. You can lower it later from Edit Quota on the Usage tab."
 msgstr "Adds to this resource's limit. You can lower it later from Edit Quota on the Usage tab."
 
@@ -1262,12 +1262,12 @@ msgstr "Always runs, even when an earlier stage short-circuits the pipeline."
 #: app/features/billing/components/billing-account-dashboard/billing-account-charges-card.tsx:198
 #: app/features/billing/components/billing-account-dashboard/billing-account-invoices-card.tsx:182
 #: app/features/billing/components/charges/add-charge-dialog.tsx:962
-#: app/features/quota/components/create-grant-dialog.tsx:31
+#: app/features/quota/components/create-grant-dialog.tsx:34
 msgid "Amount"
 msgstr "Amount"
 
 #. placeholder {0}: resource.displayUnit
-#: app/features/quota/components/create-grant-dialog.tsx:31
+#: app/features/quota/components/create-grant-dialog.tsx:33
 msgid "Amount ({0})"
 msgstr "Amount ({0})"
 
@@ -1762,7 +1762,7 @@ msgstr "Can't go below {floor} here"
 #: app/features/group/group-dialogs.tsx:71
 #: app/features/group/group-dialogs.tsx:126
 #: app/features/project/components/project-suspension-card.tsx:85
-#: app/features/quota/components/create-grant-dialog.tsx:93
+#: app/features/quota/components/create-grant-dialog.tsx:97
 #: app/features/quota/components/quota-bucket-list.tsx:220
 #: app/features/quota/components/quota-grant-list.tsx:201
 #: app/features/service-catalog/hooks/useApprovalDialog.tsx:39
@@ -2395,7 +2395,7 @@ msgstr "Couldn't load prices for this service."
 msgid "Couldn't load recent changes"
 msgstr "Couldn't load recent changes"
 
-#: app/features/quota/components/create-grant-dialog.tsx:104
+#: app/features/quota/components/create-grant-dialog.tsx:108
 msgid "Couldn't load resources."
 msgstr "Couldn't load resources."
 
@@ -2486,7 +2486,7 @@ msgstr "Counts for resources in this project"
 #: app/features/contact/components/contact-form.tsx:255
 #: app/features/fraud/policy/policy-form.tsx:317
 #: app/features/group/group-dialogs.tsx:70
-#: app/features/quota/components/create-grant-dialog.tsx:92
+#: app/features/quota/components/create-grant-dialog.tsx:96
 #: app/routes/admin/offer/create.tsx:33
 #: app/routes/customer/fraud/providers/create.tsx:16
 #: app/routes/customer/fraud/providers/create.tsx:134
@@ -2516,7 +2516,7 @@ msgstr "Create Fraud Policy"
 msgid "Create Fraud Provider"
 msgstr "Create Fraud Provider"
 
-#: app/features/quota/components/create-grant-dialog.tsx:90
+#: app/features/quota/components/create-grant-dialog.tsx:94
 #: app/routes/customer/organization/detail/quota/grant.tsx:48
 #: app/routes/customer/project/detail/quota/grant.tsx:48
 msgid "Create Grant"
@@ -3462,11 +3462,11 @@ msgstr "Enter a reason (at least {REASON_MIN_LENGTH} characters)..."
 msgid "Enter a valid email address"
 msgstr "Enter a valid email address"
 
-#: app/features/quota/components/create-grant-dialog.tsx:68
+#: app/features/quota/components/create-grant-dialog.tsx:72
 msgid "Enter a whole number"
 msgstr "Enter a whole number"
 
-#: app/features/quota/components/create-grant-dialog.tsx:69
+#: app/features/quota/components/create-grant-dialog.tsx:73
 msgid "Enter an amount above 0"
 msgstr "Enter an amount above 0"
 
@@ -4009,7 +4009,7 @@ msgstr "Grafana"
 msgid "Grant"
 msgstr "Grant"
 
-#: app/features/quota/components/create-grant-dialog.tsx:83
+#: app/features/quota/components/create-grant-dialog.tsx:87
 msgid "Grant created successfully"
 msgstr "Grant created successfully"
 
@@ -5609,7 +5609,7 @@ msgstr "No recovery links have been sent to this user."
 msgid "No resources"
 msgstr "No resources"
 
-#: app/features/quota/components/create-grant-dialog.tsx:104
+#: app/features/quota/components/create-grant-dialog.tsx:108
 #: app/routes/customer/resource/index.tsx:387
 msgid "No resources found."
 msgstr "No resources found."
@@ -6431,11 +6431,11 @@ msgstr "Pick a country, which an address needs"
 msgid "Pick a date"
 msgstr "Pick a date"
 
-#: app/features/quota/components/create-grant-dialog.tsx:65
+#: app/features/quota/components/create-grant-dialog.tsx:69
 msgid "Pick a resource"
 msgstr "Pick a resource"
 
-#: app/features/quota/components/create-grant-dialog.tsx:32
+#: app/features/quota/components/create-grant-dialog.tsx:36
 msgid "Pick a resource to see what it limits."
 msgstr "Pick a resource to see what it limits."
 
@@ -7096,7 +7096,7 @@ msgid "Reset"
 msgstr "Reset"
 
 #: app/features/contact/components/contact-about-card.tsx:39
-#: app/features/quota/components/create-grant-dialog.tsx:97
+#: app/features/quota/components/create-grant-dialog.tsx:101
 #: app/features/quota/components/quota-bucket-list.tsx:118
 #: app/features/quota/components/quota-grant-list.tsx:101
 msgid "Resource"
@@ -7460,7 +7460,7 @@ msgstr "Search quotas..."
 msgid "Search records..."
 msgstr "Search records..."
 
-#: app/features/quota/components/create-grant-dialog.tsx:101
+#: app/features/quota/components/create-grant-dialog.tsx:105
 #: app/routes/customer/resource/index.tsx:386
 msgid "Search resources..."
 msgstr "Search resources..."
@@ -7562,7 +7562,7 @@ msgstr "See the usage dashboard for this project's spend"
 msgid "Select a GA Offer"
 msgstr "Select a GA Offer"
 
-#: app/features/quota/components/create-grant-dialog.tsx:100
+#: app/features/quota/components/create-grant-dialog.tsx:104
 msgid "Select a resource..."
 msgstr "Select a resource..."
 
