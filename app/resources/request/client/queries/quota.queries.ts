@@ -141,7 +141,8 @@ export const useOrgQuotaGrantCreateMutation = () => {
       annotations,
     }: {
       orgName: string;
-      namespace: string;
+      /** Defaults to the org's namespace. */
+      namespace?: string;
       payload: ComMiloapisQuotaV1Alpha1ResourceGrant['spec'];
       annotations?: Record<string, string>;
     }) => orgQuotaGrantCreateMutation(orgName, namespace, payload, annotations),
@@ -178,7 +179,8 @@ export const useProjectQuotaGrantCreateMutation = () => {
       payload,
     }: {
       projectName: string;
-      namespace: string;
+      /** Defaults to milo-system. */
+      namespace?: string;
       payload: ComMiloapisQuotaV1Alpha1ResourceGrant['spec'];
     }) => projectQuotaGrantCreateMutation(projectName, namespace, payload),
     onSuccess: async (_, variables) => {

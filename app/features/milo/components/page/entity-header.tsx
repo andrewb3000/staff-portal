@@ -9,7 +9,7 @@ export interface EntityHeaderProps {
   name: ReactNode;
   /** Secondary identifier (e.g. account ID, email). */
   subtitle?: ReactNode;
-  /** Layout-specific actions, rendered before the child route's `<AppActionBar>` actions. */
+  /** Layout-specific actions, rendered after the child route's `<AppActionBar>` actions. */
   actions?: ReactNode;
 }
 
@@ -39,8 +39,8 @@ export function EntityHeader({ icon, name, subtitle, actions }: EntityHeaderProp
       </div>
       {hasActions && (
         <div className="flex items-center gap-2">
-          {actions}
           {registeredActions}
+          {actions}
         </div>
       )}
     </div>

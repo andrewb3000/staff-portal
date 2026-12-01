@@ -107,26 +107,32 @@ export const quotaGrantCreateMutation = async (
   return response.data.data;
 };
 
+/** `namespace` defaults to the org's own, where its grants live. */
 export const orgQuotaGrantCreateMutation = async (
   orgName: string,
-  namespace: string,
+  namespace: string | undefined,
   payload: ComMiloapisQuotaV1Alpha1ResourceGrant['spec'],
   annotations?: Record<string, string>
 ) => {
   return quotaGrantCreateMutation(
     getOrgControlPlaneBaseURL(orgName),
-    namespace,
+    namespace ?? `organization-${orgName}`,
     payload,
     annotations
   );
 };
 
+/** `namespace` defaults to milo-system, where project grants live. */
 export const projectQuotaGrantCreateMutation = async (
   projectName: string,
-  namespace: string,
+  namespace: string | undefined,
   payload: ComMiloapisQuotaV1Alpha1ResourceGrant['spec']
 ) => {
-  return quotaGrantCreateMutation(getProjectControlPlaneBaseURL(projectName), namespace, payload);
+  return quotaGrantCreateMutation(
+    getProjectControlPlaneBaseURL(projectName),
+    namespace ?? MILO_SYSTEM_NAMESPACE,
+    payload
+  );
 };
 
 export const quotaGrantDeleteMutation = async (
