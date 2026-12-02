@@ -1127,6 +1127,10 @@ msgstr ""
 msgid "Address line 2 is too long (256 characters max)"
 msgstr ""
 
+#: app/features/quota/components/create-grant-dialog.tsx:95
+msgid "Adds to this resource's limit. You can lower it later from Edit Quota on the Usage tab."
+msgstr ""
+
 #: app/routes/admin/layout.tsx:7
 #: app/routes/customer/organization/detail/member.tsx:191
 msgid "Admin"
@@ -1258,7 +1262,13 @@ msgstr ""
 #: app/features/billing/components/billing-account-dashboard/billing-account-charges-card.tsx:198
 #: app/features/billing/components/billing-account-dashboard/billing-account-invoices-card.tsx:182
 #: app/features/billing/components/charges/add-charge-dialog.tsx:962
+#: app/features/quota/components/create-grant-dialog.tsx:34
 msgid "Amount"
+msgstr ""
+
+#. placeholder {0}: resource.displayUnit
+#: app/features/quota/components/create-grant-dialog.tsx:33
+msgid "Amount ({0})"
 msgstr ""
 
 #: app/features/billing/components/contract-editor/contract-fee-list.tsx:93
@@ -1752,6 +1762,7 @@ msgstr ""
 #: app/features/group/group-dialogs.tsx:71
 #: app/features/group/group-dialogs.tsx:126
 #: app/features/project/components/project-suspension-card.tsx:85
+#: app/features/quota/components/create-grant-dialog.tsx:97
 #: app/features/quota/components/quota-bucket-list.tsx:220
 #: app/features/quota/components/quota-grant-list.tsx:201
 #: app/features/service-catalog/hooks/useApprovalDialog.tsx:39
@@ -2384,6 +2395,10 @@ msgstr ""
 msgid "Couldn't load recent changes"
 msgstr ""
 
+#: app/features/quota/components/create-grant-dialog.tsx:108
+msgid "Couldn't load resources."
+msgstr ""
+
 #: app/features/billing/components/billing-account-dashboard/billing-account-projects-card.tsx:122
 msgid "Couldn't load spend"
 msgstr ""
@@ -2471,6 +2486,7 @@ msgstr ""
 #: app/features/contact/components/contact-form.tsx:255
 #: app/features/fraud/policy/policy-form.tsx:317
 #: app/features/group/group-dialogs.tsx:70
+#: app/features/quota/components/create-grant-dialog.tsx:96
 #: app/routes/admin/offer/create.tsx:33
 #: app/routes/customer/fraud/providers/create.tsx:16
 #: app/routes/customer/fraud/providers/create.tsx:134
@@ -2498,6 +2514,12 @@ msgstr ""
 #: app/routes/customer/fraud/providers/create.tsx:20
 #: app/routes/customer/fraud/providers/create.tsx:69
 msgid "Create Fraud Provider"
+msgstr ""
+
+#: app/features/quota/components/create-grant-dialog.tsx:94
+#: app/routes/customer/organization/detail/quota/grant.tsx:48
+#: app/routes/customer/project/detail/quota/grant.tsx:48
+msgid "Create Grant"
 msgstr ""
 
 #: app/routes/admin/offer/create.tsx:37
@@ -3440,6 +3462,14 @@ msgstr ""
 msgid "Enter a valid email address"
 msgstr ""
 
+#: app/features/quota/components/create-grant-dialog.tsx:72
+msgid "Enter a whole number"
+msgstr ""
+
+#: app/features/quota/components/create-grant-dialog.tsx:73
+msgid "Enter an amount above 0"
+msgstr ""
+
 #: app/features/billing/components/contract-editor/schema.ts:108
 msgid "Enter an amount, such as 1000 or 1000.00."
 msgstr ""
@@ -3979,6 +4009,10 @@ msgstr ""
 msgid "Grant"
 msgstr ""
 
+#: app/features/quota/components/create-grant-dialog.tsx:87
+msgid "Grant created successfully"
+msgstr ""
+
 #: app/features/quota/components/quota-grant-list.tsx:208
 msgid "Grant deleted successfully"
 msgstr ""
@@ -3996,8 +4030,8 @@ msgstr ""
 msgid "Grant terms to let this account be billed by invoice."
 msgstr ""
 
-#: app/routes/customer/organization/detail/quota/grant.tsx:14
-#: app/routes/customer/project/detail/quota/grant.tsx:14
+#: app/routes/customer/organization/detail/quota/grant.tsx:20
+#: app/routes/customer/project/detail/quota/grant.tsx:20
 msgid "Grants"
 msgstr ""
 
@@ -5575,6 +5609,7 @@ msgstr ""
 msgid "No resources"
 msgstr ""
 
+#: app/features/quota/components/create-grant-dialog.tsx:108
 #: app/routes/customer/resource/index.tsx:387
 msgid "No resources found."
 msgstr ""
@@ -6396,6 +6431,14 @@ msgstr ""
 msgid "Pick a date"
 msgstr ""
 
+#: app/features/quota/components/create-grant-dialog.tsx:69
+msgid "Pick a resource"
+msgstr ""
+
+#: app/features/quota/components/create-grant-dialog.tsx:36
+msgid "Pick a resource to see what it limits."
+msgstr ""
+
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-draft-card.tsx:252
 msgid "Pick a start date before publishing: edit the draft."
 msgstr ""
@@ -7053,6 +7096,7 @@ msgid "Reset"
 msgstr ""
 
 #: app/features/contact/components/contact-about-card.tsx:39
+#: app/features/quota/components/create-grant-dialog.tsx:101
 #: app/features/quota/components/quota-bucket-list.tsx:118
 #: app/features/quota/components/quota-grant-list.tsx:101
 msgid "Resource"
@@ -7416,6 +7460,7 @@ msgstr ""
 msgid "Search records..."
 msgstr ""
 
+#: app/features/quota/components/create-grant-dialog.tsx:105
 #: app/routes/customer/resource/index.tsx:386
 msgid "Search resources..."
 msgstr ""
@@ -7515,6 +7560,10 @@ msgstr ""
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:386
 msgid "Select a GA Offer"
+msgstr ""
+
+#: app/features/quota/components/create-grant-dialog.tsx:104
+msgid "Select a resource..."
 msgstr ""
 
 #: app/routes/customer/fraud/index.tsx:193
