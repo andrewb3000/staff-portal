@@ -2,6 +2,7 @@ import {
   selectLinkedContacts,
   type LinkedContacts,
 } from '@/features/contact/lib/contact-user-link';
+import { logger } from '@/utils/logger';
 import {
   readIamMiloapisComV1Alpha1User,
   type ComMiloapisIamV1Alpha1User,
@@ -42,12 +43,22 @@ export const userLinkedContactsQuery = async (
   return data?.items ?? [];
 };
 
-export type UserWithLinkedContacts = LinkedContacts & { user: ComMiloapisIamV1Alpha1User };
+export type UserWithLinkedContacts = LinkedContacts & {
+  user: ComMiloapisIamV1Alpha1User;
+  /**
+   * True when listing the linked contacts failed. `primaryContact` is then null
+   * for lack of an answer, not because none is linked, so the page shows an error
+   * for the contact-backed parts rather than "No linked contact".
+   */
+  contactsError: boolean;
+};
 
 /**
  * The user plus the notification contact(s) linked to it, for the user detail
  * layout. `primaryContact` is `milo-system/user-<userId>` when present, else the
- * oldest linked contact, else null (see {@link selectLinkedContacts}).
+ * oldest linked contact, else null (see {@link selectLinkedContacts}). A failed
+ * user read throws as before; a failed contact list does not, and sets
+ * `contactsError` instead, so the account half of the page still renders.
  */
 export const userWithLinkedContactsQuery = async (
   token: string,
@@ -55,7 +66,15 @@ export const userWithLinkedContactsQuery = async (
 ): Promise<UserWithLinkedContacts> => {
   const [user, contacts] = await Promise.all([
     userDetailQuery(token, userId),
-    userLinkedContactsQuery(token, userId),
+    userLinkedContactsQuery(token, userId).then(
+      (items): ComMiloapisNotificationV1Alpha1Contact[] | null => items,
+      (error: unknown): null => {
+        logger.warn('Could not list the contacts linked to a user', { userId, error });
+        return null;
+      }
+    ),
   ]);
-  return { user, ...selectLinkedContacts(userId, contacts) };
+  return contacts === null
+    ? { user, primaryContact: null, extraContacts: [], contactsError: true }
+    : { user, ...selectLinkedContacts(userId, contacts), contactsError: false };
 };
