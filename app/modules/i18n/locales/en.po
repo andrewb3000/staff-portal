@@ -805,7 +805,7 @@ msgstr "61+ days overdue"
 msgid "A charge can't be changed, so to correct one, remove it and add another."
 msgstr "A charge can't be changed, so to correct one, remove it and add another."
 
-#: app/features/contact/components/contact-form.tsx:143
+#: app/features/contact/components/contact-form.tsx:144
 msgid "A contact with this email already exists."
 msgstr "A contact with this email already exists."
 
@@ -1364,7 +1364,7 @@ msgstr "Application declined"
 msgid "Application Load Balancer"
 msgstr "Application Load Balancer"
 
-#: app/components/app-search/search-results.tsx:309
+#: app/components/app-search/search-results.tsx:310
 msgid "Application Load Balancers"
 msgstr "Application Load Balancers"
 
@@ -1431,7 +1431,7 @@ msgid "Are you sure you want to delete {0} contact groups? This action cannot be
 msgstr "Are you sure you want to delete {0} contact groups? This action cannot be undone."
 
 #. placeholder {0}: selectedContact?.metadata?.name ?? ''
-#: app/features/contact/components/contact-list.tsx:133
+#: app/features/contact/components/contact-list.tsx:140
 msgid "Are you sure you want to delete contact \"{0}\"? This action cannot be undone."
 msgstr "Are you sure you want to delete contact \"{0}\"? This action cannot be undone."
 
@@ -1520,12 +1520,12 @@ msgstr "Assign a billing account to this project to track usage."
 msgid "Assigned nameservers"
 msgstr "Assigned nameservers"
 
-#: app/features/contact/components/contact-form.tsx:222
+#: app/features/contact/components/contact-form.tsx:223
 #: app/routes/marketing/contact-group/detail/member.tsx:103
 msgid "Associate with User"
 msgstr "Associate with User"
 
-#: app/features/contact/components/contact-form.tsx:166
+#: app/features/contact/components/contact-form.tsx:167
 msgid "Associated with User: "
 msgstr "Associated with User: "
 
@@ -1781,11 +1781,11 @@ msgstr "Can't go below {floor} here"
 #: app/features/billing/components/payment-terms.tsx:498
 #: app/features/contact-group/components/contact-group-form.tsx:97
 #: app/features/contact/components/add-to-group-dialog.tsx:94
-#: app/features/contact/components/contact-form.tsx:249
+#: app/features/contact/components/contact-form.tsx:250
 #: app/features/contact/components/contact-groups-card.tsx:122
 #: app/features/contact/components/contact-groups-table.tsx:159
 #: app/features/contact/components/contact-groups-table.tsx:172
-#: app/features/contact/components/contact-list.tsx:135
+#: app/features/contact/components/contact-list.tsx:142
 #: app/features/contact/components/contact-notes-table.tsx:158
 #: app/features/contact/components/contact-notes-table.tsx:176
 #: app/features/contact/components/contact-notes-table.tsx:191
@@ -2189,11 +2189,11 @@ msgstr "Contact created"
 msgid "Contact created and added to the contact group"
 msgstr "Contact created and added to the contact group"
 
-#: app/features/contact/components/contact-form.tsx:111
+#: app/features/contact/components/contact-form.tsx:112
 msgid "Contact created successfully"
 msgstr "Contact created successfully"
 
-#: app/features/contact/components/contact-list.tsx:142
+#: app/features/contact/components/contact-list.tsx:149
 msgid "Contact deleted successfully"
 msgstr "Contact deleted successfully"
 
@@ -2268,11 +2268,11 @@ msgstr "Contact Information"
 msgid "Contact name"
 msgstr "Contact name"
 
-#: app/features/contact/components/contact-form.tsx:78
+#: app/features/contact/components/contact-form.tsx:79
 msgid "Contact updated successfully"
 msgstr "Contact updated successfully"
 
-#: app/components/app-search/search-results.tsx:337
+#: app/components/app-search/search-results.tsx:338
 #: app/routes/marketing/breadcrumb-switchers.tsx:6
 #: app/routes/marketing/contact/index.tsx:14
 #: app/routes/marketing/contact/layout.tsx:8
@@ -2524,7 +2524,7 @@ msgstr "Counts for resources in this project"
 #: app/features/activity/components/activity-list.tsx:369
 #: app/features/activity/components/activity-list.tsx:459
 #: app/features/contact-group/components/contact-group-form.tsx:103
-#: app/features/contact/components/contact-form.tsx:255
+#: app/features/contact/components/contact-form.tsx:256
 #: app/features/fraud/policy/policy-form.tsx:317
 #: app/features/group/group-dialogs.tsx:70
 #: app/features/quota/components/create-grant-dialog.tsx:96
@@ -2579,8 +2579,8 @@ msgstr "created"
 #: app/features/billing/components/billing-account-list.tsx:239
 #: app/features/billing/components/billing-account-list.tsx:317
 #: app/features/contact/components/contact-about-card.tsx:32
-#: app/features/contact/components/contact-list.tsx:111
-#: app/features/contact/components/contact-list.tsx:182
+#: app/features/contact/components/contact-list.tsx:118
+#: app/features/contact/components/contact-list.tsx:202
 #: app/features/contact/components/contact-notes-table.tsx:105
 #: app/features/dns/components/dns-zone-list.tsx:126
 #: app/features/domain/components/domain-list.tsx:108
@@ -2823,8 +2823,8 @@ msgstr "Degraded"
 #: app/features/activity/components/activity-list.tsx:462
 #: app/features/contact/components/contact-groups-table.tsx:71
 #: app/features/contact/components/contact-groups-table.tsx:158
-#: app/features/contact/components/contact-list.tsx:63
-#: app/features/contact/components/contact-list.tsx:134
+#: app/features/contact/components/contact-list.tsx:69
+#: app/features/contact/components/contact-list.tsx:141
 #: app/features/contact/components/contact-notes-table.tsx:83
 #: app/features/contact/components/contact-notes-table.tsx:190
 #: app/features/fraud/policy/policy-detail.tsx:325
@@ -2880,7 +2880,7 @@ msgstr "Delete {itemType}"
 msgid "Delete Collection"
 msgstr "Delete Collection"
 
-#: app/features/contact/components/contact-list.tsx:132
+#: app/features/contact/components/contact-list.tsx:139
 msgid "Delete Contact"
 msgstr "Delete Contact"
 
@@ -3152,7 +3152,7 @@ msgstr "DNS Zone"
 msgid "DNS zones"
 msgstr "DNS zones"
 
-#: app/components/app-search/search-results.tsx:272
+#: app/components/app-search/search-results.tsx:273
 #: app/routes/customer/resource/dns/index.tsx:10
 #: app/routes/customer/resource/dns/layout.tsx:5
 msgid "DNS Zones"
@@ -3181,7 +3181,7 @@ msgstr "Domain First Seen"
 msgid "Domain verification is in progress. This may take a few minutes."
 msgstr "Domain verification is in progress. This may take a few minutes."
 
-#: app/components/app-search/search-results.tsx:235
+#: app/components/app-search/search-results.tsx:236
 #: app/features/organization/components/org-health-strip.tsx:59
 #: app/features/project/components/project-resources-card.tsx:74
 #: app/routes/customer/organization/detail/domain.tsx:9
@@ -3269,7 +3269,7 @@ msgstr "Each routing rule has its own pool, weighted within the rule."
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-draft-card.tsx:117
 #: app/features/billing/components/billing-account-dashboard/billing-account-details-cards.tsx:46
-#: app/features/contact/components/contact-list.tsx:56
+#: app/features/contact/components/contact-list.tsx:62
 #: app/features/contact/components/contact-notes-table.tsx:78
 #: app/features/contact/components/edit-contact-dialog.tsx:39
 #: app/features/fraud/policy/policy-detail.tsx:318
@@ -3337,9 +3337,9 @@ msgstr "Education or research"
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-details-cards.tsx:64
 #: app/features/contact/components/contact-about-card.tsx:30
-#: app/features/contact/components/contact-form.tsx:136
-#: app/features/contact/components/contact-list.tsx:91
-#: app/features/contact/components/contact-list.tsx:167
+#: app/features/contact/components/contact-form.tsx:137
+#: app/features/contact/components/contact-list.tsx:92
+#: app/features/contact/components/contact-list.tsx:174
 #: app/features/contact/components/timeline/timeline-item.tsx:80
 #: app/features/organization/components/org-account-card.tsx:154
 #: app/features/organization/components/org-contact-card.tsx:52
@@ -3534,7 +3534,7 @@ msgstr "Enter note content..."
 msgid "Enter reason for rejection..."
 msgstr "Enter reason for rejection..."
 
-#: app/features/contact/components/contact-form.tsx:231
+#: app/features/contact/components/contact-form.tsx:232
 #: app/routes/marketing/contact-group/detail/member.tsx:114
 msgid "Enter the full email to search..."
 msgstr "Enter the full email to search..."
@@ -3547,7 +3547,7 @@ msgstr "Enter the registration number"
 msgid "Enter the word <0>{confirmationText}</0> to perform this action."
 msgstr "Enter the word <0>{confirmationText}</0> to perform this action."
 
-#: app/components/app-search/search-results.tsx:164
+#: app/components/app-search/search-results.tsx:165
 msgid "Entities"
 msgstr "Entities"
 
@@ -3879,13 +3879,13 @@ msgstr "First invoice: {total}."
 msgid "First name"
 msgstr "First name"
 
-#: app/features/contact/components/contact-form.tsx:130
+#: app/features/contact/components/contact-form.tsx:131
 #: app/features/profile/components/profile-form.tsx:46
 #: app/routes/customer/user/index.tsx:238
 msgid "First Name"
 msgstr "First Name"
 
-#: app/features/contact/components/contact-form.tsx:50
+#: app/features/contact/components/contact-form.tsx:51
 #: app/features/profile/components/profile-form.tsx:15
 #: app/routes/customer/user/index.tsx:180
 msgid "First name is required"
@@ -4335,7 +4335,7 @@ msgstr "Internal ID"
 msgid "Internal notes"
 msgstr "Internal notes"
 
-#: app/features/contact/components/contact-form.tsx:52
+#: app/features/contact/components/contact-form.tsx:53
 #: app/routes/customer/user/index.tsx:182
 msgid "Invalid email address"
 msgstr "Invalid email address"
@@ -4626,13 +4626,13 @@ msgstr "Last event"
 msgid "Last name"
 msgstr "Last name"
 
-#: app/features/contact/components/contact-form.tsx:133
+#: app/features/contact/components/contact-form.tsx:134
 #: app/features/profile/components/profile-form.tsx:49
 #: app/routes/customer/user/index.tsx:241
 msgid "Last Name"
 msgstr "Last Name"
 
-#: app/features/contact/components/contact-form.tsx:51
+#: app/features/contact/components/contact-form.tsx:52
 #: app/features/profile/components/profile-form.tsx:16
 #: app/routes/customer/user/index.tsx:181
 msgid "Last name is required"
@@ -4809,7 +4809,7 @@ msgstr "Loading contact details…"
 msgid "Loading details…"
 msgstr "Loading details…"
 
-#: app/features/contact/components/contact-form.tsx:183
+#: app/features/contact/components/contact-form.tsx:184
 msgid "Loading mail lists..."
 msgstr "Loading mail lists..."
 
@@ -4885,7 +4885,7 @@ msgstr "Log out of GitHub"
 msgid "Low"
 msgstr "Low"
 
-#: app/features/contact/components/contact-form.tsx:186
+#: app/features/contact/components/contact-form.tsx:187
 msgid "Mail Lists"
 msgstr "Mail Lists"
 
@@ -5052,8 +5052,8 @@ msgstr "My Profile"
 #: app/features/billing/components/contract-editor/contract-fee-list.tsx:88
 #: app/features/billing/components/org-billing-accounts-card.tsx:50
 #: app/features/contact/components/contact-groups-table.tsx:83
-#: app/features/contact/components/contact-list.tsx:78
-#: app/features/contact/components/contact-list.tsx:160
+#: app/features/contact/components/contact-list.tsx:84
+#: app/features/contact/components/contact-list.tsx:167
 #: app/features/fraud/policy/policy-form.tsx:149
 #: app/features/organization/components/org-members-preview-card.tsx:40
 #: app/features/organization/components/org-needs-attention.tsx:293
@@ -5109,7 +5109,7 @@ msgstr "Nameservers"
 msgid "Namespace"
 msgstr "Namespace"
 
-#: app/components/app-search/search-results.tsx:117
+#: app/components/app-search/search-results.tsx:118
 msgid "Navigation"
 msgstr "Navigation"
 
@@ -5391,7 +5391,7 @@ msgstr "No contact groups found."
 msgid "No contacts found with this email. You can create a new contact below."
 msgstr "No contacts found with this email. You can create a new contact below."
 
-#: app/features/contact/components/contact-list.tsx:156
+#: app/features/contact/components/contact-list.tsx:163
 #: app/routes/marketing/contact-group/detail/member.tsx:77
 msgid "No contacts found."
 msgstr "No contacts found."
@@ -5701,7 +5701,7 @@ msgstr "No resources"
 msgid "No resources found."
 msgstr "No resources found."
 
-#: app/components/app-search/search-results.tsx:152
+#: app/components/app-search/search-results.tsx:153
 msgid "No results found."
 msgstr "No results found."
 
@@ -6097,7 +6097,7 @@ msgstr "Onboarding steps and status"
 msgid "Once"
 msgstr "Once"
 
-#: app/features/contact/components/contact-form.tsx:237
+#: app/features/contact/components/contact-form.tsx:238
 msgid "Once a contact is associated with a user, this association cannot be removed or changed later."
 msgstr "Once a contact is associated with a user, this association cannot be removed or changed later."
 
@@ -6233,7 +6233,7 @@ msgstr "Organization type"
 msgid "organizations"
 msgstr "organizations"
 
-#: app/components/app-search/search-results.tsx:170
+#: app/components/app-search/search-results.tsx:171
 #: app/components/app-search/use-app-search.ts:43
 #: app/features/contact/components/contact-organizations-card.tsx:31
 #: app/features/contact/components/contact-overview-summary.tsx:124
@@ -6632,7 +6632,7 @@ msgstr "Platform default"
 msgid "Platform health"
 msgstr "Platform health"
 
-#: app/features/contact/components/contact-type-badge.tsx:26
+#: app/features/contact/components/contact-type-badge.tsx:28
 msgid "Platform user"
 msgstr "Platform user"
 
@@ -6818,7 +6818,7 @@ msgstr "Project deleted"
 msgid "Project suspended"
 msgstr "Project suspended"
 
-#: app/components/app-search/search-results.tsx:186
+#: app/components/app-search/search-results.tsx:187
 #: app/components/app-search/use-app-search.ts:49
 #: app/features/organization/components/org-details-card.tsx:71
 #: app/features/organization/components/org-projects-card.tsx:142
@@ -6830,7 +6830,7 @@ msgstr "Project suspended"
 msgid "Projects"
 msgstr "Projects"
 
-#: app/features/contact/components/contact-type-badge.tsx:40
+#: app/features/contact/components/contact-type-badge.tsx:42
 msgid "Prospect"
 msgstr "Prospect"
 
@@ -7255,7 +7255,7 @@ msgstr "Resource Type:"
 msgid "Resource:"
 msgstr "Resource:"
 
-#: app/components/app-search/search-results.tsx:231
+#: app/components/app-search/search-results.tsx:232
 #: app/features/project/components/project-resources-card.tsx:58
 #: app/routes/customer/breadcrumb-switchers.tsx:16
 #: app/routes/customer/resource/index.tsx:29
@@ -7487,7 +7487,7 @@ msgstr "Search by project, organization, or ID..."
 msgid "Search contact groups..."
 msgstr "Search contact groups..."
 
-#: app/features/contact/components/contact-list.tsx:155
+#: app/features/contact/components/contact-list.tsx:162
 msgid "Search contacts..."
 msgstr "Search contacts..."
 
@@ -7528,7 +7528,7 @@ msgstr "Search groups..."
 msgid "Search invoices"
 msgstr "Search invoices"
 
-#: app/components/app-search/search-results.tsx:150
+#: app/components/app-search/search-results.tsx:151
 msgid "Search is temporarily unavailable. Please try again."
 msgstr "Search is temporarily unavailable. Please try again."
 
@@ -7636,7 +7636,7 @@ msgstr "Search..."
 msgid "Search…"
 msgstr "Search…"
 
-#: app/components/app-search/search-results.tsx:142
+#: app/components/app-search/search-results.tsx:143
 #: app/features/milo/components/page/rule-filter.tsx:493
 msgid "Searching..."
 msgstr "Searching..."
@@ -7664,7 +7664,7 @@ msgstr "Secret Namespace"
 msgid "Secrets"
 msgstr "Secrets"
 
-#: app/components/app-search/search-results.tsx:330
+#: app/components/app-search/search-results.tsx:331
 msgid "See all Application Load Balancers"
 msgstr "See all Application Load Balancers"
 
@@ -7672,11 +7672,11 @@ msgstr "See all Application Load Balancers"
 msgid "See all contacts"
 msgstr "See all contacts"
 
-#: app/components/app-search/search-results.tsx:303
+#: app/components/app-search/search-results.tsx:304
 msgid "See all DNS zones"
 msgstr "See all DNS zones"
 
-#: app/components/app-search/search-results.tsx:266
+#: app/components/app-search/search-results.tsx:267
 msgid "See all domains"
 msgstr "See all domains"
 
@@ -8115,8 +8115,8 @@ msgstr "State or region is too long (128 characters max)"
 #: app/features/billing/components/billing-account-list.tsx:291
 #: app/features/billing/components/org-billing-accounts-card.tsx:63
 #: app/features/contact/components/contact-groups-table.tsx:99
-#: app/features/contact/components/contact-list.tsx:95
-#: app/features/contact/components/contact-list.tsx:170
+#: app/features/contact/components/contact-list.tsx:102
+#: app/features/contact/components/contact-list.tsx:190
 #: app/features/dns/components/dns-zone-list.tsx:85
 #: app/features/dns/components/dns-zone-status.tsx:64
 #: app/features/domain/components/domain-list.tsx:96
@@ -8175,7 +8175,7 @@ msgstr "Stripe didn't make a draft."
 msgid "Subject"
 msgstr "Subject"
 
-#: app/features/contact/components/contact-form.tsx:65
+#: app/features/contact/components/contact-form.tsx:66
 #: app/routes/marketing/contact-group/detail/member.tsx:272
 msgid "Subject is required when user association is enabled"
 msgstr "Subject is required when user association is enabled"
@@ -8617,7 +8617,7 @@ msgstr "This contact isn't linked to a platform user, so organization membership
 msgid "this cycle"
 msgstr "this cycle"
 
-#: app/features/contact/components/contact-form.tsx:152
+#: app/features/contact/components/contact-form.tsx:153
 msgid "This email is already used by <0>{displayName}</0>."
 msgstr "This email is already used by <0>{displayName}</0>."
 
@@ -8780,6 +8780,8 @@ msgstr "TTL"
 
 #: app/features/billing/components/billing-contact/edit-contact-dialog.tsx:243
 #: app/features/billing/components/offer-included-pricing-list.tsx:146
+#: app/features/contact/components/contact-list.tsx:97
+#: app/features/contact/components/contact-list.tsx:177
 #: app/features/dns/components/dns-zone-status.tsx:56
 #: app/features/edge/components/detail/edge-backends-card.tsx:55
 #: app/features/fraud/policy/policy-form.tsx:199
@@ -8807,7 +8809,7 @@ msgstr "Type at least 2 characters to search all organizations."
 msgid "Type at least 2 characters to search all projects."
 msgstr "Type at least 2 characters to search all projects."
 
-#: app/components/app-search/search-results.tsx:135
+#: app/components/app-search/search-results.tsx:136
 msgid "Type at least 3 characters to search."
 msgstr "Type at least 3 characters to search."
 
@@ -8902,7 +8904,7 @@ msgstr "Upcoming invoices"
 #: app/features/activity/components/activity-list.tsx:370
 #: app/features/activity/components/activity-list.tsx:460
 #: app/features/contact-group/components/contact-group-form.tsx:103
-#: app/features/contact/components/contact-form.tsx:255
+#: app/features/contact/components/contact-form.tsx:256
 #: app/features/fraud/policy/policy-form.tsx:317
 #: app/features/quota/components/quota-bucket-list.tsx:210
 #: app/routes/customer/fraud/providers/detail.tsx:174
@@ -9022,7 +9024,7 @@ msgstr "User invited successfully"
 msgid "User Type"
 msgstr "User Type"
 
-#: app/components/app-search/search-results.tsx:202
+#: app/components/app-search/search-results.tsx:203
 #: app/components/app-search/use-app-search.ts:37
 #: app/routes/customer/breadcrumb-switchers.tsx:13
 #: app/routes/customer/user/index.tsx:36
@@ -9168,7 +9170,7 @@ msgstr "Waiting for the other lines on its invoice"
 msgid "Waiting on"
 msgstr "Waiting on"
 
-#: app/features/contact/components/contact-form.tsx:236
+#: app/features/contact/components/contact-form.tsx:237
 msgid "Warning"
 msgstr "Warning"
 

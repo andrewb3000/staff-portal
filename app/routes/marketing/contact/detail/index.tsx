@@ -64,7 +64,10 @@ export default function Page() {
           <ContactAboutCard contact={contact} user={user} />
           {linked && <ContactPlatformAccountCard user={user} />}
           {linked && <ContactOrganizationsCard userId={userId} />}
-          <ContactGroupsCard contactName={contactName} />
+          <ContactGroupsCard
+            contactName={contactName}
+            contactNamespace={contact?.metadata?.namespace}
+          />
           <ContactEmailsCard
             userId={userId}
             email={email}

@@ -15,4 +15,5 @@ export * from './components/edit-contact-dialog';
 export * from './components/timeline/contact-timeline';
 export * from './components/timeline/note-composer';
 export * from './lib/contact-timeline';
+export * from './lib/contact-routing';
 export * from './lib/contact-user-link';

@@ -1,5 +1,5 @@
 import type { Route } from './+types/layout';
-import { ContactTypeBadge, isPlatformUser } from '@/features/contact';
+import { ContactTypeBadge, contactUserRedirect, isPlatformUser } from '@/features/contact';
 import { DetailShell, type EntityNav } from '@/features/milo';
 import { authenticator } from '@/modules/auth';
 import { contactDetailQuery, userDetailQuery } from '@/resources/request/server';
@@ -8,7 +8,7 @@ import { ENTITY_ICONS, TAB_ICONS } from '@/utils/config/icons.config';
 import { contactRoutes } from '@/utils/config/routes.config';
 import { Avatar, AvatarFallback } from '@datum-cloud/datum-ui/avatar';
 import { ComMiloapisIamV1Alpha1User } from '@openapi/iam.miloapis.com/v1alpha1';
-import { useLoaderData } from 'react-router';
+import { redirect, useLoaderData } from 'react-router';
 
 export const handle = {
   breadcrumb: (data: ContactDetailLoaderData) => {
@@ -86,6 +86,11 @@ export const loader = async ({ params, request }: Route.LoaderArgs) => {
     params?.contactName ?? '',
     params?.namespace ?? ''
   );
+
+  // A platform user's contact lives on the user page now: send each tab to its
+  // match there before anything renders. Prospects carry on to the contact page.
+  const userPage = contactUserRedirect(contact, new URL(request.url).pathname);
+  if (userPage) throw redirect(userPage);
 
   let user: ComMiloapisIamV1Alpha1User | undefined;
   if (contact?.spec?.subject?.name && contact?.spec?.subject?.kind === 'User') {

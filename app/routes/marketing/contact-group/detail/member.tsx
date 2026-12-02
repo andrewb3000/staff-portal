@@ -5,6 +5,7 @@ import { BadgeCondition } from '@/components/badge';
 import { DateTime } from '@/components/date';
 import { DialogConfirm, DialogForm } from '@/components/dialog';
 import { DisplayName } from '@/components/display';
+import { contactPageHref } from '@/features/contact';
 import { ListColumnHeader, ListTable } from '@/features/milo';
 import { useContactSearch, useUserSearch } from '@/hooks';
 import {
@@ -18,7 +19,6 @@ import {
   ContactGroupMembershipWithContact,
 } from '@/resources/schemas';
 import { ACTION_ICONS } from '@/utils/config/icons.config';
-import { contactRoutes } from '@/utils/config/routes.config';
 import { metaObject } from '@/utils/helpers';
 import { createColumnHelper } from '@/utils/table';
 import { Button } from '@datum-cloud/datum-ui/button';
@@ -191,7 +191,7 @@ export default function Page() {
             <DisplayName
               displayName={displayName || contactName || ''}
               name={contactName}
-              to={contactRoutes.detail(contactNamespace ?? '', contactName ?? '')}
+              to={contactPageHref(contact, { namespace: contactNamespace, name: contactName })}
             />
           );
         },

@@ -1,4 +1,5 @@
 import { useContactEmailExists } from '../hooks/useContactEmailExists';
+import { contactPageHref } from '../lib/contact-routing';
 import { FormUniquenessGuard } from '@/components/form-uniqueness-guard';
 import { useUserSearch } from '@/hooks';
 import {
@@ -107,7 +108,7 @@ export const ContactForm: React.FC<Props> = ({ contact, user, onCancel, onSucces
         );
       }
 
-      navigate(contactRoutes.detail(contactNamespace, contactName));
+      navigate(contactPageHref(response, { namespace: contactNamespace, name: contactName }));
       toast.success(t`Contact created successfully`);
     }
   };
@@ -151,7 +152,7 @@ export const ContactForm: React.FC<Props> = ({ contact, user, onCancel, onSucces
               return (
                 <Trans>
                   This email is already used by{' '}
-                  <Link to={contactRoutes.detail(namespace, name)} className="underline">
+                  <Link to={contactPageHref(existing, { namespace, name })} className="underline">
                     {displayName}
                   </Link>
                   .

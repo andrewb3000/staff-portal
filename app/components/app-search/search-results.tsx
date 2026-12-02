@@ -1,5 +1,6 @@
 import { SearchResultGroup } from './search-result-group';
 import type { useAppSearch } from './use-app-search';
+import { contactPageHref } from '@/features/contact/lib/contact-routing';
 import type { SearchResultItem } from '@/resources/request/client';
 import { ENTITY_ICONS, STATUS_ICONS } from '@/utils/config/icons.config';
 import { contactRoutes, edgeRoutes, projectRoutes, routes } from '@/utils/config/routes.config';
@@ -350,10 +351,9 @@ export function SearchResults({ state, listClassName }: SearchResultsProps) {
                     onSelect={(item) =>
                       runCommand(() =>
                         navigate(
-                          contactRoutes.detail(
-                            getNamespace(item.resource.metadata),
-                            item.resource.metadata?.name ?? ''
-                          )
+                          contactPageHref(item.resource, {
+                            namespace: getNamespace(item.resource.metadata),
+                          })
                         )
                       )
                     }
