@@ -1223,6 +1223,16 @@ const withinWindow = (iso: string | undefined | null, now: Date, days: number) =
 };
 
 /**
+ * A term without the offer after a stop. That's on the entitlement, which the
+ * fleet list doesn't read, so it's left out rather than given as none.
+ */
+const withoutOfferAfter = (term: ReturnType<typeof summarizeContractTerm>) => {
+  if (!term) return null;
+  const { offerAfter, offerAfterUrl, ...rest } = term;
+  return rest;
+};
+
+/**
  * One account's contract for the fleet list, from what billing publishes on
  * the account (status.contract), and why it's due, if it is.
  */
@@ -1231,7 +1241,7 @@ export function summarizeFleetContract(account: BillingAccount, now: Date, withi
   if (!contract) return null;
   const orgName = orgNameFromNamespace(account.metadata?.namespace);
   const name = account.metadata?.name ?? '';
-  const term = summarizeContractTerm(account, undefined);
+  const term = withoutOfferAfter(summarizeContractTerm(account, undefined));
   const renewal = summarizeContractRenewal(account);
   const discounts = new Map(
     (account.status?.discounts ?? []).map((discount) => [discount.name, discount.percentage])

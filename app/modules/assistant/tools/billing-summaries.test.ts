@@ -1729,6 +1729,14 @@ describe('summarizeFleetContracts', () => {
     expect(onTheDay.recurring.monthly).toBe(500);
   });
 
+  it("doesn't give the offer after a stop, which it hasn't read, as none", () => {
+    const summary = summarizeFleetContracts(accounts, now);
+    const stopping = summary.contracts.find((c) => c.billingAccountName === 'stopping');
+    expect(stopping?.term).toMatchObject({ atEnd: 'Stop', stopsAt: '2026-12-15T00:00:00Z' });
+    expect(stopping?.term).not.toHaveProperty('offerAfter');
+    expect(stopping?.term).not.toHaveProperty('offerAfterUrl');
+  });
+
   it('looks as far ahead as asked', () => {
     // 30 days reaches the stop on Dec 15, not the term and fee ending in January.
     const near = summarizeFleetContracts(accounts, now, { withinDays: 30 });

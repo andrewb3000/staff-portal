@@ -309,8 +309,15 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
         return {
           accounts: accounts.map((account) => {
             const accountOrgName = orgNameFromNamespace(account.metadata?.namespace);
-            return sanitizeBillingAccountSummary(account, 0, accountOrgName);
+            // The bindings aren't read here; billing counts them on the account.
+            return sanitizeBillingAccountSummary(
+              account,
+              account.status?.linkedProjectsCount ?? 0,
+              accountOrgName
+            );
           }),
+          // One page is read: with more accounts than that, the rest aren't listed.
+          truncatedList: !isWholeList(result),
           url: billingAccountRoutes.list(),
         };
       },
@@ -711,7 +718,13 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
           .map((app) => summarizeApplication(app, orgNameFromNamespace(app.metadata?.namespace)))
           .filter((app) => phase === 'All' || app.phase === phase)
           .sort((a, b) => (a.submittedAt ?? '').localeCompare(b.submittedAt ?? ''));
-        return { phase, count: applications.length, applications };
+        return {
+          phase,
+          count: applications.length,
+          applications,
+          // One page is read: with more applications than that, the count is a lower bound.
+          truncatedList: !isWholeList(result),
+        };
       },
     }),
 

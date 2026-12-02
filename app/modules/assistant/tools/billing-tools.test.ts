@@ -678,6 +678,25 @@ describe('fleet tools', () => {
     });
   });
 
+  it('says when one page was not every billing account or application', async () => {
+    serve({
+      [`${BILLING}/billingaccounts`]: page([account('acme', { linkedProjectsCount: 3 })], 'more'),
+      [`${BILLING}/billingarrangementapplications`]: page([], 'more'),
+    });
+    const accounts = await run('listBillingAccounts', {});
+    expect(accounts.truncatedList).toBe(true);
+    // Billing's own count, not zero for want of reading the bindings.
+    expect(accounts.accounts[0]).toMatchObject({ name: 'acme', linkedProjectCount: 3 });
+    expect((await run('listPaymentTermsApplications', {})).truncatedList).toBe(true);
+
+    serve({
+      [`${BILLING}/billingaccounts`]: page([account()]),
+      [`${BILLING}/billingarrangementapplications`]: page([]),
+    });
+    expect((await run('listBillingAccounts', {})).truncatedList).toBe(false);
+    expect((await run('listPaymentTermsApplications', {})).truncatedList).toBe(false);
+  });
+
   it('fails when a list it depends on fails', async () => {
     serve({ [`${BILLING}/billingaccounts`]: page([]) });
     expect(await run('listBillingAccountsNeedingAttention', {})).toEqual(notFound);
