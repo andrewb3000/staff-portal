@@ -130,23 +130,60 @@ describe('summarizeApplication', () => {
 });
 
 describe('summarizeEntitlement', () => {
-  it('reports a contract with its billing day and any waiting change', () => {
-    const entitlement = {
+  const contractEntitlement = (contract: Record<string, unknown>) =>
+    ({
       metadata: { annotations: { 'openmeter.miloapis.com/offerChangeAt': '2026-12-03T00:00:00Z' } },
       spec: {
         billingAccountRef: { name: 'acme' },
         offerRef: { name: 'contract-acme-1' },
-        contract: { startsAt: '2026-11-03T00:00:00Z' },
+        contract,
       },
-    } as unknown as ComMiloapisBillingV1Alpha1BillingEntitlement;
-    expect(summarizeEntitlement(entitlement, null, now)).toMatchObject({
+    }) as unknown as ComMiloapisBillingV1Alpha1BillingEntitlement;
+
+  it('reports a contract with its billing day and any waiting change', () => {
+    const entitlement = contractEntitlement({ startsAt: '2026-11-03T00:00:00Z' });
+    expect(summarizeEntitlement(entitlement, null, undefined, now)).toMatchObject({
       offerName: 'contract-acme-1',
       contract: {
         startsAt: '2026-11-03T00:00:00Z',
         started: true,
         billingDay: 3,
+        billingDayBasis: 'StartDate',
         offerChangeAt: '2026-12-03T00:00:00Z',
       },
+    });
+  });
+
+  it("bills a contract on the account's invoice day when it says so", () => {
+    const entitlement = contractEntitlement({
+      startsAt: '2026-11-18T00:00:00Z',
+      billingDay: 'InvoiceDay',
+    });
+    // The standard terms invoice on the 1st.
+    expect(summarizeEntitlement(entitlement, null, undefined, now)?.contract).toMatchObject({
+      billingDay: 1,
+      billingDayBasis: 'InvoiceDay',
+    });
+    const account = {
+      spec: { paymentTerms: { invoiceDayOfMonth: 15 } },
+    } as unknown as ComMiloapisBillingV1Alpha1BillingAccount;
+    expect(summarizeEntitlement(entitlement, null, account, now)?.contract).toMatchObject({
+      billingDay: 15,
+      billingDayBasis: 'InvoiceDay',
+    });
+  });
+
+  it("ignores the account's invoice day for a contract billed on its start day", () => {
+    const entitlement = contractEntitlement({
+      startsAt: '2026-11-18T00:00:00Z',
+      billingDay: 'StartDate',
+    });
+    const account = {
+      spec: { paymentTerms: { invoiceDayOfMonth: 15 } },
+    } as unknown as ComMiloapisBillingV1Alpha1BillingAccount;
+    expect(summarizeEntitlement(entitlement, null, account, now)?.contract).toMatchObject({
+      billingDay: 18,
+      billingDayBasis: 'StartDate',
     });
   });
 
@@ -154,8 +191,8 @@ describe('summarizeEntitlement', () => {
     const entitlement = {
       spec: { billingAccountRef: { name: 'acme' }, offerRef: { name: 'payg' } },
     } as ComMiloapisBillingV1Alpha1BillingEntitlement;
-    expect(summarizeEntitlement(entitlement, null, now)?.contract).toBeNull();
-    expect(summarizeEntitlement(undefined, null, now)).toBeNull();
+    expect(summarizeEntitlement(entitlement, null, undefined, now)?.contract).toBeNull();
+    expect(summarizeEntitlement(undefined, null, undefined, now)).toBeNull();
   });
 });
 

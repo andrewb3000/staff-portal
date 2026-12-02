@@ -1,3 +1,4 @@
+import { contractBillingDay, contractInvoiceDay } from '@/features/billing/lib/contract';
 import {
   getAmountOwed,
   getDaysOverdue,
@@ -133,18 +134,23 @@ export function summarizeApplication(application: BillingArrangementApplication,
 /** Set by openmeter-provider: when a contract's offer change takes effect. */
 const OFFER_CHANGE_AT_ANNOTATION = 'openmeter.miloapis.com/offerChangeAt';
 
-/** The account's offer and, for a negotiated contract, its dates. */
+/**
+ * The account's offer and, for a negotiated contract, its dates. The billing
+ * day is worked out as the contract card does: the start's day of the month,
+ * or the account's invoice day for a contract that bills on it.
+ */
 export function summarizeEntitlement(
   entitlement: BillingEntitlement | undefined,
   offer: ComMiloapisBillingV1Alpha1Offer | null,
+  account: BillingAccount | undefined,
   now: Date
 ) {
   if (!entitlement) return null;
   const offerName = entitlement.spec?.offerRef?.name ?? '';
-  // spec.contract is newer than this client's generated types.
-  const startsAt = (entitlement.spec as { contract?: { startsAt?: string } } | undefined)?.contract
-    ?.startsAt;
+  const contract = entitlement.spec?.contract;
+  const startsAt = contract?.startsAt;
   const changeAt = entitlement.metadata?.annotations?.[OFFER_CHANGE_AT_ANNOTATION];
+  const invoiceDay = contractInvoiceDay(contract?.billingDay, account?.spec?.paymentTerms);
   return {
     offerName,
     offerDisplayName: offer ? getOfferDisplayName(offer) : offerName,
@@ -153,8 +159,11 @@ export function summarizeEntitlement(
       ? {
           startsAt,
           started: Date.parse(startsAt) <= now.getTime(),
-          // Monthly fees bill on this day of the month.
-          billingDay: new Date(startsAt).getUTCDate(),
+          // The day of the month it bills on; shorter months bill on their last day.
+          billingDay: contractBillingDay(new Date(startsAt), invoiceDay),
+          // StartDate: every period is whole. InvoiceDay: the account's
+          // invoice day, so the first period is prorated.
+          billingDayBasis: invoiceDay ? ('InvoiceDay' as const) : ('StartDate' as const),
           // An amendment waiting for the next billing date.
           offerChangeAt: changeAt ?? null,
         }

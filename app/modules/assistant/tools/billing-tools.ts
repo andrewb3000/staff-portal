@@ -356,7 +356,7 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
           defaultPaymentMethod,
           paymentMethodCount: accountPaymentMethods.length,
           standing: summarizeAccountStanding(account),
-          offer: summarizeEntitlement(entitlement, offer, new Date()),
+          offer: summarizeEntitlement(entitlement, offer, account, new Date()),
         };
       },
     }),
