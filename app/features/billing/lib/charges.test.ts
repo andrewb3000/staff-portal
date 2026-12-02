@@ -775,14 +775,19 @@ describe('recording a draft send', () => {
   });
 
   it('reads back what it records', () => {
-    const send = { names: ['setup-a1b2c', 'install-d3e4f'], group: { name: 'invoice-x7k2p', size: 2 } };
+    const send = {
+      names: ['setup-a1b2c', 'install-d3e4f'],
+      group: { name: 'invoice-x7k2p', size: 2 },
+    };
     const annotation = chargeDraftSendAnnotations(send)[CHARGE_DRAFT_SEND_ANNOTATION];
     expect(readChargeDraftSend(draft(annotation))).toEqual(send);
   });
 
   it('reads a send without a group', () => {
     const annotation = JSON.stringify({ names: ['setup-a1b2c', 'install-d3e4f'] });
-    expect(readChargeDraftSend(draft(annotation))).toEqual({ names: ['setup-a1b2c', 'install-d3e4f'] });
+    expect(readChargeDraftSend(draft(annotation))).toEqual({
+      names: ['setup-a1b2c', 'install-d3e4f'],
+    });
   });
 
   it('counts the lines whose charges exist', () => {
