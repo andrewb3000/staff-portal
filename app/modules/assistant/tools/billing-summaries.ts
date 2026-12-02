@@ -296,17 +296,19 @@ const MAX_FEES = 20;
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
 /**
- * One of a contract's fixed fees, as the contract card shows it. `startsAt`
- * and `invoiceDay` say when a fee with periods ends.
+ * One of a contract's fixed fees, as the contract card shows it. `end` is
+ * when a recurring fee with periods stops, and `ended` whether it has.
  */
 const summarizeContractFee = (
   fee: ContractFee,
-  startsAt: Date | undefined,
-  invoiceDay: number | undefined,
+  end: Date | undefined,
+  ended: boolean,
   chargedOneTime: boolean
 ) => ({
   name: fee.label,
   chargeType: fee.chargeType,
+  // Its last period is over, so it's no longer charged.
+  ...(ended ? { ended: true } : {}),
   // A one-time fee is charged when the contract starts, so it's behind it.
   ...(fee.chargeType === 'OneTime' && chargedOneTime ? { alreadyCharged: true } : {}),
   // What the customer pays each time it's charged, after the fee's discount.
@@ -322,10 +324,7 @@ const summarizeContractFee = (
         billingTiming: fee.billingTiming ?? 'InAdvance',
         // How many periods it runs for; null when it has no end.
         periods: fee.periods ?? null,
-        endsAt:
-          fee.periods && startsAt
-            ? isoDay(feeEndsAt(startsAt, fee.interval, fee.periods, invoiceDay))
-            : null,
+        endsAt: end ? isoDay(end) : null,
       }
     : {}),
   // A one-time fee's supply date, such as an install date.
@@ -336,23 +335,43 @@ const summarizeContractFee = (
   ...(fee.description ? { description: fee.description } : {}),
 });
 
-/** A contract's fees and what the recurring ones come to each period. */
+/** When a recurring fee with periods stops, or undefined when it has no end. */
+const contractFeeEnd = (
+  fee: ContractFee,
+  startsAt: Date | undefined,
+  invoiceDay: number | undefined
+) =>
+  fee.chargeType === 'Recurring' && fee.periods && startsAt
+    ? feeEndsAt(startsAt, fee.interval, fee.periods, invoiceDay)
+    : undefined;
+
+/**
+ * A contract's fees and what the recurring ones come to each period. A fee
+ * whose last period is over by `now` is still listed, marked ended, and left
+ * out of the recurring totals.
+ */
 const summarizeContractFees = (
   offer: ComMiloapisBillingV1Alpha1Offer,
   startsAt: Date | undefined,
   invoiceDay: number | undefined,
+  now: Date,
   chargedOneTime = false
 ) => {
-  const fees = getContractFees(offer);
+  const fees = getContractFees(offer).map((fee) => {
+    const end = contractFeeEnd(fee, startsAt, invoiceDay);
+    return { fee, end, ended: end !== undefined && end <= now };
+  });
   return {
     currency: CONTRACT_CURRENCY,
-    // Each period's recurring fees, after their own discounts.
+    // Each period's recurring fees still running, after their own discounts.
     recurring: recurringTotals(
-      fees.map((fee) => ({ ...fee, amount: discountedFeeTotal(fee), quantity: 1 }))
+      fees
+        .filter(({ ended }) => !ended)
+        .map(({ fee }) => ({ ...fee, amount: discountedFeeTotal(fee), quantity: 1 }))
     ),
     fees: fees
       .slice(0, MAX_FEES)
-      .map((fee) => summarizeContractFee(fee, startsAt, invoiceDay, chargedOneTime)),
+      .map(({ fee, end, ended }) => summarizeContractFee(fee, end, ended, chargedOneTime)),
     moreFees: Math.max(0, fees.length - MAX_FEES),
     // Whether usage is billed on top of the fees, at the offer's rates.
     usageBilled: offerBillsUsage(offer),
@@ -377,6 +396,24 @@ const summarizeScheduledInvoice = (invoice: ScheduledInvoice) => ({
   moreCharges: Math.max(0, invoice.charges.length - MAX_SCHEDULE_CHARGES),
 });
 
+/** How many months past now a contract's invoice schedule reaches. */
+const SCHEDULE_MONTHS_AHEAD = 12;
+/** The longest schedule worked out, in months from the contract's start. */
+const MAX_SCHEDULE_MONTHS = 600;
+
+/**
+ * How many months from its start a contract's schedule is worked out for, so
+ * that it reaches SCHEDULE_MONTHS_AHEAD past now however old the contract
+ * is. The contract card stops at 12 months from the start, which leaves a
+ * contract in its second year with no invoices to come.
+ */
+const scheduleMonths = (startsAt: Date, now: Date) => {
+  const elapsed =
+    (now.getUTCFullYear() - startsAt.getUTCFullYear()) * 12 +
+    (now.getUTCMonth() - startsAt.getUTCMonth());
+  return Math.min(MAX_SCHEDULE_MONTHS, Math.max(0, elapsed) + SCHEDULE_MONTHS_AHEAD);
+};
+
 /**
  * A contract in full, as the account's contract card shows it: its dates and
  * term, its fees from the published offer, and the invoices still to come.
@@ -398,7 +435,7 @@ export function summarizeContract({
   if (!entitlement || !state) return null;
   const invoiceDay = contractInvoiceDay(state.billingDay, account.spec?.paymentTerms);
   const term = summarizeContractTerm(account, entitlement);
-  // As the contract card works it out: the contract's first 12 months.
+  // The contract card's schedule, carried on to about a year from now.
   const schedule = offer
     ? contractInvoiceSchedule({
         startsAt: state.startsAt,
@@ -406,19 +443,27 @@ export function summarizeContract({
         billsUsage: offerBillsUsage(offer),
         netDays: getEffectiveNetDays(account),
         invoiceDay,
+        months: scheduleMonths(state.startsAt, now),
       })
     : [];
-  const upcoming = upcomingInvoices(schedule, now);
   const scheduleEnd = schedule[schedule.length - 1]?.date;
+  // The schedule is worked out from the fees alone, so it runs past a stop:
+  // a contract that stops sends nothing after it. One that has stopped
+  // gives the date as its term's end.
+  const stopIso = term?.stopsAt ?? (term?.phase === 'Stopped' ? term.endsAt : null);
+  const stopsAt = stopIso ? new Date(stopIso) : undefined;
+  const stopsInSchedule = Boolean(stopsAt && scheduleEnd && stopsAt <= scheduleEnd);
+  const upcoming = upcomingInvoices(schedule, now).filter(
+    (invoice) => !stopsAt || invoice.date <= stopsAt
+  );
   const listed = notableInvoices(upcoming, MAX_UPCOMING_INVOICES);
-  const lastListed = listed[listed.length - 1];
-  const stopsAt = term?.stopsAt ? new Date(term.stopsAt) : undefined;
+  const through = stopsAt && stopsInSchedule ? stopsAt : scheduleEnd;
   return {
     ...summarizeContractDates(state, entitlement, account),
     term,
     renewalDue: summarizeContractRenewal(account),
     ...(offer
-      ? summarizeContractFees(offer, state.startsAt, invoiceDay, state.started)
+      ? summarizeContractFees(offer, state.startsAt, invoiceDay, now, state.started)
       : { fees: null, usageBilled: account.status?.contract?.usageBilled ?? null }),
     // The next invoice, and later ones that charge a one-time, quarterly or
     // annual fee. An estimate from the fees: before tax, usage and any
@@ -426,13 +471,16 @@ export function summarizeContract({
     upcomingInvoices: listed.map(summarizeScheduledInvoice),
     // The rest of the schedule: the monthly run.
     otherUpcomingInvoices: upcoming.length - listed.length,
-    // The schedule covers the contract's first 12 months, so it stops here:
-    // nothing listed after this date doesn't mean nothing is invoiced.
-    scheduleThrough: scheduleEnd ? isoDay(scheduleEnd) : null,
-    // The schedule is worked out from the fees alone, so it runs past a stop.
-    ...(stopsAt && lastListed && stopsAt <= lastListed.date
+    // How far the schedule was worked out: about a year from now, or the
+    // contract's stop. Nothing listed after this date doesn't mean nothing
+    // is invoiced.
+    scheduleThrough: through ? isoDay(through) : null,
+    ...(stopsAt && stopsInSchedule
       ? {
-          scheduleNote: `The contract stops on ${isoDay(stopsAt)}: invoices listed after that date won't be sent, and the one on it may differ.`,
+          scheduleNote:
+            stopsAt <= now
+              ? `The contract stopped on ${isoDay(stopsAt)}, so it sends no more invoices.`
+              : `The contract stops on ${isoDay(stopsAt)}: no invoices are listed after that date, and the one on it may differ.`,
         }
       : {}),
   };
@@ -475,7 +523,7 @@ export function summarizeContractDraft({
     billingDayBasis: invoiceDay ? ('InvoiceDay' as const) : ('StartDate' as const),
     // Why it can't be published as it is, so it needs editing first; null when it can.
     publishProblem: draftPublishProblem(draft, entitlement, now),
-    ...(hasPrices ? summarizeContractFees(draft, feesFrom, invoiceDay) : { fees: null }),
+    ...(hasPrices ? summarizeContractFees(draft, feesFrom, invoiceDay, now) : { fees: null }),
   };
 }
 
@@ -1188,9 +1236,12 @@ export function summarizeFleetContract(account: BillingAccount, now: Date, withi
     (account.status?.discounts ?? []).map((discount) => [discount.name, discount.percentage])
   );
   const fees = contract.fees ?? [];
+  // A fee with no end, or whose last period isn't over yet.
+  const isRunning = (fee: (typeof fees)[number]) =>
+    !fee.endsAt || Date.parse(fee.endsAt) > now.getTime();
   // The recurring fee that ends first, of those still running.
   const nextFeeEnd = fees
-    .filter((fee) => fee.endsAt && Date.parse(fee.endsAt) > now.getTime())
+    .filter((fee) => fee.endsAt && isRunning(fee))
     .sort((a, b) => (a.endsAt ?? '').localeCompare(b.endsAt ?? ''))[0];
 
   const reasons: ContractDueReason[] = [];
@@ -1225,9 +1276,10 @@ export function summarizeFleetContract(account: BillingAccount, now: Date, withi
     billingDay: contract.billingDayOfMonth,
     term,
     renewalDue: renewal,
-    // Each period's recurring fees, after their own discounts.
+    // Each period's recurring fees still running, after their own discounts:
+    // a fee whose last period is over is no longer charged.
     recurring: recurringTotals(
-      fees.map((fee) => ({
+      fees.filter(isRunning).map((fee) => ({
         chargeType: fee.chargeType,
         interval: fee.interval,
         quantity: 1,
