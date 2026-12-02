@@ -1,4 +1,5 @@
 import { DialogConfirm } from '@/components/dialog';
+import { toastUnreportedError } from '@/components/error/toast-unreported-error';
 import {
   useBillingDefaultOfferQuery,
   useSetBillingDefaultOfferMutation,
@@ -84,7 +85,8 @@ export function DefaultOfferHeaderActions({
                 : t`Default Offer updated`
             );
           } catch (err) {
-            toast.error(err instanceof Error ? err.message : t`Failed to set default Offer`);
+            // The API client already shows the error toast.
+            toastUnreportedError(err);
             throw err;
           }
         }}>

@@ -12,6 +12,7 @@ import { DEFAULT_SERVICE_PRICING_NAMESPACE } from '../../utils';
 import { ContractFees, InvoicePreviewDialog } from './billing-account-contract-card';
 import { InlineDate, PlanSection } from './card-parts';
 import { DialogConfirm } from '@/components/dialog';
+import { toastUnreportedError } from '@/components/error/toast-unreported-error';
 import {
   type ContractDraftPreview,
   useContractDraftQuery,
@@ -96,7 +97,8 @@ export function BillingAccountContractDraftCard({
         toast.success(t`Draft discarded`);
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t`Something went wrong. Try again.`);
+      // The API client already shows the error toast.
+      toastUnreportedError(err);
       // DialogConfirm stays open on a throw; the toast says why.
       throw err;
     }

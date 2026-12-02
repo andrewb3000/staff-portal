@@ -3,6 +3,7 @@ import type { Route } from './+types/member';
 import { BadgeState } from '@/components/badge';
 import { DateTime } from '@/components/date';
 import { DisplayName, DisplayText } from '@/components/display';
+import { toastUnreportedError } from '@/components/error/toast-unreported-error';
 import { ListColumnHeader, ListTable } from '@/features/milo';
 import type { GqlOrgMember } from '@/resources/gql/organization.gql';
 import {
@@ -18,7 +19,6 @@ import { ActionItem, DataTable } from '@datum-cloud/datum-ui/data-table';
 import { toast } from '@datum-cloud/datum-ui/toast';
 import { t as tCore } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { isAxiosError } from 'axios';
 import { differenceInMinutes } from 'date-fns';
 import { MailIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -41,13 +41,6 @@ export default function Page() {
   const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({});
   const resendInvitationMutation = useOrgInvitationResendMutation();
   const deleteInvitationMutation = useOrgInvitationDeleteMutation();
-
-  // The API client already toasts a failed request, so only other errors need one here.
-  const reportError = (err: unknown, fallback: string) => {
-    if (!isAxiosError(err)) {
-      toast.error(err instanceof Error ? err.message : fallback);
-    }
-  };
 
   const tableQuery = useOrgMemberListQuery(orgName);
 
@@ -74,7 +67,8 @@ export default function Page() {
           await resendInvitationMutation.mutateAsync({ orgName, name: row.name });
           toast.success(t`Invitation resend successfully`);
         } catch (err) {
-          reportError(err, t`Failed to resend invitation`);
+          // The API client already shows the error toast.
+          toastUnreportedError(err);
         } finally {
           setLoadingStates((prev) => ({ ...prev, [row.name]: false }));
         }
@@ -91,7 +85,8 @@ export default function Page() {
           await deleteInvitationMutation.mutateAsync({ orgName, name: row.name });
           toast.success(t`Invitation cancelled successfully`);
         } catch (err) {
-          reportError(err, t`Failed to cancel invitation`);
+          // The API client already shows the error toast.
+          toastUnreportedError(err);
         } finally {
           setLoadingStates((prev) => ({ ...prev, [row.name]: false }));
         }

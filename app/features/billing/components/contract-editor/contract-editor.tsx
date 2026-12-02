@@ -59,6 +59,7 @@ import {
   type ContractFormValues,
 } from './schema';
 import { ShowSubmitErrors } from './show-submit-errors';
+import { toastUnreportedError } from '@/components/error/toast-unreported-error';
 import { PageHeader } from '@/components/page-header';
 import { SectionCard } from '@/features/milo';
 import { HEADER_STACK_H } from '@/features/milo/lib/dimensions';
@@ -432,7 +433,8 @@ function ContractEditorForm({
       }
       navigate(detailUrl);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t`Failed to save the offer`);
+      // The API client already shows the error toast.
+      toastUnreportedError(err);
     }
   };
 

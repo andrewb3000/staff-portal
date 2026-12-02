@@ -24,6 +24,7 @@ import {
 } from './card-parts';
 import { BadgeState } from '@/components/badge';
 import { DialogForm } from '@/components/dialog';
+import { toastUnreportedError } from '@/components/error/toast-unreported-error';
 import {
   useBillingEntitlementForAccountQuery,
   useOfferDetailQuery,
@@ -357,7 +358,8 @@ function SwitchOfferDialog({
       await switchMutation.mutateAsync({ entitlementName, offerName });
       toast.success(t`Offer switched`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t`Failed to switch Offer`);
+      // The API client already shows the error toast.
+      toastUnreportedError(err);
       throw err; // keep the dialog open
     }
   };
