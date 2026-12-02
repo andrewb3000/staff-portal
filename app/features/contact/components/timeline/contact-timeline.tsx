@@ -36,9 +36,10 @@ function TimelineSkeleton() {
 }
 
 type Props = {
+  /** The person's notification contact; notes and groups need it. Omit when none is linked. */
   contact?: ComMiloapisNotificationV1Alpha1Contact;
   user?: ComMiloapisIamV1Alpha1User;
-  /** Whether the contact is linked to a platform user (gates user-only sources). */
+  /** Whether the person has a platform account (gates user-only sources). */
   linked: boolean;
   className?: string;
 };
@@ -91,7 +92,8 @@ export function ContactTimeline({ contact, user, linked, className }: Props) {
 
   return (
     <div className={cn('flex flex-col gap-4', className)}>
-      <NoteComposer subject={noteSubject} />
+      {/* Notes attach to the contact, so there is nothing to write against without one. */}
+      {noteSubject.name ? <NoteComposer subject={noteSubject} /> : null}
       <TimelineFilters
         active={activeFilter}
         onChange={setActiveFilter}

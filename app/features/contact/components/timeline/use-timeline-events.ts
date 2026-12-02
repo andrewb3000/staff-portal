@@ -27,7 +27,8 @@ export function useContactTimelineEvents(
 ) {
   const contactName = contact?.metadata?.name ?? '';
   const namespace = contact?.metadata?.namespace ?? '';
-  const email = contact?.spec?.email ?? '';
+  // The user page may have no linked contact: fall back to the user's own address.
+  const email = contact?.spec?.email || user?.spec?.email || '';
   const userId = linked ? (user?.metadata?.name ?? '') : '';
 
   const noteSubject: NoteSubjectRef = {
