@@ -3,12 +3,11 @@ import type { Route } from './+types/grant';
 import AppActionBar from '@/components/app-actiobar';
 import { CreateGrantDialog, grantableResources, QuotaGrantList } from '@/features/quota';
 import {
-  listProjectQuotaGrants,
-  quotaQueryKeys,
   useProjectQuotaGrantCreateMutation,
   useProjectQuotaGrantDeleteMutation,
   useProjectQuotaGrantListQuery,
   useResourceRegistrationListQuery,
+  useProjectQuotaGrantsEnrichedQuery,
 } from '@/resources/request/client';
 import { ACTION_ICONS } from '@/utils/config/icons.config';
 import { metaObject } from '@/utils/helpers';
@@ -29,6 +28,7 @@ export default function Page() {
   const { project } = useProjectDetailData();
   const projectName = project?.metadata?.name ?? '';
   const [createOpen, setCreateOpen] = useState(false);
+  const tableQuery = useProjectQuotaGrantsEnrichedQuery(projectName);
   const grantsQuery = useProjectQuotaGrantListQuery(projectName);
   const deleteMutation = useProjectQuotaGrantDeleteMutation();
   const createMutation = useProjectQuotaGrantCreateMutation();
@@ -58,8 +58,8 @@ export default function Page() {
         createGrantFn={(payload) => createMutation.mutateAsync({ projectName, payload })}
       />
       <QuotaGrantList
-        queryKeyPrefix={[...quotaQueryKeys.projects.grants.all(projectName), 'gql']}
-        fetchFn={() => listProjectQuotaGrants(projectName)}
+        data={tableQuery.data?.items ?? []}
+        loading={tableQuery.isLoading}
         deleteGrantFn={(name, namespace) =>
           deleteMutation.mutateAsync({ projectName, name, namespace })
         }

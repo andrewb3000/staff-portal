@@ -1,7 +1,7 @@
 import { SectionCard } from '@/features/milo';
 import { QuotaIndicator } from '@/features/organization/components/quota-ring';
 import type { GqlQuotaBucket } from '@/resources/gql/quota.gql';
-import { listProjectQuotaBuckets } from '@/resources/request/client/apis/quota.api';
+import { useProjectQuotaBucketsEnrichedQuery } from '@/resources/request/client';
 import { TAB_ICONS } from '@/utils/config/icons.config';
 import { projectRoutes } from '@/utils/config/routes.config';
 import { Icon } from '@datum-cloud/datum-ui/icons';
@@ -10,7 +10,6 @@ import { Tooltip } from '@datum-cloud/datum-ui/tooltip';
 import { Text } from '@datum-cloud/datum-ui/typography';
 import { cn } from '@datum-cloud/datum-ui/utils';
 import { Trans } from '@lingui/react/macro';
-import { useQuery } from '@tanstack/react-query';
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
@@ -42,12 +41,8 @@ function LoadingRows() {
 }
 
 export function ProjectQuotasCard({ projectName, className }: Props) {
-  const query = useQuery({
-    queryKey: ['projects', projectName, 'overview', 'quota-buckets'],
-    queryFn: () => listProjectQuotaBuckets(projectName),
-    enabled: Boolean(projectName),
-    staleTime: 60 * 1000,
-  });
+  // Shares the Usage tab's cache, and refreshes after grant changes.
+  const query = useProjectQuotaBucketsEnrichedQuery(projectName);
 
   const topBuckets = useMemo(() => {
     const items = [...(query.data?.items ?? [])];

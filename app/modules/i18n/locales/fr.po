@@ -34,7 +34,7 @@ msgid ", list {listRate}"
 msgstr ""
 
 #. placeholder {0}: selected?.allocated ?? 0
-#: app/features/quota/components/quota-bucket-list.tsx:238
+#: app/features/quota/components/quota-bucket-list.tsx:229
 msgid "({0} in use)"
 msgstr ""
 
@@ -293,7 +293,7 @@ msgstr ""
 msgid "{amount} per {unit} · {cadence}"
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:599
+#: app/features/billing/lib/charges.ts:601
 msgid "{base}, less {discountText}%"
 msgstr ""
 
@@ -466,11 +466,11 @@ msgstr ""
 msgid "{name} charges"
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:826
+#: app/features/billing/lib/charges.ts:828
 msgid "{name} didn't reach an invoice, so it won't be billed."
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:634
+#: app/features/billing/lib/charges.ts:636
 msgid "{name} has no card on file, so the invoice for {amount} plus tax stays unpaid until one is added."
 msgstr ""
 
@@ -478,12 +478,12 @@ msgstr ""
 msgid "{name} invoices"
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:818
+#: app/features/billing/lib/charges.ts:820
 msgid "{name} is already on its invoice, so it can't be removed."
 msgstr ""
 
 #. placeholder {0}: formatUtcDayTime(status.removableUntil)
-#: app/features/billing/lib/charges.ts:823
+#: app/features/billing/lib/charges.ts:825
 msgid "{name} is held until {0} and isn't on an invoice yet, so removing it bills nothing."
 msgstr ""
 
@@ -491,19 +491,19 @@ msgstr ""
 msgid "{name} is past due."
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:627
+#: app/features/billing/lib/charges.ts:629
 msgid "{name} is sent an invoice for {amount} plus tax, due in {netDays} days."
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:628
+#: app/features/billing/lib/charges.ts:630
 msgid "{name} is sent an invoice for {amount} plus tax."
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:828
+#: app/features/billing/lib/charges.ts:830
 msgid "{name} isn't on an invoice yet, so it won't be billed."
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:824
+#: app/features/billing/lib/charges.ts:826
 msgid "{name} isn't on an invoice yet, so removing it bills nothing."
 msgstr ""
 
@@ -690,7 +690,7 @@ msgstr ""
 msgid "% off"
 msgstr ""
 
-#: app/features/quota/components/quota-bucket-list.tsx:157
+#: app/features/quota/components/quota-bucket-list.tsx:148
 msgid "% Used"
 msgstr ""
 
@@ -1234,7 +1234,7 @@ msgstr ""
 msgid "All write operations"
 msgstr ""
 
-#: app/features/quota/components/quota-grant-list.tsx:137
+#: app/features/quota/components/quota-grant-list.tsx:128
 msgid "Allocation"
 msgstr ""
 
@@ -1426,7 +1426,7 @@ msgid "Are you sure you want to delete contact group \"{0}\"? This action cannot
 msgstr ""
 
 #. placeholder {0}: selectedGrant?.name
-#: app/features/quota/components/quota-grant-list.tsx:199
+#: app/features/quota/components/quota-grant-list.tsx:190
 msgid "Are you sure you want to delete grant \"{0}\"? This action cannot be undone."
 msgstr ""
 
@@ -1722,7 +1722,7 @@ msgid "by"
 msgstr ""
 
 #. placeholder {0}: formatUtcDayTime(until)
-#: app/features/billing/lib/charges.ts:806
+#: app/features/billing/lib/charges.ts:808
 msgid "Can be removed until {0}"
 msgstr ""
 
@@ -1734,11 +1734,11 @@ msgstr ""
 msgid "Can't be changed once the contract is saved."
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:801
+#: app/features/billing/lib/charges.ts:803
 msgid "Can't be removed"
 msgstr ""
 
-#: app/features/quota/components/quota-bucket-list.tsx:209
+#: app/features/quota/components/quota-bucket-list.tsx:200
 msgid "Can't go below {floor} here"
 msgstr ""
 
@@ -1763,8 +1763,8 @@ msgstr ""
 #: app/features/group/group-dialogs.tsx:126
 #: app/features/project/components/project-suspension-card.tsx:85
 #: app/features/quota/components/create-grant-dialog.tsx:97
-#: app/features/quota/components/quota-bucket-list.tsx:220
-#: app/features/quota/components/quota-grant-list.tsx:201
+#: app/features/quota/components/quota-bucket-list.tsx:211
+#: app/features/quota/components/quota-grant-list.tsx:192
 #: app/features/service-catalog/hooks/useApprovalDialog.tsx:39
 #: app/features/user/components/user-identity-card.tsx:296
 #: app/features/user/components/user-recovery-link-dialog.tsx:59
@@ -1957,7 +1957,7 @@ msgstr ""
 msgid "Checking every project…"
 msgstr ""
 
-#: app/features/quota/components/quota-bucket-list.tsx:254
+#: app/features/quota/components/quota-bucket-list.tsx:245
 msgid "Checking which grants can be lowered…"
 msgstr ""
 
@@ -2313,7 +2313,7 @@ msgstr ""
 msgid "Copy shareable link with current filters"
 msgstr ""
 
-#: app/features/project/components/project-quotas-card.tsx:78
+#: app/features/project/components/project-quotas-card.tsx:73
 msgid "Could not load quotas"
 msgstr ""
 
@@ -2431,7 +2431,7 @@ msgstr ""
 msgid "Couldn't load the organization's projects"
 msgstr ""
 
-#: app/features/quota/components/quota-bucket-list.tsx:253
+#: app/features/quota/components/quota-bucket-list.tsx:244
 #: app/features/quota/hooks/use-quota-limit-change.ts:53
 msgid "Couldn't load this quota's grants, so it can only be raised."
 msgstr ""
@@ -2548,7 +2548,7 @@ msgstr ""
 #: app/features/fraud/policy/policy-detail.tsx:370
 #: app/features/organization/components/org-details-card.tsx:63
 #: app/features/project/components/project-details-card.tsx:52
-#: app/features/quota/components/quota-grant-list.tsx:168
+#: app/features/quota/components/quota-grant-list.tsx:159
 #: app/features/user/components/user-identity-card.tsx:262
 #: app/routes/admin/group/detail/index.tsx:62
 #: app/routes/admin/group/detail/member.tsx:127
@@ -2781,8 +2781,8 @@ msgstr ""
 #: app/features/contact/components/contact-list.tsx:63
 #: app/features/contact/components/contact-list.tsx:134
 #: app/features/fraud/policy/policy-detail.tsx:325
-#: app/features/quota/components/quota-grant-list.tsx:179
-#: app/features/quota/components/quota-grant-list.tsx:200
+#: app/features/quota/components/quota-grant-list.tsx:170
+#: app/features/quota/components/quota-grant-list.tsx:191
 #: app/routes/admin/group/detail/member.tsx:89
 #: app/routes/admin/group/detail/member.tsx:161
 #: app/routes/customer/fraud/index.tsx:101
@@ -2857,7 +2857,7 @@ msgstr ""
 msgid "Delete Evaluation"
 msgstr ""
 
-#: app/features/quota/components/quota-grant-list.tsx:198
+#: app/features/quota/components/quota-grant-list.tsx:189
 msgid "Delete Grant"
 msgstr ""
 
@@ -3279,8 +3279,8 @@ msgstr ""
 msgid "Edit or add"
 msgstr ""
 
-#: app/features/quota/components/quota-bucket-list.tsx:183
-#: app/features/quota/components/quota-bucket-list.tsx:218
+#: app/features/quota/components/quota-bucket-list.tsx:174
+#: app/features/quota/components/quota-bucket-list.tsx:209
 msgid "Edit Quota"
 msgstr ""
 
@@ -3441,7 +3441,7 @@ msgstr ""
 msgid "Enforcement Mode"
 msgstr ""
 
-#: app/features/quota/components/quota-bucket-list.tsx:204
+#: app/features/quota/components/quota-bucket-list.tsx:195
 msgid "Enter a different limit"
 msgstr ""
 
@@ -3639,7 +3639,7 @@ msgstr ""
 msgid "Export Policy"
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:769
+#: app/features/billing/lib/charges.ts:771
 #: app/features/contact/components/contact-emails-card.tsx:49
 #: app/features/dns/components/dns-zone-status.tsx:40
 #: app/features/email/components/email-list.tsx:68
@@ -3724,7 +3724,7 @@ msgid "Failed to update timezone"
 msgstr ""
 
 #. placeholder {0}: status.message
-#: app/features/billing/lib/charges.ts:769
+#: app/features/billing/lib/charges.ts:771
 msgid "Failed: {0}"
 msgstr ""
 
@@ -3739,11 +3739,11 @@ msgstr ""
 msgid "Failure Policy"
 msgstr ""
 
-#: app/features/feature-flags/hooks/useFeatureFlagToggle.ts:103
+#: app/features/feature-flags/hooks/useFeatureFlagToggle.ts:94
 msgid "Feature flag disabled"
 msgstr ""
 
-#: app/features/feature-flags/hooks/useFeatureFlagToggle.ts:86
+#: app/features/feature-flags/hooks/useFeatureFlagToggle.ts:77
 msgid "Feature flag enabled"
 msgstr ""
 
@@ -4005,7 +4005,7 @@ msgid "Grafana"
 msgstr ""
 
 #: app/features/billing/components/payment-terms.tsx:198
-#: app/features/quota/components/quota-grant-list.tsx:119
+#: app/features/quota/components/quota-grant-list.tsx:110
 msgid "Grant"
 msgstr ""
 
@@ -4013,7 +4013,7 @@ msgstr ""
 msgid "Grant created successfully"
 msgstr ""
 
-#: app/features/quota/components/quota-grant-list.tsx:208
+#: app/features/quota/components/quota-grant-list.tsx:199
 msgid "Grant deleted successfully"
 msgstr ""
 
@@ -4030,8 +4030,8 @@ msgstr ""
 msgid "Grant terms to let this account be billed by invoice."
 msgstr ""
 
-#: app/routes/customer/organization/detail/quota/grant.tsx:20
-#: app/routes/customer/project/detail/quota/grant.tsx:20
+#: app/routes/customer/organization/detail/quota/grant.tsx:19
+#: app/routes/customer/project/detail/quota/grant.tsx:19
 msgid "Grants"
 msgstr ""
 
@@ -4106,7 +4106,7 @@ msgstr ""
 msgid "Highest score across all stages — this became the composite score."
 msgstr ""
 
-#: app/features/project/components/project-quotas-card.tsx:66
+#: app/features/project/components/project-quotas-card.tsx:61
 msgid "Highest utilization in this project"
 msgstr ""
 
@@ -4174,7 +4174,7 @@ msgstr ""
 msgid "ID must be 63 characters or fewer"
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:638
+#: app/features/billing/lib/charges.ts:640
 msgid "If {amount} plus tax is under Stripe's {minimum} minimum, Stripe carries it to {name}'s next invoice instead of charging the card."
 msgstr ""
 
@@ -4349,12 +4349,12 @@ msgstr ""
 msgid "Invoice unavailable"
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:765
+#: app/features/billing/lib/charges.ts:767
 msgid "Invoiced"
 msgstr ""
 
 #. placeholder {0}: status.invoiceName
-#: app/features/billing/lib/charges.ts:765
+#: app/features/billing/lib/charges.ts:767
 msgid "Invoiced on {0}"
 msgstr ""
 
@@ -4382,7 +4382,7 @@ msgstr ""
 msgid "invoices to {0}"
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:763
+#: app/features/billing/lib/charges.ts:765
 msgid "Invoicing now"
 msgstr ""
 
@@ -4459,7 +4459,7 @@ msgstr ""
 msgid "It goes on an invoice of its own, for {0} before tax, sent as soon as the billing provider has it."
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:802
+#: app/features/billing/lib/charges.ts:804
 msgid "It's on its invoice. Once the invoice is issued, correct it with a credit note."
 msgstr ""
 
@@ -4634,7 +4634,7 @@ msgstr ""
 msgid "Lifted"
 msgstr ""
 
-#: app/features/quota/components/quota-bucket-list.tsx:235
+#: app/features/quota/components/quota-bucket-list.tsx:226
 msgid "Limit:"
 msgstr ""
 
@@ -5122,7 +5122,7 @@ msgstr ""
 msgid "New Fraud Evaluation"
 msgstr ""
 
-#: app/features/quota/components/quota-bucket-list.tsx:258
+#: app/features/quota/components/quota-bucket-list.tsx:249
 msgid "New Limit"
 msgstr ""
 
@@ -5166,7 +5166,7 @@ msgid "Next billing period"
 msgstr ""
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-health-cards.tsx:288
-#: app/features/billing/lib/charges.ts:760
+#: app/features/billing/lib/charges.ts:762
 msgid "Next invoice"
 msgstr ""
 
@@ -5175,7 +5175,7 @@ msgid "Next invoice preview"
 msgstr ""
 
 #. placeholder {0}: formatUtcDay(status.invoiceAt)
-#: app/features/billing/lib/charges.ts:761
+#: app/features/billing/lib/charges.ts:763
 msgid "Next invoice, {0}"
 msgstr ""
 
@@ -5407,11 +5407,11 @@ msgstr ""
 msgid "No fraud providers configured."
 msgstr ""
 
-#: app/features/feature-flags/hooks/useFeatureFlagToggle.ts:91
+#: app/features/feature-flags/hooks/useFeatureFlagToggle.ts:82
 msgid "No grants found to remove for this flag"
 msgstr ""
 
-#: app/features/quota/components/quota-grant-list.tsx:232
+#: app/features/quota/components/quota-grant-list.tsx:223
 msgid "No grants found."
 msgstr ""
 
@@ -5589,7 +5589,7 @@ msgstr ""
 msgid "No Published configuration. Drafts are not fanned out to billing or quota."
 msgstr ""
 
-#: app/features/quota/components/quota-bucket-list.tsx:282
+#: app/features/quota/components/quota-bucket-list.tsx:273
 msgid "No quota buckets found."
 msgstr ""
 
@@ -5597,7 +5597,7 @@ msgstr ""
 msgid "No quota limits declared."
 msgstr ""
 
-#: app/features/project/components/project-quotas-card.tsx:83
+#: app/features/project/components/project-quotas-card.tsx:78
 msgid "No quotas"
 msgstr ""
 
@@ -6869,7 +6869,7 @@ msgstr ""
 msgid "Quota"
 msgstr ""
 
-#: app/features/project/components/project-quotas-card.tsx:84
+#: app/features/project/components/project-quotas-card.tsx:79
 msgid "Quota buckets will appear here once resources are granted."
 msgstr ""
 
@@ -6877,11 +6877,11 @@ msgstr ""
 msgid "Quota hot spots"
 msgstr ""
 
-#: app/features/quota/components/quota-bucket-list.tsx:225
+#: app/features/quota/components/quota-bucket-list.tsx:216
 msgid "Quota updated successfully"
 msgstr ""
 
-#: app/features/project/components/project-quotas-card.tsx:65
+#: app/features/project/components/project-quotas-card.tsx:60
 #: app/routes/customer/organization/detail/quota/layout.tsx:5
 #: app/routes/customer/project/detail/quota/layout.tsx:5
 msgid "Quotas"
@@ -7097,8 +7097,8 @@ msgstr ""
 
 #: app/features/contact/components/contact-about-card.tsx:39
 #: app/features/quota/components/create-grant-dialog.tsx:101
-#: app/features/quota/components/quota-bucket-list.tsx:118
-#: app/features/quota/components/quota-grant-list.tsx:101
+#: app/features/quota/components/quota-bucket-list.tsx:109
+#: app/features/quota/components/quota-grant-list.tsx:92
 msgid "Resource"
 msgstr ""
 
@@ -7117,7 +7117,7 @@ msgstr ""
 msgid "Resource Type"
 msgstr ""
 
-#: app/features/quota/components/quota-bucket-list.tsx:231
+#: app/features/quota/components/quota-bucket-list.tsx:222
 msgid "Resource Type:"
 msgstr ""
 
@@ -7385,7 +7385,7 @@ msgstr ""
 msgid "Search for an existing contact by email..."
 msgstr ""
 
-#: app/features/quota/components/quota-grant-list.tsx:220
+#: app/features/quota/components/quota-grant-list.tsx:211
 msgid "Search grants..."
 msgstr ""
 
@@ -7452,7 +7452,7 @@ msgstr ""
 msgid "Search providers..."
 msgstr ""
 
-#: app/features/quota/components/quota-bucket-list.tsx:271
+#: app/features/quota/components/quota-bucket-list.tsx:262
 msgid "Search quotas..."
 msgstr ""
 
@@ -7833,7 +7833,7 @@ msgstr ""
 msgid "Something glitched! Probably not your fault."
 msgstr ""
 
-#: app/features/project/components/project-quotas-card.tsx:79
+#: app/features/project/components/project-quotas-card.tsx:74
 msgid "Something went wrong while loading quota data."
 msgstr ""
 
@@ -7986,7 +7986,7 @@ msgstr ""
 #: app/features/organization/components/org-needs-attention.tsx:250
 #: app/features/project/components/project-billing-card.tsx:62
 #: app/features/project/components/project-details-card.tsx:39
-#: app/features/quota/components/quota-grant-list.tsx:148
+#: app/features/quota/components/quota-grant-list.tsx:139
 #: app/features/service-catalog/components/conditions-card.tsx:27
 #: app/routes/admin/group/detail/index.tsx:55
 #: app/routes/admin/offer/detail.tsx:354
@@ -8239,11 +8239,11 @@ msgstr ""
 msgid "The ATTN line on invoices."
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:640
+#: app/features/billing/lib/charges.ts:642
 msgid "The card on file is charged {amount} plus tax straight away."
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:815
+#: app/features/billing/lib/charges.ts:817
 msgid "The charge"
 msgstr ""
 
@@ -8328,7 +8328,7 @@ msgstr ""
 msgid "The fraud verdict from the score against policy thresholds: Accepted, Review, or Deactivate."
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:631
+#: app/features/billing/lib/charges.ts:633
 msgid "The invoice comes to {amount}, so nothing is charged."
 msgstr ""
 
@@ -8446,7 +8446,7 @@ msgstr ""
 msgid "This billing period"
 msgstr ""
 
-#: app/features/quota/components/quota-bucket-list.tsx:247
+#: app/features/quota/components/quota-bucket-list.tsx:238
 msgid "This can only be raised. None of it was added by staff."
 msgstr ""
 
@@ -8502,7 +8502,7 @@ msgstr ""
 msgid "This project is being deleted"
 msgstr ""
 
-#: app/features/quota/components/quota-bucket-list.tsx:208
+#: app/features/quota/components/quota-bucket-list.tsx:199
 msgid "This quota can only be raised here"
 msgstr ""
 
@@ -8747,7 +8747,7 @@ msgstr ""
 #: app/features/contact-group/components/contact-group-form.tsx:103
 #: app/features/contact/components/contact-form.tsx:255
 #: app/features/fraud/policy/policy-form.tsx:317
-#: app/features/quota/components/quota-bucket-list.tsx:219
+#: app/features/quota/components/quota-bucket-list.tsx:210
 #: app/routes/customer/fraud/providers/detail.tsx:174
 msgid "Update"
 msgstr ""
@@ -8774,7 +8774,7 @@ msgstr ""
 #: app/features/billing/components/contract-editor/price-list-table.tsx:742
 #: app/features/organization/components/org-usage-card.tsx:67
 #: app/features/project/components/project-usage-card.tsx:89
-#: app/features/quota/components/quota-bucket-list.tsx:143
+#: app/features/quota/components/quota-bucket-list.tsx:134
 #: app/routes/customer/organization/detail/quota/usage.tsx:9
 #: app/routes/customer/organization/detail/usage/index.tsx:28
 #: app/routes/customer/project/detail/quota/usage.tsx:9
@@ -8912,7 +8912,7 @@ msgstr ""
 #: app/features/contact/components/contact-emails-card.tsx:60
 #: app/features/organization/components/org-members-preview-card.tsx:84
 #: app/features/organization/components/org-usage-card.tsx:70
-#: app/features/project/components/project-quotas-card.tsx:71
+#: app/features/project/components/project-quotas-card.tsx:66
 #: app/features/project/components/project-usage-card.tsx:93
 msgid "View all"
 msgstr ""
@@ -8973,11 +8973,11 @@ msgstr ""
 msgid "Wait for Flux to apply it, then refresh this page."
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:752
+#: app/features/billing/lib/charges.ts:754
 msgid "Waiting"
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:748
+#: app/features/billing/lib/charges.ts:750
 msgid "Waiting for billing to work out the amount"
 msgstr ""
 
@@ -8985,19 +8985,19 @@ msgstr ""
 msgid "Waiting for hostname ownership verification to complete"
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:744
+#: app/features/billing/lib/charges.ts:746
 msgid "Waiting for the account to move to the invoice writer"
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:746
+#: app/features/billing/lib/charges.ts:748
 msgid "Waiting for the account's billing customer"
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:742
+#: app/features/billing/lib/charges.ts:744
 msgid "Waiting for the billing provider"
 msgstr ""
 
-#: app/features/billing/lib/charges.ts:750
+#: app/features/billing/lib/charges.ts:752
 msgid "Waiting for the other lines on its invoice"
 msgstr ""
 
@@ -9154,7 +9154,7 @@ msgstr ""
 msgid "Yes — new accounts use this Offer"
 msgstr ""
 
-#: app/features/quota/components/quota-bucket-list.tsx:246
+#: app/features/quota/components/quota-bucket-list.tsx:237
 msgid "You can lower this to {floor}. The rest comes from the platform or GitOps."
 msgstr ""
 
