@@ -326,6 +326,55 @@ export type ComMiloapisBillingV1Alpha1BillingAccount = {
        */
       startsAt: string;
       /**
+       * Term is how long the contract runs, what happens when it ends, and
+       * where it is now. Empty for a contract without a term.
+       */
+      term?: {
+        /**
+         * AtEnd is what happens when the term ends: MonthToMonth, Renew or
+         * Stop.
+         */
+        atEnd: 'MonthToMonth' | 'Renew' | 'Stop';
+        /**
+         * CurrentTermStartsAt is when the current term started: the contract's
+         * start, or the start of its latest renewal. Month to month or
+         * stopped, it's when the last term started.
+         */
+        currentTermStartsAt: string;
+        /**
+         * EndsAt is when the current term ends. Month to month, it's when the
+         * last term ended. Stopped, it's when the contract stopped.
+         */
+        endsAt: string;
+        /**
+         * Months is the first term's length.
+         */
+        months: number;
+        /**
+         * Phase is InTerm, MonthToMonth or Stopped.
+         */
+        phase: 'InTerm' | 'MonthToMonth' | 'Stopped';
+        /**
+         * RenewMonths is the length of each renewal, when atEnd is Renew.
+         */
+        renewMonths?: number;
+        /**
+         * RenewalDueAt is when the ContractRenewalDue condition turns on for
+         * the current term: ContractRenewalNotice before endsAt. Empty once the
+         * contract has stopped.
+         */
+        renewalDueAt?: string;
+        /**
+         * Renewals counts the renewals so far, when atEnd is Renew.
+         */
+        renewals?: number;
+        /**
+         * StopsAt is when a contract set to stop stops: the term's end, or the
+         * contract's stopsAt once it's month to month.
+         */
+        stopsAt?: string;
+      };
+      /**
        * UsageBilled is true when the contract also bills usage, at the rates
        * in its Offer, on top of its fees.
        */
@@ -385,9 +434,16 @@ export type ComMiloapisBillingV1Alpha1BillingAccount = {
      */
     paymentArrangement?: {
       /**
-       * EndsAt is when the arrangement ends, if it has a fixed end.
+       * EndsAt is when the arrangement ends, if it has a fixed end. For
+       * terms that end with the contract, it's the contract's stop date once
+       * the contract is set to stop, and empty while it will carry on.
        */
       endsAt?: string;
+      /**
+       * EndsWithContract is true when the terms last as long as the
+       * account's contract and end when it stops.
+       */
+      endsWithContract?: boolean;
       /**
        * Invoice carries the invoice terms when type is Invoice.
        */
@@ -758,6 +814,14 @@ export type ComMiloapisBillingV1Alpha1BillingArrangement = {
      * current time, which keeps the record for history.
      */
     endsAt?: string;
+    /**
+     * EndsWithContract ties the terms to the contract on the account's
+     * BillingEntitlement: they stay in effect while the contract runs, in
+     * its term, renewed or month to month, and end when it stops. With
+     * endsAt too, they end at whichever comes first. Only allowed when the
+     * account has a contract. It can be set or cleared at any time.
+     */
+    endsWithContract?: boolean;
     /**
      * Invoice carries the invoice terms. Required when type is Invoice.
      */
@@ -1257,6 +1321,54 @@ export type ComMiloapisBillingV1Alpha1BillingEntitlement = {
        * Immutable.
        */
       startsAt: string;
+      /**
+       * Term is how long the contract runs and what happens when it ends.
+       * Without one, the contract runs until it's changed.
+       */
+      term?: {
+        /**
+         * AtEnd is what happens when the term ends. MonthToMonth, the default,
+         * carries the contract on at the same prices until someone decides
+         * otherwise. Renew starts another term of renewMonths. Stop stops the
+         * contract's charges and moves the account onto offerAfterRef.
+         */
+        atEnd?: 'MonthToMonth' | 'Renew' | 'Stop';
+        /**
+         * Months is the term's length. It's counted the way a fee's periods
+         * are, so the term ends on a billing date: from startsAt, or, for a
+         * contract billed on the invoice day, from its first billing date, so
+         * the prorated first period isn't counted. It must be a whole number
+         * of every recurring fee's interval in the Offer.
+         */
+        months: number;
+        /**
+         * OfferAfterRef is the Offer the account moves onto when the contract
+         * stops. Required when atEnd is Stop, and not allowed otherwise. It
+         * must be a published Offer with no one-time fees. At the stop, billing
+         * sets offerRef to it.
+         */
+        offerAfterRef?: {
+          /**
+           * Name of the Offer.
+           */
+          name: string;
+        };
+        /**
+         * RenewMonths is the length of each renewal, when atEnd is Renew.
+         * Defaults to months. Renewals are counted from the contract's start,
+         * so they end on its billing day.
+         */
+        renewMonths?: number;
+        /**
+         * StopsAt is when a contract that's already running month to month
+         * stops, at midnight UTC. Only allowed once the term has ended, and
+         * then required when atEnd is Stop: a contract in its term stops at
+         * the term's end. It must be a billing date on or after the contract's
+         * next one, and end the period of every quarterly and annual fee billed
+         * in advance.
+         */
+        stopsAt?: string;
+      };
     };
     /**
      * OfferRef references a cluster-scoped published (GA) Offer.
@@ -1573,28 +1685,6 @@ export type ComMiloapisBillingV1Alpha1Charge = {
 };
 
 /**
- * ChargeList is a list of Charge
- */
-export type ComMiloapisBillingV1Alpha1ChargeList = {
-  /**
-   * APIVersion defines the versioned schema of this representation of an object. Servers should convert recognized schemas to the latest internal value, and may reject unrecognized values. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
-   */
-  apiVersion?: string;
-  /**
-   * List of charges. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md
-   */
-  items: Array<ComMiloapisBillingV1Alpha1Charge>;
-  /**
-   * Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to. Cannot be updated. In CamelCase. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
-   */
-  kind?: string;
-  /**
-   * Standard list metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
-   */
-  metadata?: IoK8sApimachineryPkgApisMetaV1ListMeta;
-};
-
-/**
  * ChargeDraft is charges staff are preparing for a billing account, to
  * check and send later: several lines, which can be changed, previewed
  * with an InvoiceRequest, and sent as Charges. Only staff can read drafts,
@@ -1738,6 +1828,28 @@ export type ComMiloapisBillingV1Alpha1ChargeDraftList = {
    * List of chargedrafts. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md
    */
   items: Array<ComMiloapisBillingV1Alpha1ChargeDraft>;
+  /**
+   * Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to. Cannot be updated. In CamelCase. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+   */
+  kind?: string;
+  /**
+   * Standard list metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+   */
+  metadata?: IoK8sApimachineryPkgApisMetaV1ListMeta;
+};
+
+/**
+ * ChargeList is a list of Charge
+ */
+export type ComMiloapisBillingV1Alpha1ChargeList = {
+  /**
+   * APIVersion defines the versioned schema of this representation of an object. Servers should convert recognized schemas to the latest internal value, and may reject unrecognized values. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+   */
+  apiVersion?: string;
+  /**
+   * List of charges. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md
+   */
+  items: Array<ComMiloapisBillingV1Alpha1Charge>;
   /**
    * Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to. Cannot be updated. In CamelCase. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
    */
@@ -4910,6 +5022,120 @@ export type ListBillingMiloapisComV1Alpha1BillingEntitlementForAllNamespacesResp
 
 export type ListBillingMiloapisComV1Alpha1BillingEntitlementForAllNamespacesResponse =
   ListBillingMiloapisComV1Alpha1BillingEntitlementForAllNamespacesResponses[keyof ListBillingMiloapisComV1Alpha1BillingEntitlementForAllNamespacesResponses]['data'];
+
+export type ListBillingMiloapisComV1Alpha1ChargeDraftForAllNamespacesData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * allowWatchBookmarks requests watch events with type "BOOKMARK". Servers that do not implement bookmarks may ignore this flag and bookmarks are sent at the server's discretion. Clients should not assume bookmarks are returned at any specific interval, nor may they assume the server will send any BOOKMARK event during a session. If this is not a watch, this field is ignored.
+     */
+    allowWatchBookmarks?: boolean;
+    /**
+     * The continue option should be set when retrieving more results from the server. Since this value is server defined, clients may only use the continue value from a previous query result with identical query parameters (except for the value of continue) and the server may reject a continue value it does not recognize. If the specified continue value is no longer valid whether due to expiration (generally five to fifteen minutes) or a configuration change on the server, the server will respond with a 410 ResourceExpired error together with a continue token. If the client needs a consistent list, it must restart their list without the continue field. Otherwise, the client may send another list request with the token received with the 410 error, the server will respond with a list starting from the next key, but from the latest snapshot, which is inconsistent from the previous list results - objects that are created, modified, or deleted after the first list request will be included in the response, as long as their keys are after the "next key".
+     *
+     * This field is not supported when watch is true. Clients may start a watch from the last resourceVersion value returned by the server and not miss any modifications.
+     */
+    continue?: string;
+    /**
+     * A selector to restrict the list of returned objects by their fields. Defaults to everything.
+     */
+    fieldSelector?: string;
+    /**
+     * A selector to restrict the list of returned objects by their labels. Defaults to everything.
+     */
+    labelSelector?: string;
+    /**
+     * limit is a maximum number of responses to return for a list call. If more items exist, the server will set the `continue` field on the list metadata to a value that can be used with the same initial query to retrieve the next set of results. Setting a limit may return fewer than the requested amount of items (up to zero items) in the event all requested objects are filtered out and clients should only use the presence of the continue field to determine whether more results are available. Servers may choose not to support the limit argument and will return all of the available results. If limit is specified and the continue field is empty, clients may assume that no more results are available. This field is not supported if watch is true.
+     *
+     * The server guarantees that the objects returned when using continue will be identical to issuing a single list call without a limit - that is, no objects created, modified, or deleted after the first request is issued will be included in any subsequent continued requests. This is sometimes referred to as a consistent snapshot, and ensures that a client that is using limit to receive smaller chunks of a very large result can ensure they see all possible objects. If objects are updated during a chunked list the version of the object that was present at the time the first list result was calculated is returned.
+     */
+    limit?: number;
+    /**
+     * If 'true', then the output is pretty printed. Defaults to 'false' unless the user-agent indicates a browser or command-line HTTP tool (curl and wget).
+     */
+    pretty?: string;
+    /**
+     * resourceVersion sets a constraint on what resource versions a request may be served from. See https://kubernetes.io/docs/reference/using-api/api-concepts/#resource-versions for details.
+     *
+     * Defaults to unset
+     */
+    resourceVersion?: string;
+    /**
+     * resourceVersionMatch determines how resourceVersion is applied to list calls. It is highly recommended that resourceVersionMatch be set for list calls where resourceVersion is set See https://kubernetes.io/docs/reference/using-api/api-concepts/#resource-versions for details.
+     *
+     * Defaults to unset
+     */
+    resourceVersionMatch?: string;
+    /**
+     * `sendInitialEvents=true` may be set together with `watch=true`. In that case, the watch stream will begin with synthetic events to produce the current state of objects in the collection. Once all such events have been sent, a synthetic "Bookmark" event  will be sent. The bookmark will report the ResourceVersion (RV) corresponding to the set of objects, and be marked with `"k8s.io/initial-events-end": "true"` annotation. Afterwards, the watch stream will proceed as usual, sending watch events corresponding to changes (subsequent to the RV) to objects watched.
+     *
+     * When `sendInitialEvents` option is set, we require `resourceVersionMatch` option to also be set. The semantic of the watch request is as following: - `resourceVersionMatch` = NotOlderThan
+     * is interpreted as "data at least as new as the provided `resourceVersion`"
+     * and the bookmark event is send when the state is synced
+     * to a `resourceVersion` at least as fresh as the one provided by the ListOptions.
+     * If `resourceVersion` is unset, this is interpreted as "consistent read" and the
+     * bookmark event is send when the state is synced at least to the moment
+     * when request started being processed.
+     * - `resourceVersionMatch` set to any other value or unset
+     * Invalid error is returned.
+     *
+     * Defaults to true if `resourceVersion=""` or `resourceVersion="0"` (for backward compatibility reasons) and to false otherwise.
+     */
+    sendInitialEvents?: boolean;
+    /**
+     * shardSelector restricts the list of returned objects using a CEL-based shard selector expression. The format uses the shardRange() function combined with || (logical OR) to specify one or more hash ranges:
+     *
+     * shardRange(object.metadata.uid, '0x0', '0x8000000000000000')
+     * shardRange(object.metadata.uid, '0x0', '0x8000000000000000') || shardRange(object.metadata.uid, '0x8000000000000000', '0x10000000000000000')
+     *
+     * Field paths use CEL-style object-rooted syntax (e.g. "object.metadata.uid"), NOT the fieldSelector format ("metadata.uid"). Currently supported paths:
+     * - object.metadata.uid
+     * - object.metadata.namespace
+     *
+     * hexStart and hexEnd are single-quoted CEL string literals with a '0x' prefix, defining the inclusive lower and exclusive upper bounds over the 64-bit FNV-1a hash space. The full range is [0x0, 0x10000000000000000), where the exclusive upper bound equals 2^64.
+     *
+     * Examples:
+     * 2-shard split:
+     * shard 0: shardRange(object.metadata.uid, '0x0000000000000000', '0x8000000000000000')
+     * shard 1: shardRange(object.metadata.uid, '0x8000000000000000', '0x10000000000000000')
+     * 4-shard split:
+     * shard 0: shardRange(object.metadata.uid, '0x0000000000000000', '0x4000000000000000')
+     * shard 1: shardRange(object.metadata.uid, '0x4000000000000000', '0x8000000000000000')
+     * shard 2: shardRange(object.metadata.uid, '0x8000000000000000', '0xc000000000000000')
+     * shard 3: shardRange(object.metadata.uid, '0xc000000000000000', '0x10000000000000000')
+     *
+     * This is an alpha field and requires enabling the ShardedListAndWatch feature gate.
+     */
+    shardSelector?: string;
+    /**
+     * Timeout for the list/watch call. This limits the duration of the call, regardless of any activity or inactivity.
+     */
+    timeoutSeconds?: number;
+    /**
+     * Watch for changes to the described resources and return them as a stream of add, update, and remove notifications. Specify resourceVersion.
+     */
+    watch?: boolean;
+  };
+  url: '/apis/billing.miloapis.com/v1alpha1/chargedrafts';
+};
+
+export type ListBillingMiloapisComV1Alpha1ChargeDraftForAllNamespacesErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+};
+
+export type ListBillingMiloapisComV1Alpha1ChargeDraftForAllNamespacesResponses = {
+  /**
+   * OK
+   */
+  200: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraftList>;
+};
+
+export type ListBillingMiloapisComV1Alpha1ChargeDraftForAllNamespacesResponse =
+  ListBillingMiloapisComV1Alpha1ChargeDraftForAllNamespacesResponses[keyof ListBillingMiloapisComV1Alpha1ChargeDraftForAllNamespacesResponses]['data'];
 
 export type ListBillingMiloapisComV1Alpha1ChargeForAllNamespacesData = {
   body?: never;
@@ -10399,6 +10625,512 @@ export type ReplaceBillingMiloapisComV1Alpha1NamespacedBillingEntitlementStatusR
 export type ReplaceBillingMiloapisComV1Alpha1NamespacedBillingEntitlementStatusResponse =
   ReplaceBillingMiloapisComV1Alpha1NamespacedBillingEntitlementStatusResponses[keyof ReplaceBillingMiloapisComV1Alpha1NamespacedBillingEntitlementStatusResponses]['data'];
 
+export type DeleteBillingMiloapisComV1Alpha1CollectionNamespacedChargeDraftData = {
+  body?: never;
+  path: {
+    /**
+     * object name and auth scope, such as for teams and projects
+     */
+    namespace: string;
+  };
+  query?: {
+    /**
+     * If 'true', then the output is pretty printed. Defaults to 'false' unless the user-agent indicates a browser or command-line HTTP tool (curl and wget).
+     */
+    pretty?: string;
+    /**
+     * allowWatchBookmarks requests watch events with type "BOOKMARK". Servers that do not implement bookmarks may ignore this flag and bookmarks are sent at the server's discretion. Clients should not assume bookmarks are returned at any specific interval, nor may they assume the server will send any BOOKMARK event during a session. If this is not a watch, this field is ignored.
+     */
+    allowWatchBookmarks?: boolean;
+    /**
+     * The continue option should be set when retrieving more results from the server. Since this value is server defined, clients may only use the continue value from a previous query result with identical query parameters (except for the value of continue) and the server may reject a continue value it does not recognize. If the specified continue value is no longer valid whether due to expiration (generally five to fifteen minutes) or a configuration change on the server, the server will respond with a 410 ResourceExpired error together with a continue token. If the client needs a consistent list, it must restart their list without the continue field. Otherwise, the client may send another list request with the token received with the 410 error, the server will respond with a list starting from the next key, but from the latest snapshot, which is inconsistent from the previous list results - objects that are created, modified, or deleted after the first list request will be included in the response, as long as their keys are after the "next key".
+     *
+     * This field is not supported when watch is true. Clients may start a watch from the last resourceVersion value returned by the server and not miss any modifications.
+     */
+    continue?: string;
+    /**
+     * A selector to restrict the list of returned objects by their fields. Defaults to everything.
+     */
+    fieldSelector?: string;
+    /**
+     * A selector to restrict the list of returned objects by their labels. Defaults to everything.
+     */
+    labelSelector?: string;
+    /**
+     * limit is a maximum number of responses to return for a list call. If more items exist, the server will set the `continue` field on the list metadata to a value that can be used with the same initial query to retrieve the next set of results. Setting a limit may return fewer than the requested amount of items (up to zero items) in the event all requested objects are filtered out and clients should only use the presence of the continue field to determine whether more results are available. Servers may choose not to support the limit argument and will return all of the available results. If limit is specified and the continue field is empty, clients may assume that no more results are available. This field is not supported if watch is true.
+     *
+     * The server guarantees that the objects returned when using continue will be identical to issuing a single list call without a limit - that is, no objects created, modified, or deleted after the first request is issued will be included in any subsequent continued requests. This is sometimes referred to as a consistent snapshot, and ensures that a client that is using limit to receive smaller chunks of a very large result can ensure they see all possible objects. If objects are updated during a chunked list the version of the object that was present at the time the first list result was calculated is returned.
+     */
+    limit?: number;
+    /**
+     * resourceVersion sets a constraint on what resource versions a request may be served from. See https://kubernetes.io/docs/reference/using-api/api-concepts/#resource-versions for details.
+     *
+     * Defaults to unset
+     */
+    resourceVersion?: string;
+    /**
+     * resourceVersionMatch determines how resourceVersion is applied to list calls. It is highly recommended that resourceVersionMatch be set for list calls where resourceVersion is set See https://kubernetes.io/docs/reference/using-api/api-concepts/#resource-versions for details.
+     *
+     * Defaults to unset
+     */
+    resourceVersionMatch?: string;
+    /**
+     * `sendInitialEvents=true` may be set together with `watch=true`. In that case, the watch stream will begin with synthetic events to produce the current state of objects in the collection. Once all such events have been sent, a synthetic "Bookmark" event  will be sent. The bookmark will report the ResourceVersion (RV) corresponding to the set of objects, and be marked with `"k8s.io/initial-events-end": "true"` annotation. Afterwards, the watch stream will proceed as usual, sending watch events corresponding to changes (subsequent to the RV) to objects watched.
+     *
+     * When `sendInitialEvents` option is set, we require `resourceVersionMatch` option to also be set. The semantic of the watch request is as following: - `resourceVersionMatch` = NotOlderThan
+     * is interpreted as "data at least as new as the provided `resourceVersion`"
+     * and the bookmark event is send when the state is synced
+     * to a `resourceVersion` at least as fresh as the one provided by the ListOptions.
+     * If `resourceVersion` is unset, this is interpreted as "consistent read" and the
+     * bookmark event is send when the state is synced at least to the moment
+     * when request started being processed.
+     * - `resourceVersionMatch` set to any other value or unset
+     * Invalid error is returned.
+     *
+     * Defaults to true if `resourceVersion=""` or `resourceVersion="0"` (for backward compatibility reasons) and to false otherwise.
+     */
+    sendInitialEvents?: boolean;
+    /**
+     * shardSelector restricts the list of returned objects using a CEL-based shard selector expression. The format uses the shardRange() function combined with || (logical OR) to specify one or more hash ranges:
+     *
+     * shardRange(object.metadata.uid, '0x0', '0x8000000000000000')
+     * shardRange(object.metadata.uid, '0x0', '0x8000000000000000') || shardRange(object.metadata.uid, '0x8000000000000000', '0x10000000000000000')
+     *
+     * Field paths use CEL-style object-rooted syntax (e.g. "object.metadata.uid"), NOT the fieldSelector format ("metadata.uid"). Currently supported paths:
+     * - object.metadata.uid
+     * - object.metadata.namespace
+     *
+     * hexStart and hexEnd are single-quoted CEL string literals with a '0x' prefix, defining the inclusive lower and exclusive upper bounds over the 64-bit FNV-1a hash space. The full range is [0x0, 0x10000000000000000), where the exclusive upper bound equals 2^64.
+     *
+     * Examples:
+     * 2-shard split:
+     * shard 0: shardRange(object.metadata.uid, '0x0000000000000000', '0x8000000000000000')
+     * shard 1: shardRange(object.metadata.uid, '0x8000000000000000', '0x10000000000000000')
+     * 4-shard split:
+     * shard 0: shardRange(object.metadata.uid, '0x0000000000000000', '0x4000000000000000')
+     * shard 1: shardRange(object.metadata.uid, '0x4000000000000000', '0x8000000000000000')
+     * shard 2: shardRange(object.metadata.uid, '0x8000000000000000', '0xc000000000000000')
+     * shard 3: shardRange(object.metadata.uid, '0xc000000000000000', '0x10000000000000000')
+     *
+     * This is an alpha field and requires enabling the ShardedListAndWatch feature gate.
+     */
+    shardSelector?: string;
+    /**
+     * Timeout for the list/watch call. This limits the duration of the call, regardless of any activity or inactivity.
+     */
+    timeoutSeconds?: number;
+    /**
+     * Watch for changes to the described resources and return them as a stream of add, update, and remove notifications. Specify resourceVersion.
+     */
+    watch?: boolean;
+  };
+  url: '/apis/billing.miloapis.com/v1alpha1/namespaces/{namespace}/chargedrafts';
+};
+
+export type DeleteBillingMiloapisComV1Alpha1CollectionNamespacedChargeDraftErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+};
+
+export type DeleteBillingMiloapisComV1Alpha1CollectionNamespacedChargeDraftResponses = {
+  /**
+   * OK
+   */
+  200: ProxyResponse<IoK8sApimachineryPkgApisMetaV1Status>;
+};
+
+export type DeleteBillingMiloapisComV1Alpha1CollectionNamespacedChargeDraftResponse =
+  DeleteBillingMiloapisComV1Alpha1CollectionNamespacedChargeDraftResponses[keyof DeleteBillingMiloapisComV1Alpha1CollectionNamespacedChargeDraftResponses]['data'];
+
+export type ListBillingMiloapisComV1Alpha1NamespacedChargeDraftData = {
+  body?: never;
+  path: {
+    /**
+     * object name and auth scope, such as for teams and projects
+     */
+    namespace: string;
+  };
+  query?: {
+    /**
+     * If 'true', then the output is pretty printed. Defaults to 'false' unless the user-agent indicates a browser or command-line HTTP tool (curl and wget).
+     */
+    pretty?: string;
+    /**
+     * allowWatchBookmarks requests watch events with type "BOOKMARK". Servers that do not implement bookmarks may ignore this flag and bookmarks are sent at the server's discretion. Clients should not assume bookmarks are returned at any specific interval, nor may they assume the server will send any BOOKMARK event during a session. If this is not a watch, this field is ignored.
+     */
+    allowWatchBookmarks?: boolean;
+    /**
+     * The continue option should be set when retrieving more results from the server. Since this value is server defined, clients may only use the continue value from a previous query result with identical query parameters (except for the value of continue) and the server may reject a continue value it does not recognize. If the specified continue value is no longer valid whether due to expiration (generally five to fifteen minutes) or a configuration change on the server, the server will respond with a 410 ResourceExpired error together with a continue token. If the client needs a consistent list, it must restart their list without the continue field. Otherwise, the client may send another list request with the token received with the 410 error, the server will respond with a list starting from the next key, but from the latest snapshot, which is inconsistent from the previous list results - objects that are created, modified, or deleted after the first list request will be included in the response, as long as their keys are after the "next key".
+     *
+     * This field is not supported when watch is true. Clients may start a watch from the last resourceVersion value returned by the server and not miss any modifications.
+     */
+    continue?: string;
+    /**
+     * A selector to restrict the list of returned objects by their fields. Defaults to everything.
+     */
+    fieldSelector?: string;
+    /**
+     * A selector to restrict the list of returned objects by their labels. Defaults to everything.
+     */
+    labelSelector?: string;
+    /**
+     * limit is a maximum number of responses to return for a list call. If more items exist, the server will set the `continue` field on the list metadata to a value that can be used with the same initial query to retrieve the next set of results. Setting a limit may return fewer than the requested amount of items (up to zero items) in the event all requested objects are filtered out and clients should only use the presence of the continue field to determine whether more results are available. Servers may choose not to support the limit argument and will return all of the available results. If limit is specified and the continue field is empty, clients may assume that no more results are available. This field is not supported if watch is true.
+     *
+     * The server guarantees that the objects returned when using continue will be identical to issuing a single list call without a limit - that is, no objects created, modified, or deleted after the first request is issued will be included in any subsequent continued requests. This is sometimes referred to as a consistent snapshot, and ensures that a client that is using limit to receive smaller chunks of a very large result can ensure they see all possible objects. If objects are updated during a chunked list the version of the object that was present at the time the first list result was calculated is returned.
+     */
+    limit?: number;
+    /**
+     * resourceVersion sets a constraint on what resource versions a request may be served from. See https://kubernetes.io/docs/reference/using-api/api-concepts/#resource-versions for details.
+     *
+     * Defaults to unset
+     */
+    resourceVersion?: string;
+    /**
+     * resourceVersionMatch determines how resourceVersion is applied to list calls. It is highly recommended that resourceVersionMatch be set for list calls where resourceVersion is set See https://kubernetes.io/docs/reference/using-api/api-concepts/#resource-versions for details.
+     *
+     * Defaults to unset
+     */
+    resourceVersionMatch?: string;
+    /**
+     * `sendInitialEvents=true` may be set together with `watch=true`. In that case, the watch stream will begin with synthetic events to produce the current state of objects in the collection. Once all such events have been sent, a synthetic "Bookmark" event  will be sent. The bookmark will report the ResourceVersion (RV) corresponding to the set of objects, and be marked with `"k8s.io/initial-events-end": "true"` annotation. Afterwards, the watch stream will proceed as usual, sending watch events corresponding to changes (subsequent to the RV) to objects watched.
+     *
+     * When `sendInitialEvents` option is set, we require `resourceVersionMatch` option to also be set. The semantic of the watch request is as following: - `resourceVersionMatch` = NotOlderThan
+     * is interpreted as "data at least as new as the provided `resourceVersion`"
+     * and the bookmark event is send when the state is synced
+     * to a `resourceVersion` at least as fresh as the one provided by the ListOptions.
+     * If `resourceVersion` is unset, this is interpreted as "consistent read" and the
+     * bookmark event is send when the state is synced at least to the moment
+     * when request started being processed.
+     * - `resourceVersionMatch` set to any other value or unset
+     * Invalid error is returned.
+     *
+     * Defaults to true if `resourceVersion=""` or `resourceVersion="0"` (for backward compatibility reasons) and to false otherwise.
+     */
+    sendInitialEvents?: boolean;
+    /**
+     * shardSelector restricts the list of returned objects using a CEL-based shard selector expression. The format uses the shardRange() function combined with || (logical OR) to specify one or more hash ranges:
+     *
+     * shardRange(object.metadata.uid, '0x0', '0x8000000000000000')
+     * shardRange(object.metadata.uid, '0x0', '0x8000000000000000') || shardRange(object.metadata.uid, '0x8000000000000000', '0x10000000000000000')
+     *
+     * Field paths use CEL-style object-rooted syntax (e.g. "object.metadata.uid"), NOT the fieldSelector format ("metadata.uid"). Currently supported paths:
+     * - object.metadata.uid
+     * - object.metadata.namespace
+     *
+     * hexStart and hexEnd are single-quoted CEL string literals with a '0x' prefix, defining the inclusive lower and exclusive upper bounds over the 64-bit FNV-1a hash space. The full range is [0x0, 0x10000000000000000), where the exclusive upper bound equals 2^64.
+     *
+     * Examples:
+     * 2-shard split:
+     * shard 0: shardRange(object.metadata.uid, '0x0000000000000000', '0x8000000000000000')
+     * shard 1: shardRange(object.metadata.uid, '0x8000000000000000', '0x10000000000000000')
+     * 4-shard split:
+     * shard 0: shardRange(object.metadata.uid, '0x0000000000000000', '0x4000000000000000')
+     * shard 1: shardRange(object.metadata.uid, '0x4000000000000000', '0x8000000000000000')
+     * shard 2: shardRange(object.metadata.uid, '0x8000000000000000', '0xc000000000000000')
+     * shard 3: shardRange(object.metadata.uid, '0xc000000000000000', '0x10000000000000000')
+     *
+     * This is an alpha field and requires enabling the ShardedListAndWatch feature gate.
+     */
+    shardSelector?: string;
+    /**
+     * Timeout for the list/watch call. This limits the duration of the call, regardless of any activity or inactivity.
+     */
+    timeoutSeconds?: number;
+    /**
+     * Watch for changes to the described resources and return them as a stream of add, update, and remove notifications. Specify resourceVersion.
+     */
+    watch?: boolean;
+  };
+  url: '/apis/billing.miloapis.com/v1alpha1/namespaces/{namespace}/chargedrafts';
+};
+
+export type ListBillingMiloapisComV1Alpha1NamespacedChargeDraftErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+};
+
+export type ListBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses = {
+  /**
+   * OK
+   */
+  200: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraftList>;
+};
+
+export type ListBillingMiloapisComV1Alpha1NamespacedChargeDraftResponse =
+  ListBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses[keyof ListBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses]['data'];
+
+export type CreateBillingMiloapisComV1Alpha1NamespacedChargeDraftData = {
+  body: ComMiloapisBillingV1Alpha1ChargeDraft;
+  path: {
+    /**
+     * object name and auth scope, such as for teams and projects
+     */
+    namespace: string;
+  };
+  query?: {
+    /**
+     * If 'true', then the output is pretty printed. Defaults to 'false' unless the user-agent indicates a browser or command-line HTTP tool (curl and wget).
+     */
+    pretty?: string;
+    /**
+     * When present, indicates that modifications should not be persisted. An invalid or unrecognized dryRun directive will result in an error response and no further processing of the request. Valid values are: - All: all dry run stages will be processed
+     */
+    dryRun?: string;
+    /**
+     * fieldManager is a name associated with the actor or entity that is making these changes. The value must be less than or 128 characters long, and only contain printable characters, as defined by https://golang.org/pkg/unicode/#IsPrint.
+     */
+    fieldManager?: string;
+    /**
+     * fieldValidation instructs the server on how to handle objects in the request (POST/PUT/PATCH) containing unknown or duplicate fields. Valid values are: - Ignore: This will ignore any unknown fields that are silently dropped from the object, and will ignore all but the last duplicate field that the decoder encounters. This is the default behavior prior to v1.23. - Warn: This will send a warning via the standard warning response header for each unknown field that is dropped from the object, and for each duplicate field that is encountered. The request will still succeed if there are no other errors, and will only persist the last of any duplicate fields. This is the default in v1.23+ - Strict: This will fail the request with a BadRequest error if any unknown fields would be dropped from the object, or if any duplicate fields are present. The error returned from the server will contain all unknown and duplicate fields encountered.
+     */
+    fieldValidation?: string;
+  };
+  url: '/apis/billing.miloapis.com/v1alpha1/namespaces/{namespace}/chargedrafts';
+};
+
+export type CreateBillingMiloapisComV1Alpha1NamespacedChargeDraftErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+};
+
+export type CreateBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses = {
+  /**
+   * OK
+   */
+  200: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraft>;
+  /**
+   * Created
+   */
+  201: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraft>;
+  /**
+   * Accepted
+   */
+  202: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraft>;
+};
+
+export type CreateBillingMiloapisComV1Alpha1NamespacedChargeDraftResponse =
+  CreateBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses[keyof CreateBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses]['data'];
+
+export type DeleteBillingMiloapisComV1Alpha1NamespacedChargeDraftData = {
+  body?: IoK8sApimachineryPkgApisMetaV1DeleteOptions;
+  path: {
+    /**
+     * name of the ChargeDraft
+     */
+    name: string;
+    /**
+     * object name and auth scope, such as for teams and projects
+     */
+    namespace: string;
+  };
+  query?: {
+    /**
+     * If 'true', then the output is pretty printed. Defaults to 'false' unless the user-agent indicates a browser or command-line HTTP tool (curl and wget).
+     */
+    pretty?: string;
+    /**
+     * When present, indicates that modifications should not be persisted. An invalid or unrecognized dryRun directive will result in an error response and no further processing of the request. Valid values are: - All: all dry run stages will be processed
+     */
+    dryRun?: string;
+    /**
+     * The duration in seconds before the object should be deleted. Value must be non-negative integer. The value zero indicates delete immediately. If this value is nil, the default grace period for the specified type will be used. Defaults to a per object value if not specified. zero means delete immediately.
+     */
+    gracePeriodSeconds?: number;
+    /**
+     * if set to true, it will trigger an unsafe deletion of the resource in case the normal deletion flow fails with a corrupt object error. A resource is considered corrupt if it can not be retrieved from the underlying storage successfully because of a) its data can not be transformed e.g. decryption failure, or b) it fails to decode into an object. NOTE: unsafe deletion ignores finalizer constraints, skips precondition checks, and removes the object from the storage. WARNING: This may potentially break the cluster if the workload associated with the resource being unsafe-deleted relies on normal deletion flow. Use only if you REALLY know what you are doing. The default value is false, and the user must opt in to enable it
+     */
+    ignoreStoreReadErrorWithClusterBreakingPotential?: boolean;
+    /**
+     * Deprecated: please use the PropagationPolicy, this field will be deprecated in 1.7. Should the dependent objects be orphaned. If true/false, the "orphan" finalizer will be added to/removed from the object's finalizers list. Either this field or PropagationPolicy may be set, but not both.
+     */
+    orphanDependents?: boolean;
+    /**
+     * Whether and how garbage collection will be performed. Either this field or OrphanDependents may be set, but not both. The default policy is decided by the existing finalizer set in the metadata.finalizers and the resource-specific default policy. Acceptable values are: 'Orphan' - orphan the dependents; 'Background' - allow the garbage collector to delete the dependents in the background; 'Foreground' - a cascading policy that deletes all dependents in the foreground.
+     */
+    propagationPolicy?: string;
+  };
+  url: '/apis/billing.miloapis.com/v1alpha1/namespaces/{namespace}/chargedrafts/{name}';
+};
+
+export type DeleteBillingMiloapisComV1Alpha1NamespacedChargeDraftErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+};
+
+export type DeleteBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses = {
+  /**
+   * OK
+   */
+  200: ProxyResponse<IoK8sApimachineryPkgApisMetaV1Status>;
+  /**
+   * Accepted
+   */
+  202: ProxyResponse<IoK8sApimachineryPkgApisMetaV1Status>;
+};
+
+export type DeleteBillingMiloapisComV1Alpha1NamespacedChargeDraftResponse =
+  DeleteBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses[keyof DeleteBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses]['data'];
+
+export type ReadBillingMiloapisComV1Alpha1NamespacedChargeDraftData = {
+  body?: never;
+  path: {
+    /**
+     * name of the ChargeDraft
+     */
+    name: string;
+    /**
+     * object name and auth scope, such as for teams and projects
+     */
+    namespace: string;
+  };
+  query?: {
+    /**
+     * If 'true', then the output is pretty printed. Defaults to 'false' unless the user-agent indicates a browser or command-line HTTP tool (curl and wget).
+     */
+    pretty?: string;
+    /**
+     * resourceVersion sets a constraint on what resource versions a request may be served from. See https://kubernetes.io/docs/reference/using-api/api-concepts/#resource-versions for details.
+     *
+     * Defaults to unset
+     */
+    resourceVersion?: string;
+  };
+  url: '/apis/billing.miloapis.com/v1alpha1/namespaces/{namespace}/chargedrafts/{name}';
+};
+
+export type ReadBillingMiloapisComV1Alpha1NamespacedChargeDraftErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+};
+
+export type ReadBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses = {
+  /**
+   * OK
+   */
+  200: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraft>;
+};
+
+export type ReadBillingMiloapisComV1Alpha1NamespacedChargeDraftResponse =
+  ReadBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses[keyof ReadBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses]['data'];
+
+export type PatchBillingMiloapisComV1Alpha1NamespacedChargeDraftData = {
+  body: IoK8sApimachineryPkgApisMetaV1Patch;
+  path: {
+    /**
+     * name of the ChargeDraft
+     */
+    name: string;
+    /**
+     * object name and auth scope, such as for teams and projects
+     */
+    namespace: string;
+  };
+  query?: {
+    /**
+     * If 'true', then the output is pretty printed. Defaults to 'false' unless the user-agent indicates a browser or command-line HTTP tool (curl and wget).
+     */
+    pretty?: string;
+    /**
+     * When present, indicates that modifications should not be persisted. An invalid or unrecognized dryRun directive will result in an error response and no further processing of the request. Valid values are: - All: all dry run stages will be processed
+     */
+    dryRun?: string;
+    /**
+     * fieldManager is a name associated with the actor or entity that is making these changes. The value must be less than or 128 characters long, and only contain printable characters, as defined by https://golang.org/pkg/unicode/#IsPrint. This field is required for apply requests (application/apply-patch) but optional for non-apply patch types (JsonPatch, MergePatch, StrategicMergePatch).
+     */
+    fieldManager?: string;
+    /**
+     * fieldValidation instructs the server on how to handle objects in the request (POST/PUT/PATCH) containing unknown or duplicate fields. Valid values are: - Ignore: This will ignore any unknown fields that are silently dropped from the object, and will ignore all but the last duplicate field that the decoder encounters. This is the default behavior prior to v1.23. - Warn: This will send a warning via the standard warning response header for each unknown field that is dropped from the object, and for each duplicate field that is encountered. The request will still succeed if there are no other errors, and will only persist the last of any duplicate fields. This is the default in v1.23+ - Strict: This will fail the request with a BadRequest error if any unknown fields would be dropped from the object, or if any duplicate fields are present. The error returned from the server will contain all unknown and duplicate fields encountered.
+     */
+    fieldValidation?: string;
+    /**
+     * Force is going to "force" Apply requests. It means user will re-acquire conflicting fields owned by other people. Force flag must be unset for non-apply patch requests.
+     */
+    force?: boolean;
+  };
+  url: '/apis/billing.miloapis.com/v1alpha1/namespaces/{namespace}/chargedrafts/{name}';
+};
+
+export type PatchBillingMiloapisComV1Alpha1NamespacedChargeDraftErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+};
+
+export type PatchBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses = {
+  /**
+   * OK
+   */
+  200: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraft>;
+};
+
+export type PatchBillingMiloapisComV1Alpha1NamespacedChargeDraftResponse =
+  PatchBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses[keyof PatchBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses]['data'];
+
+export type ReplaceBillingMiloapisComV1Alpha1NamespacedChargeDraftData = {
+  body: ComMiloapisBillingV1Alpha1ChargeDraft;
+  path: {
+    /**
+     * name of the ChargeDraft
+     */
+    name: string;
+    /**
+     * object name and auth scope, such as for teams and projects
+     */
+    namespace: string;
+  };
+  query?: {
+    /**
+     * If 'true', then the output is pretty printed. Defaults to 'false' unless the user-agent indicates a browser or command-line HTTP tool (curl and wget).
+     */
+    pretty?: string;
+    /**
+     * When present, indicates that modifications should not be persisted. An invalid or unrecognized dryRun directive will result in an error response and no further processing of the request. Valid values are: - All: all dry run stages will be processed
+     */
+    dryRun?: string;
+    /**
+     * fieldManager is a name associated with the actor or entity that is making these changes. The value must be less than or 128 characters long, and only contain printable characters, as defined by https://golang.org/pkg/unicode/#IsPrint.
+     */
+    fieldManager?: string;
+    /**
+     * fieldValidation instructs the server on how to handle objects in the request (POST/PUT/PATCH) containing unknown or duplicate fields. Valid values are: - Ignore: This will ignore any unknown fields that are silently dropped from the object, and will ignore all but the last duplicate field that the decoder encounters. This is the default behavior prior to v1.23. - Warn: This will send a warning via the standard warning response header for each unknown field that is dropped from the object, and for each duplicate field that is encountered. The request will still succeed if there are no other errors, and will only persist the last of any duplicate fields. This is the default in v1.23+ - Strict: This will fail the request with a BadRequest error if any unknown fields would be dropped from the object, or if any duplicate fields are present. The error returned from the server will contain all unknown and duplicate fields encountered.
+     */
+    fieldValidation?: string;
+  };
+  url: '/apis/billing.miloapis.com/v1alpha1/namespaces/{namespace}/chargedrafts/{name}';
+};
+
+export type ReplaceBillingMiloapisComV1Alpha1NamespacedChargeDraftErrors = {
+  /**
+   * Unauthorized
+   */
+  401: unknown;
+};
+
+export type ReplaceBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses = {
+  /**
+   * OK
+   */
+  200: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraft>;
+  /**
+   * Created
+   */
+  201: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraft>;
+};
+
+export type ReplaceBillingMiloapisComV1Alpha1NamespacedChargeDraftResponse =
+  ReplaceBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses[keyof ReplaceBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses]['data'];
+
 export type DeleteBillingMiloapisComV1Alpha1CollectionNamespacedChargeData = {
   body?: never;
   path: {
@@ -11056,512 +11788,6 @@ export type ReplaceBillingMiloapisComV1Alpha1NamespacedChargeStatusResponses = {
 
 export type ReplaceBillingMiloapisComV1Alpha1NamespacedChargeStatusResponse =
   ReplaceBillingMiloapisComV1Alpha1NamespacedChargeStatusResponses[keyof ReplaceBillingMiloapisComV1Alpha1NamespacedChargeStatusResponses]['data'];
-
-export type DeleteBillingMiloapisComV1Alpha1CollectionNamespacedChargeDraftData = {
-  body?: never;
-  path: {
-    /**
-     * object name and auth scope, such as for teams and projects
-     */
-    namespace: string;
-  };
-  query?: {
-    /**
-     * If 'true', then the output is pretty printed. Defaults to 'false' unless the user-agent indicates a browser or command-line HTTP tool (curl and wget).
-     */
-    pretty?: string;
-    /**
-     * allowWatchBookmarks requests watch events with type "BOOKMARK". Servers that do not implement bookmarks may ignore this flag and bookmarks are sent at the server's discretion. Clients should not assume bookmarks are returned at any specific interval, nor may they assume the server will send any BOOKMARK event during a session. If this is not a watch, this field is ignored.
-     */
-    allowWatchBookmarks?: boolean;
-    /**
-     * The continue option should be set when retrieving more results from the server. Since this value is server defined, clients may only use the continue value from a previous query result with identical query parameters (except for the value of continue) and the server may reject a continue value it does not recognize. If the specified continue value is no longer valid whether due to expiration (generally five to fifteen minutes) or a configuration change on the server, the server will respond with a 410 ResourceExpired error together with a continue token. If the client needs a consistent list, it must restart their list without the continue field. Otherwise, the client may send another list request with the token received with the 410 error, the server will respond with a list starting from the next key, but from the latest snapshot, which is inconsistent from the previous list results - objects that are created, modified, or deleted after the first list request will be included in the response, as long as their keys are after the "next key".
-     *
-     * This field is not supported when watch is true. Clients may start a watch from the last resourceVersion value returned by the server and not miss any modifications.
-     */
-    continue?: string;
-    /**
-     * A selector to restrict the list of returned objects by their fields. Defaults to everything.
-     */
-    fieldSelector?: string;
-    /**
-     * A selector to restrict the list of returned objects by their labels. Defaults to everything.
-     */
-    labelSelector?: string;
-    /**
-     * limit is a maximum number of responses to return for a list call. If more items exist, the server will set the `continue` field on the list metadata to a value that can be used with the same initial query to retrieve the next set of results. Setting a limit may return fewer than the requested amount of items (up to zero items) in the event all requested objects are filtered out and clients should only use the presence of the continue field to determine whether more results are available. Servers may choose not to support the limit argument and will return all of the available results. If limit is specified and the continue field is empty, clients may assume that no more results are available. This field is not supported if watch is true.
-     *
-     * The server guarantees that the objects returned when using continue will be identical to issuing a single list call without a limit - that is, no objects created, modified, or deleted after the first request is issued will be included in any subsequent continued requests. This is sometimes referred to as a consistent snapshot, and ensures that a client that is using limit to receive smaller chunks of a very large result can ensure they see all possible objects. If objects are updated during a chunked list the version of the object that was present at the time the first list result was calculated is returned.
-     */
-    limit?: number;
-    /**
-     * resourceVersion sets a constraint on what resource versions a request may be served from. See https://kubernetes.io/docs/reference/using-api/api-concepts/#resource-versions for details.
-     *
-     * Defaults to unset
-     */
-    resourceVersion?: string;
-    /**
-     * resourceVersionMatch determines how resourceVersion is applied to list calls. It is highly recommended that resourceVersionMatch be set for list calls where resourceVersion is set See https://kubernetes.io/docs/reference/using-api/api-concepts/#resource-versions for details.
-     *
-     * Defaults to unset
-     */
-    resourceVersionMatch?: string;
-    /**
-     * `sendInitialEvents=true` may be set together with `watch=true`. In that case, the watch stream will begin with synthetic events to produce the current state of objects in the collection. Once all such events have been sent, a synthetic "Bookmark" event  will be sent. The bookmark will report the ResourceVersion (RV) corresponding to the set of objects, and be marked with `"k8s.io/initial-events-end": "true"` annotation. Afterwards, the watch stream will proceed as usual, sending watch events corresponding to changes (subsequent to the RV) to objects watched.
-     *
-     * When `sendInitialEvents` option is set, we require `resourceVersionMatch` option to also be set. The semantic of the watch request is as following: - `resourceVersionMatch` = NotOlderThan
-     * is interpreted as "data at least as new as the provided `resourceVersion`"
-     * and the bookmark event is send when the state is synced
-     * to a `resourceVersion` at least as fresh as the one provided by the ListOptions.
-     * If `resourceVersion` is unset, this is interpreted as "consistent read" and the
-     * bookmark event is send when the state is synced at least to the moment
-     * when request started being processed.
-     * - `resourceVersionMatch` set to any other value or unset
-     * Invalid error is returned.
-     *
-     * Defaults to true if `resourceVersion=""` or `resourceVersion="0"` (for backward compatibility reasons) and to false otherwise.
-     */
-    sendInitialEvents?: boolean;
-    /**
-     * shardSelector restricts the list of returned objects using a CEL-based shard selector expression. The format uses the shardRange() function combined with || (logical OR) to specify one or more hash ranges:
-     *
-     * shardRange(object.metadata.uid, '0x0', '0x8000000000000000')
-     * shardRange(object.metadata.uid, '0x0', '0x8000000000000000') || shardRange(object.metadata.uid, '0x8000000000000000', '0x10000000000000000')
-     *
-     * Field paths use CEL-style object-rooted syntax (e.g. "object.metadata.uid"), NOT the fieldSelector format ("metadata.uid"). Currently supported paths:
-     * - object.metadata.uid
-     * - object.metadata.namespace
-     *
-     * hexStart and hexEnd are single-quoted CEL string literals with a '0x' prefix, defining the inclusive lower and exclusive upper bounds over the 64-bit FNV-1a hash space. The full range is [0x0, 0x10000000000000000), where the exclusive upper bound equals 2^64.
-     *
-     * Examples:
-     * 2-shard split:
-     * shard 0: shardRange(object.metadata.uid, '0x0000000000000000', '0x8000000000000000')
-     * shard 1: shardRange(object.metadata.uid, '0x8000000000000000', '0x10000000000000000')
-     * 4-shard split:
-     * shard 0: shardRange(object.metadata.uid, '0x0000000000000000', '0x4000000000000000')
-     * shard 1: shardRange(object.metadata.uid, '0x4000000000000000', '0x8000000000000000')
-     * shard 2: shardRange(object.metadata.uid, '0x8000000000000000', '0xc000000000000000')
-     * shard 3: shardRange(object.metadata.uid, '0xc000000000000000', '0x10000000000000000')
-     *
-     * This is an alpha field and requires enabling the ShardedListAndWatch feature gate.
-     */
-    shardSelector?: string;
-    /**
-     * Timeout for the list/watch call. This limits the duration of the call, regardless of any activity or inactivity.
-     */
-    timeoutSeconds?: number;
-    /**
-     * Watch for changes to the described resources and return them as a stream of add, update, and remove notifications. Specify resourceVersion.
-     */
-    watch?: boolean;
-  };
-  url: '/apis/billing.miloapis.com/v1alpha1/namespaces/{namespace}/chargedrafts';
-};
-
-export type DeleteBillingMiloapisComV1Alpha1CollectionNamespacedChargeDraftErrors = {
-  /**
-   * Unauthorized
-   */
-  401: unknown;
-};
-
-export type DeleteBillingMiloapisComV1Alpha1CollectionNamespacedChargeDraftResponses = {
-  /**
-   * OK
-   */
-  200: ProxyResponse<IoK8sApimachineryPkgApisMetaV1Status>;
-};
-
-export type DeleteBillingMiloapisComV1Alpha1CollectionNamespacedChargeDraftResponse =
-  DeleteBillingMiloapisComV1Alpha1CollectionNamespacedChargeDraftResponses[keyof DeleteBillingMiloapisComV1Alpha1CollectionNamespacedChargeDraftResponses]['data'];
-
-export type ListBillingMiloapisComV1Alpha1NamespacedChargeDraftData = {
-  body?: never;
-  path: {
-    /**
-     * object name and auth scope, such as for teams and projects
-     */
-    namespace: string;
-  };
-  query?: {
-    /**
-     * If 'true', then the output is pretty printed. Defaults to 'false' unless the user-agent indicates a browser or command-line HTTP tool (curl and wget).
-     */
-    pretty?: string;
-    /**
-     * allowWatchBookmarks requests watch events with type "BOOKMARK". Servers that do not implement bookmarks may ignore this flag and bookmarks are sent at the server's discretion. Clients should not assume bookmarks are returned at any specific interval, nor may they assume the server will send any BOOKMARK event during a session. If this is not a watch, this field is ignored.
-     */
-    allowWatchBookmarks?: boolean;
-    /**
-     * The continue option should be set when retrieving more results from the server. Since this value is server defined, clients may only use the continue value from a previous query result with identical query parameters (except for the value of continue) and the server may reject a continue value it does not recognize. If the specified continue value is no longer valid whether due to expiration (generally five to fifteen minutes) or a configuration change on the server, the server will respond with a 410 ResourceExpired error together with a continue token. If the client needs a consistent list, it must restart their list without the continue field. Otherwise, the client may send another list request with the token received with the 410 error, the server will respond with a list starting from the next key, but from the latest snapshot, which is inconsistent from the previous list results - objects that are created, modified, or deleted after the first list request will be included in the response, as long as their keys are after the "next key".
-     *
-     * This field is not supported when watch is true. Clients may start a watch from the last resourceVersion value returned by the server and not miss any modifications.
-     */
-    continue?: string;
-    /**
-     * A selector to restrict the list of returned objects by their fields. Defaults to everything.
-     */
-    fieldSelector?: string;
-    /**
-     * A selector to restrict the list of returned objects by their labels. Defaults to everything.
-     */
-    labelSelector?: string;
-    /**
-     * limit is a maximum number of responses to return for a list call. If more items exist, the server will set the `continue` field on the list metadata to a value that can be used with the same initial query to retrieve the next set of results. Setting a limit may return fewer than the requested amount of items (up to zero items) in the event all requested objects are filtered out and clients should only use the presence of the continue field to determine whether more results are available. Servers may choose not to support the limit argument and will return all of the available results. If limit is specified and the continue field is empty, clients may assume that no more results are available. This field is not supported if watch is true.
-     *
-     * The server guarantees that the objects returned when using continue will be identical to issuing a single list call without a limit - that is, no objects created, modified, or deleted after the first request is issued will be included in any subsequent continued requests. This is sometimes referred to as a consistent snapshot, and ensures that a client that is using limit to receive smaller chunks of a very large result can ensure they see all possible objects. If objects are updated during a chunked list the version of the object that was present at the time the first list result was calculated is returned.
-     */
-    limit?: number;
-    /**
-     * resourceVersion sets a constraint on what resource versions a request may be served from. See https://kubernetes.io/docs/reference/using-api/api-concepts/#resource-versions for details.
-     *
-     * Defaults to unset
-     */
-    resourceVersion?: string;
-    /**
-     * resourceVersionMatch determines how resourceVersion is applied to list calls. It is highly recommended that resourceVersionMatch be set for list calls where resourceVersion is set See https://kubernetes.io/docs/reference/using-api/api-concepts/#resource-versions for details.
-     *
-     * Defaults to unset
-     */
-    resourceVersionMatch?: string;
-    /**
-     * `sendInitialEvents=true` may be set together with `watch=true`. In that case, the watch stream will begin with synthetic events to produce the current state of objects in the collection. Once all such events have been sent, a synthetic "Bookmark" event  will be sent. The bookmark will report the ResourceVersion (RV) corresponding to the set of objects, and be marked with `"k8s.io/initial-events-end": "true"` annotation. Afterwards, the watch stream will proceed as usual, sending watch events corresponding to changes (subsequent to the RV) to objects watched.
-     *
-     * When `sendInitialEvents` option is set, we require `resourceVersionMatch` option to also be set. The semantic of the watch request is as following: - `resourceVersionMatch` = NotOlderThan
-     * is interpreted as "data at least as new as the provided `resourceVersion`"
-     * and the bookmark event is send when the state is synced
-     * to a `resourceVersion` at least as fresh as the one provided by the ListOptions.
-     * If `resourceVersion` is unset, this is interpreted as "consistent read" and the
-     * bookmark event is send when the state is synced at least to the moment
-     * when request started being processed.
-     * - `resourceVersionMatch` set to any other value or unset
-     * Invalid error is returned.
-     *
-     * Defaults to true if `resourceVersion=""` or `resourceVersion="0"` (for backward compatibility reasons) and to false otherwise.
-     */
-    sendInitialEvents?: boolean;
-    /**
-     * shardSelector restricts the list of returned objects using a CEL-based shard selector expression. The format uses the shardRange() function combined with || (logical OR) to specify one or more hash ranges:
-     *
-     * shardRange(object.metadata.uid, '0x0', '0x8000000000000000')
-     * shardRange(object.metadata.uid, '0x0', '0x8000000000000000') || shardRange(object.metadata.uid, '0x8000000000000000', '0x10000000000000000')
-     *
-     * Field paths use CEL-style object-rooted syntax (e.g. "object.metadata.uid"), NOT the fieldSelector format ("metadata.uid"). Currently supported paths:
-     * - object.metadata.uid
-     * - object.metadata.namespace
-     *
-     * hexStart and hexEnd are single-quoted CEL string literals with a '0x' prefix, defining the inclusive lower and exclusive upper bounds over the 64-bit FNV-1a hash space. The full range is [0x0, 0x10000000000000000), where the exclusive upper bound equals 2^64.
-     *
-     * Examples:
-     * 2-shard split:
-     * shard 0: shardRange(object.metadata.uid, '0x0000000000000000', '0x8000000000000000')
-     * shard 1: shardRange(object.metadata.uid, '0x8000000000000000', '0x10000000000000000')
-     * 4-shard split:
-     * shard 0: shardRange(object.metadata.uid, '0x0000000000000000', '0x4000000000000000')
-     * shard 1: shardRange(object.metadata.uid, '0x4000000000000000', '0x8000000000000000')
-     * shard 2: shardRange(object.metadata.uid, '0x8000000000000000', '0xc000000000000000')
-     * shard 3: shardRange(object.metadata.uid, '0xc000000000000000', '0x10000000000000000')
-     *
-     * This is an alpha field and requires enabling the ShardedListAndWatch feature gate.
-     */
-    shardSelector?: string;
-    /**
-     * Timeout for the list/watch call. This limits the duration of the call, regardless of any activity or inactivity.
-     */
-    timeoutSeconds?: number;
-    /**
-     * Watch for changes to the described resources and return them as a stream of add, update, and remove notifications. Specify resourceVersion.
-     */
-    watch?: boolean;
-  };
-  url: '/apis/billing.miloapis.com/v1alpha1/namespaces/{namespace}/chargedrafts';
-};
-
-export type ListBillingMiloapisComV1Alpha1NamespacedChargeDraftErrors = {
-  /**
-   * Unauthorized
-   */
-  401: unknown;
-};
-
-export type ListBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses = {
-  /**
-   * OK
-   */
-  200: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraftList>;
-};
-
-export type ListBillingMiloapisComV1Alpha1NamespacedChargeDraftResponse =
-  ListBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses[keyof ListBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses]['data'];
-
-export type CreateBillingMiloapisComV1Alpha1NamespacedChargeDraftData = {
-  body: ComMiloapisBillingV1Alpha1ChargeDraft;
-  path: {
-    /**
-     * object name and auth scope, such as for teams and projects
-     */
-    namespace: string;
-  };
-  query?: {
-    /**
-     * If 'true', then the output is pretty printed. Defaults to 'false' unless the user-agent indicates a browser or command-line HTTP tool (curl and wget).
-     */
-    pretty?: string;
-    /**
-     * When present, indicates that modifications should not be persisted. An invalid or unrecognized dryRun directive will result in an error response and no further processing of the request. Valid values are: - All: all dry run stages will be processed
-     */
-    dryRun?: string;
-    /**
-     * fieldManager is a name associated with the actor or entity that is making these changes. The value must be less than or 128 characters long, and only contain printable characters, as defined by https://golang.org/pkg/unicode/#IsPrint.
-     */
-    fieldManager?: string;
-    /**
-     * fieldValidation instructs the server on how to handle objects in the request (POST/PUT/PATCH) containing unknown or duplicate fields. Valid values are: - Ignore: This will ignore any unknown fields that are silently dropped from the object, and will ignore all but the last duplicate field that the decoder encounters. This is the default behavior prior to v1.23. - Warn: This will send a warning via the standard warning response header for each unknown field that is dropped from the object, and for each duplicate field that is encountered. The request will still succeed if there are no other errors, and will only persist the last of any duplicate fields. This is the default in v1.23+ - Strict: This will fail the request with a BadRequest error if any unknown fields would be dropped from the object, or if any duplicate fields are present. The error returned from the server will contain all unknown and duplicate fields encountered.
-     */
-    fieldValidation?: string;
-  };
-  url: '/apis/billing.miloapis.com/v1alpha1/namespaces/{namespace}/chargedrafts';
-};
-
-export type CreateBillingMiloapisComV1Alpha1NamespacedChargeDraftErrors = {
-  /**
-   * Unauthorized
-   */
-  401: unknown;
-};
-
-export type CreateBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses = {
-  /**
-   * OK
-   */
-  200: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraft>;
-  /**
-   * Created
-   */
-  201: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraft>;
-  /**
-   * Accepted
-   */
-  202: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraft>;
-};
-
-export type CreateBillingMiloapisComV1Alpha1NamespacedChargeDraftResponse =
-  CreateBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses[keyof CreateBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses]['data'];
-
-export type DeleteBillingMiloapisComV1Alpha1NamespacedChargeDraftData = {
-  body?: IoK8sApimachineryPkgApisMetaV1DeleteOptions;
-  path: {
-    /**
-     * name of the Charge
-     */
-    name: string;
-    /**
-     * object name and auth scope, such as for teams and projects
-     */
-    namespace: string;
-  };
-  query?: {
-    /**
-     * If 'true', then the output is pretty printed. Defaults to 'false' unless the user-agent indicates a browser or command-line HTTP tool (curl and wget).
-     */
-    pretty?: string;
-    /**
-     * When present, indicates that modifications should not be persisted. An invalid or unrecognized dryRun directive will result in an error response and no further processing of the request. Valid values are: - All: all dry run stages will be processed
-     */
-    dryRun?: string;
-    /**
-     * The duration in seconds before the object should be deleted. Value must be non-negative integer. The value zero indicates delete immediately. If this value is nil, the default grace period for the specified type will be used. Defaults to a per object value if not specified. zero means delete immediately.
-     */
-    gracePeriodSeconds?: number;
-    /**
-     * if set to true, it will trigger an unsafe deletion of the resource in case the normal deletion flow fails with a corrupt object error. A resource is considered corrupt if it can not be retrieved from the underlying storage successfully because of a) its data can not be transformed e.g. decryption failure, or b) it fails to decode into an object. NOTE: unsafe deletion ignores finalizer constraints, skips precondition checks, and removes the object from the storage. WARNING: This may potentially break the cluster if the workload associated with the resource being unsafe-deleted relies on normal deletion flow. Use only if you REALLY know what you are doing. The default value is false, and the user must opt in to enable it
-     */
-    ignoreStoreReadErrorWithClusterBreakingPotential?: boolean;
-    /**
-     * Deprecated: please use the PropagationPolicy, this field will be deprecated in 1.7. Should the dependent objects be orphaned. If true/false, the "orphan" finalizer will be added to/removed from the object's finalizers list. Either this field or PropagationPolicy may be set, but not both.
-     */
-    orphanDependents?: boolean;
-    /**
-     * Whether and how garbage collection will be performed. Either this field or OrphanDependents may be set, but not both. The default policy is decided by the existing finalizer set in the metadata.finalizers and the resource-specific default policy. Acceptable values are: 'Orphan' - orphan the dependents; 'Background' - allow the garbage collector to delete the dependents in the background; 'Foreground' - a cascading policy that deletes all dependents in the foreground.
-     */
-    propagationPolicy?: string;
-  };
-  url: '/apis/billing.miloapis.com/v1alpha1/namespaces/{namespace}/chargedrafts/{name}';
-};
-
-export type DeleteBillingMiloapisComV1Alpha1NamespacedChargeDraftErrors = {
-  /**
-   * Unauthorized
-   */
-  401: unknown;
-};
-
-export type DeleteBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses = {
-  /**
-   * OK
-   */
-  200: ProxyResponse<IoK8sApimachineryPkgApisMetaV1Status>;
-  /**
-   * Accepted
-   */
-  202: ProxyResponse<IoK8sApimachineryPkgApisMetaV1Status>;
-};
-
-export type DeleteBillingMiloapisComV1Alpha1NamespacedChargeDraftResponse =
-  DeleteBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses[keyof DeleteBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses]['data'];
-
-export type ReadBillingMiloapisComV1Alpha1NamespacedChargeDraftData = {
-  body?: never;
-  path: {
-    /**
-     * name of the Charge
-     */
-    name: string;
-    /**
-     * object name and auth scope, such as for teams and projects
-     */
-    namespace: string;
-  };
-  query?: {
-    /**
-     * If 'true', then the output is pretty printed. Defaults to 'false' unless the user-agent indicates a browser or command-line HTTP tool (curl and wget).
-     */
-    pretty?: string;
-    /**
-     * resourceVersion sets a constraint on what resource versions a request may be served from. See https://kubernetes.io/docs/reference/using-api/api-concepts/#resource-versions for details.
-     *
-     * Defaults to unset
-     */
-    resourceVersion?: string;
-  };
-  url: '/apis/billing.miloapis.com/v1alpha1/namespaces/{namespace}/chargedrafts/{name}';
-};
-
-export type ReadBillingMiloapisComV1Alpha1NamespacedChargeDraftErrors = {
-  /**
-   * Unauthorized
-   */
-  401: unknown;
-};
-
-export type ReadBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses = {
-  /**
-   * OK
-   */
-  200: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraft>;
-};
-
-export type ReadBillingMiloapisComV1Alpha1NamespacedChargeDraftResponse =
-  ReadBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses[keyof ReadBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses]['data'];
-
-export type PatchBillingMiloapisComV1Alpha1NamespacedChargeDraftData = {
-  body: IoK8sApimachineryPkgApisMetaV1Patch;
-  path: {
-    /**
-     * name of the Charge
-     */
-    name: string;
-    /**
-     * object name and auth scope, such as for teams and projects
-     */
-    namespace: string;
-  };
-  query?: {
-    /**
-     * If 'true', then the output is pretty printed. Defaults to 'false' unless the user-agent indicates a browser or command-line HTTP tool (curl and wget).
-     */
-    pretty?: string;
-    /**
-     * When present, indicates that modifications should not be persisted. An invalid or unrecognized dryRun directive will result in an error response and no further processing of the request. Valid values are: - All: all dry run stages will be processed
-     */
-    dryRun?: string;
-    /**
-     * fieldManager is a name associated with the actor or entity that is making these changes. The value must be less than or 128 characters long, and only contain printable characters, as defined by https://golang.org/pkg/unicode/#IsPrint. This field is required for apply requests (application/apply-patch) but optional for non-apply patch types (JsonPatch, MergePatch, StrategicMergePatch).
-     */
-    fieldManager?: string;
-    /**
-     * fieldValidation instructs the server on how to handle objects in the request (POST/PUT/PATCH) containing unknown or duplicate fields. Valid values are: - Ignore: This will ignore any unknown fields that are silently dropped from the object, and will ignore all but the last duplicate field that the decoder encounters. This is the default behavior prior to v1.23. - Warn: This will send a warning via the standard warning response header for each unknown field that is dropped from the object, and for each duplicate field that is encountered. The request will still succeed if there are no other errors, and will only persist the last of any duplicate fields. This is the default in v1.23+ - Strict: This will fail the request with a BadRequest error if any unknown fields would be dropped from the object, or if any duplicate fields are present. The error returned from the server will contain all unknown and duplicate fields encountered.
-     */
-    fieldValidation?: string;
-    /**
-     * Force is going to "force" Apply requests. It means user will re-acquire conflicting fields owned by other people. Force flag must be unset for non-apply patch requests.
-     */
-    force?: boolean;
-  };
-  url: '/apis/billing.miloapis.com/v1alpha1/namespaces/{namespace}/chargedrafts/{name}';
-};
-
-export type PatchBillingMiloapisComV1Alpha1NamespacedChargeDraftErrors = {
-  /**
-   * Unauthorized
-   */
-  401: unknown;
-};
-
-export type PatchBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses = {
-  /**
-   * OK
-   */
-  200: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraft>;
-};
-
-export type PatchBillingMiloapisComV1Alpha1NamespacedChargeDraftResponse =
-  PatchBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses[keyof PatchBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses]['data'];
-
-export type ReplaceBillingMiloapisComV1Alpha1NamespacedChargeDraftData = {
-  body: ComMiloapisBillingV1Alpha1ChargeDraft;
-  path: {
-    /**
-     * name of the Charge
-     */
-    name: string;
-    /**
-     * object name and auth scope, such as for teams and projects
-     */
-    namespace: string;
-  };
-  query?: {
-    /**
-     * If 'true', then the output is pretty printed. Defaults to 'false' unless the user-agent indicates a browser or command-line HTTP tool (curl and wget).
-     */
-    pretty?: string;
-    /**
-     * When present, indicates that modifications should not be persisted. An invalid or unrecognized dryRun directive will result in an error response and no further processing of the request. Valid values are: - All: all dry run stages will be processed
-     */
-    dryRun?: string;
-    /**
-     * fieldManager is a name associated with the actor or entity that is making these changes. The value must be less than or 128 characters long, and only contain printable characters, as defined by https://golang.org/pkg/unicode/#IsPrint.
-     */
-    fieldManager?: string;
-    /**
-     * fieldValidation instructs the server on how to handle objects in the request (POST/PUT/PATCH) containing unknown or duplicate fields. Valid values are: - Ignore: This will ignore any unknown fields that are silently dropped from the object, and will ignore all but the last duplicate field that the decoder encounters. This is the default behavior prior to v1.23. - Warn: This will send a warning via the standard warning response header for each unknown field that is dropped from the object, and for each duplicate field that is encountered. The request will still succeed if there are no other errors, and will only persist the last of any duplicate fields. This is the default in v1.23+ - Strict: This will fail the request with a BadRequest error if any unknown fields would be dropped from the object, or if any duplicate fields are present. The error returned from the server will contain all unknown and duplicate fields encountered.
-     */
-    fieldValidation?: string;
-  };
-  url: '/apis/billing.miloapis.com/v1alpha1/namespaces/{namespace}/chargedrafts/{name}';
-};
-
-export type ReplaceBillingMiloapisComV1Alpha1NamespacedChargeDraftErrors = {
-  /**
-   * Unauthorized
-   */
-  401: unknown;
-};
-
-export type ReplaceBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses = {
-  /**
-   * OK
-   */
-  200: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraft>;
-  /**
-   * Created
-   */
-  201: ProxyResponse<ComMiloapisBillingV1Alpha1ChargeDraft>;
-};
-
-export type ReplaceBillingMiloapisComV1Alpha1NamespacedChargeDraftResponse =
-  ReplaceBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses[keyof ReplaceBillingMiloapisComV1Alpha1NamespacedChargeDraftResponses]['data'];
 
 export type DeleteBillingMiloapisComV1Alpha1CollectionNamespacedCreditGrantData = {
   body?: never;
