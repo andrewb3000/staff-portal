@@ -1545,7 +1545,7 @@ msgstr "Are you sure you want to remove this contact from the contact group \"{0
 msgid "As if the draft were published. Nothing is published or sent to the customer."
 msgstr "As if the draft were published. Nothing is published or sent to the customer."
 
-#: app/components/error/describe-toast-error.ts:42
+#: app/components/error/access-advice.ts:11
 msgid "Ask an administrator for access."
 msgstr "Ask an administrator for access."
 
@@ -1608,7 +1608,7 @@ msgstr "Awaiting card payment"
 msgid "Back to evaluations"
 msgstr "Back to evaluations"
 
-#: app/components/error/generic.tsx:37
+#: app/components/error/generic.tsx:50
 #: app/routes/error/not-found.tsx:92
 msgid "Back to Home"
 msgstr "Back to Home"
@@ -7353,7 +7353,7 @@ msgstr "Request denied"
 msgid "Request ID {requestId}"
 msgstr "Request ID {requestId}"
 
-#: app/components/error/generic.tsx:27
+#: app/components/error/generic.tsx:36
 msgid "Request ID:"
 msgstr "Request ID:"
 
@@ -8134,7 +8134,7 @@ msgstr "Some data couldn't be loaded"
 msgid "someone"
 msgstr "someone"
 
-#: app/components/error/generic.tsx:17
+#: app/components/error/generic.tsx:30
 msgid "Something glitched! Probably not your fault."
 msgstr "Something glitched! Probably not your fault."
 

@@ -1,7 +1,7 @@
+import { describedAdvice } from './access-advice';
 import { API_GROUP_LABELS } from '@/utils/errors/api-group-labels';
 import { errorOwnMessage, errorRawText } from '@/utils/errors/error-text';
 import { describeApiError } from '@datum-cloud/datum-ui/error-content';
-import { t } from '@lingui/core/macro';
 
 export interface ToastErrorDescription {
   title: string;
@@ -20,12 +20,6 @@ export interface ToastErrorOptions {
 }
 
 /**
- * datum-ui's advice for a permission denial names the project, but staff-portal
- * has no project scope, so toasts use wording that fits every page.
- */
-const PROJECT_ACCESS_ADVICE = 'Ask an administrator of this project for access.';
-
-/**
  * What an error toast shows: the call site's title (or a plain headline),
  * a plain explanation that names the product area for a permission denial,
  * and the raw text and request ID for "Show details". The raw text is left
@@ -37,10 +31,7 @@ export function describeToastError(
 ): ToastErrorDescription {
   const described = describeApiError(error, { apiGroupLabels: API_GROUP_LABELS });
   const title = options.title ?? described.title;
-  const advice =
-    described.description === PROJECT_ACCESS_ADVICE
-      ? t`Ask an administrator for access.`
-      : described.description;
+  const advice = describedAdvice(described.description);
   const explanation = options.title ? [described.title, advice].filter(Boolean).join(' ') : advice;
   // Many callers pass the error's own message as their description; that
   // adds nothing and would hide the explanation, so it counts as no message.

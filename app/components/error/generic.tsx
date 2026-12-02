@@ -1,12 +1,25 @@
+import { describeErrorPage } from './describe-error-page';
 import { LogoIcon } from '@/components/logo/logo-icon';
 import { LinkButton } from '@datum-cloud/datum-ui/button';
 import { Card, CardContent } from '@datum-cloud/datum-ui/card';
+import { ErrorContent } from '@datum-cloud/datum-ui/error-content';
 import { Text } from '@datum-cloud/datum-ui/typography';
 import { Trans } from '@lingui/react/macro';
 import { HomeIcon } from 'lucide-react';
 import { Link } from 'react-router';
 
-const GenericError = ({ message, requestId }: { message: string; requestId?: string }) => {
+interface GenericErrorProps {
+  message: string;
+  requestId?: string;
+  /** The thrown error or route error body, so a permission denial can name its product area. */
+  error?: unknown;
+  /** The route error response's status. */
+  status?: number;
+}
+
+const GenericError = ({ message, requestId, error, status }: GenericErrorProps) => {
+  const described = describeErrorPage(error ?? message, status);
+
   return (
     <Card className="mx-4 w-full max-w-xl overflow-hidden">
       <CardContent className="flex min-h-125 flex-col items-center justify-center gap-6">
@@ -17,20 +30,20 @@ const GenericError = ({ message, requestId }: { message: string; requestId?: str
             <Trans>Something glitched! Probably not your fault.</Trans>
           </Text>
 
-          <Text
-            as="div"
-            textColor="muted"
-            className="border-destructive bg-destructive/10 rounded-r-md border-l-4 p-4 text-center">
-            {requestId && (
-              <Text as="div" size="xs" className="break-all">
-                <strong>
-                  <Trans>Request ID:</Trans>
-                </strong>{' '}
-                {requestId}
-              </Text>
-            )}
-            <code className="font-mono text-xs break-words">{message}</code>
-          </Text>
+          {requestId && (
+            <Text as="div" size="xs" textColor="muted" className="text-center break-all">
+              <strong>
+                <Trans>Request ID:</Trans>
+              </strong>{' '}
+              {requestId}
+            </Text>
+          )}
+          <ErrorContent
+            variant="minimal"
+            title={described.title}
+            description={described.description}
+            error={described.detail}
+          />
         </div>
         <div className="flex items-center gap-2">
           <LinkButton as={Link} href="/" size="small" icon={<HomeIcon className="size-4" />}>
