@@ -920,8 +920,14 @@ export function summarizeAccountAttention(
   const { account, now } = inputs;
   const health = getAccountHealth(inputs);
   const skipCardChecks = cardChecksNeedProjects && !(account.status?.linkedProjectsCount ?? 0);
+  // An invoice is unusual against the account's other invoices, so with only
+  // some of them read the comparison can't be trusted either way. A past-due
+  // invoice that was read is past due whatever else wasn't.
+  const partialBaseline = inputs.invoicesComplete === false && inputs.invoices !== undefined;
   const issues: AttentionIssue[] = rollUpPastDue(health.issues).filter(
-    (issue) => !(skipCardChecks && (issue.key === 'paymentMethod' || issue.key === 'cardExpiry'))
+    (issue) =>
+      !(skipCardChecks && (issue.key === 'paymentMethod' || issue.key === 'cardExpiry')) &&
+      !(partialBaseline && issue.key === 'invoiceUnusual')
   );
 
   const renewal = summarizeContractRenewal(account);
@@ -949,12 +955,54 @@ export function summarizeAccountAttention(
 
   return {
     issues: issues.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]),
-    // Checks that didn't run because the tool doesn't load what they read.
-    notChecked: health.pending,
+    // Checks that didn't run: the tool doesn't load what they read, or it
+    // read only part of it and can't tell a missing record from an unread one.
+    notChecked: (
+      [
+        ...health.pending,
+        ...(partialBaseline ? (['invoiceUnusual'] as const) : []),
+      ] as HealthCheckKey[]
+    )
+      // Card checks left out on purpose aren't checks that failed to run.
+      .filter(
+        (check) => !(skipCardChecks && (check === 'paymentMethod' || check === 'cardExpiry'))
+      ),
     // Checks that found nothing but saw only some of the invoices.
-    incomplete: health.incomplete,
+    incomplete: health.incomplete.filter(
+      (check) => !(partialBaseline && check === 'invoiceUnusual')
+    ),
   };
 }
+
+/**
+ * An account's payment methods as far as a list of them can be trusted.
+ * When the list was read to its end, they're all of them, and none means
+ * the account has none. When it stopped early, a card that wasn't read looks
+ * the same as one that doesn't exist: the methods are only trusted when the
+ * account's default, the card charges land on, is among those read, and
+ * otherwise undefined, which leaves the card checks unrun rather than failed.
+ */
+export const confirmedPaymentMethods = (
+  account: BillingAccount,
+  methods: PaymentMethod[],
+  listComplete: boolean
+): PaymentMethod[] | undefined => {
+  if (listComplete) return methods;
+  const defaultName = account.spec?.defaultPaymentMethodRef?.name;
+  return defaultName && methods.some((method) => method.metadata?.name === defaultName)
+    ? methods
+    : undefined;
+};
+
+/**
+ * An account's entitlement as far as a list of them can be trusted: the one
+ * found, null when the list was read to its end and has none, and undefined
+ * when it stopped early without one, which leaves the offer check unrun.
+ */
+export const confirmedEntitlement = (
+  found: BillingEntitlement | undefined,
+  listComplete: boolean
+): BillingEntitlement | null | undefined => found ?? (listComplete ? null : undefined);
 
 /** Most accounts listed by the fleet attention summary, worst first. */
 const MAX_ATTENTION_ACCOUNTS = 40;
@@ -985,6 +1033,11 @@ const pastDueAmount = (issues: readonly AttentionIssue[]) =>
  * dashboard's checks run for every account that isn't archived, from lists
  * read across every organization. `entitlements` is undefined when the list
  * couldn't be read, which skips the offer check.
+ *
+ * A list that stopped before its end can't show that an account has no
+ * record in it. So a missing card or offer is only reported from a list read
+ * to its end; from a partial one, the account's check is left in its
+ * `notChecked` instead (see confirmedPaymentMethods, confirmedEntitlement).
  */
 export function summarizeFleetAttention({
   accounts,
@@ -992,6 +1045,8 @@ export function summarizeFleetAttention({
   paymentMethods,
   entitlements,
   invoicesComplete,
+  paymentMethodsComplete = true,
+  entitlementsComplete = true,
   now,
   minSeverity = 'warning',
 }: {
@@ -1001,6 +1056,10 @@ export function summarizeFleetAttention({
   entitlements?: BillingEntitlement[];
   /** False when the invoice list stopped before its end. */
   invoicesComplete: boolean;
+  /** False when the payment method list stopped before its end. */
+  paymentMethodsComplete?: boolean;
+  /** False when the entitlement list stopped before its end. */
+  entitlementsComplete?: boolean;
   now: Date;
   /** The least severe issue that puts an account on the list. */
   minSeverity?: HealthSeverity;
@@ -1018,24 +1077,29 @@ export function summarizeFleetAttention({
     : undefined;
 
   const checked = accounts.filter((account) => account.status?.phase !== 'Archived');
-  const notChecked = new Set<HealthCheckKey>();
+  // How many accounts each check didn't run for.
+  const notChecked: Partial<Record<HealthCheckKey, number>> = {};
   const rows = checked.map((account) => {
     const key = accountKey(account.metadata?.namespace, account.metadata?.name);
     const attention = summarizeAccountAttention(
       {
         account,
         invoices: invoicesByAccount.get(key) ?? [],
-        paymentMethods: methodsByAccount.get(key) ?? [],
+        paymentMethods: confirmedPaymentMethods(
+          account,
+          methodsByAccount.get(key) ?? [],
+          paymentMethodsComplete
+        ),
         entitlement: entitlementsByAccount
-          ? (entitlementsByAccount.get(key)?.[0] ?? null)
+          ? confirmedEntitlement(entitlementsByAccount.get(key)?.[0], entitlementsComplete)
           : undefined,
         invoicesComplete,
         now,
       },
       { cardChecksNeedProjects: true }
     );
-    attention.notChecked.forEach((check) => notChecked.add(check));
-    return { account, issues: attention.issues };
+    for (const check of attention.notChecked) notChecked[check] = (notChecked[check] ?? 0) + 1;
+    return { account, issues: attention.issues, notChecked: attention.notChecked };
   });
 
   // How many accounts have each issue, whatever its severity.
@@ -1060,7 +1124,7 @@ export function summarizeFleetAttention({
     flaggedAccounts: flagged.length,
     minSeverity,
     byIssue,
-    accounts: flagged.slice(0, MAX_ATTENTION_ACCOUNTS).map(({ account, issues }) => {
+    accounts: flagged.slice(0, MAX_ATTENTION_ACCOUNTS).map(({ account, issues, notChecked }) => {
       const orgName = orgNameFromNamespace(account.metadata?.namespace);
       const name = account.metadata?.name ?? '';
       return {
@@ -1070,12 +1134,16 @@ export function summarizeFleetAttention({
         phase: account.status?.phase ?? 'Provisioning',
         linkedProjects: account.status?.linkedProjectsCount ?? 0,
         issues,
+        // Checks that didn't run for this account, so say nothing about it.
+        notChecked,
         url: billingAccountRoutes.detail(orgName, name),
       };
     }),
     moreAccounts: Math.max(0, flagged.length - MAX_ATTENTION_ACCOUNTS),
-    // Checks that ran for no account: they read usage, which isn't loaded here.
-    notChecked: [...notChecked],
+    // How many of the checked accounts each check didn't run for. The usage
+    // checks run for none: usage isn't loaded here. A card or offer check
+    // didn't run where a list stopped before reaching the account's record.
+    notChecked,
     // Finding nothing in some of the invoices isn't a pass.
     invoicesComplete,
   };

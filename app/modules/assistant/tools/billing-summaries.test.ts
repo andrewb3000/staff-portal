@@ -1323,7 +1323,8 @@ describe('summarizeFleetAttention', () => {
       minSeverity: 'warning',
       byIssue: { invoicePastDue: 2, paymentMethod: 1, offer: 1, taxId: 1 },
       moreAccounts: 0,
-      notChecked: ['usageSpike'],
+      // Usage isn't loaded, so its check ran for no account.
+      notChecked: { usageSpike: 7 },
       invoicesComplete: true,
     });
     expect(summary.accounts.map((a) => a.billingAccountName)).toEqual([
@@ -1348,6 +1349,7 @@ describe('summarizeFleetAttention', () => {
           maxDaysOverdue: 10,
         },
       ],
+      notChecked: ['usageSpike'],
       url: '/customers/billing-accounts/org-big-debt/big-debt',
     });
   });
@@ -1371,8 +1373,136 @@ describe('summarizeFleetAttention', () => {
       now,
     });
     expect(summary.flaggedAccounts).toBe(0);
-    expect(summary.notChecked).toEqual(expect.arrayContaining(['offer']));
+    expect(summary.notChecked).toMatchObject({ offer: 1 });
     expect(summary.invoicesComplete).toBe(false);
+  });
+
+  describe('when a list stopped before its end', () => {
+    // Each owes money, so each is listed whatever its card or offer says.
+    const debt = (name: string) => pastDue(name, `${name}-i1`, '100.00', '2026-11-10T00:00:00Z');
+    const partial = (overrides: Partial<Parameters<typeof summarizeFleetAttention>[0]> = {}) =>
+      summarizeFleetAttention({
+        // "later-page" has a card and an offer, but neither record was read.
+        accounts: [cardAccount('seen'), cardAccount('later-page')],
+        invoices: [debt('seen'), debt('later-page')],
+        paymentMethods: [cardFor('seen')],
+        entitlements: [entitlementFor('seen')],
+        invoicesComplete: true,
+        now,
+        ...overrides,
+      });
+    const row = (summary: ReturnType<typeof partial>, name: string) =>
+      summary.accounts.find((account) => account.billingAccountName === name);
+    const keys = (summary: ReturnType<typeof partial>, name: string) =>
+      row(summary, name)?.issues.map((issue) => issue.key);
+
+    it('reports a missing card and a missing offer from lists read to their end', () => {
+      const summary = partial();
+      expect(keys(summary, 'later-page')).toEqual(['invoicePastDue', 'paymentMethod', 'offer']);
+      expect(row(summary, 'later-page')?.notChecked).toEqual(['usageSpike']);
+      expect(summary.byIssue).toMatchObject({ paymentMethod: 1, offer: 1 });
+    });
+
+    it("doesn't call a card missing when the payment method list was cut short", () => {
+      const summary = partial({ paymentMethodsComplete: false });
+      // No card was read for it, which isn't the same as it having none.
+      expect(keys(summary, 'later-page')).toEqual(['invoicePastDue', 'offer']);
+      expect(row(summary, 'later-page')?.notChecked).toEqual([
+        'paymentMethod',
+        'cardExpiry',
+        'usageSpike',
+      ]);
+      expect(summary.byIssue).not.toHaveProperty('paymentMethod');
+      expect(summary.notChecked).toMatchObject({ paymentMethod: 1, cardExpiry: 1 });
+      // The account whose default card was read is still checked.
+      expect(row(summary, 'seen')?.notChecked).toEqual(['usageSpike']);
+    });
+
+    it("doesn't call an offer missing when the entitlement list was cut short", () => {
+      const summary = partial({ entitlementsComplete: false });
+      expect(keys(summary, 'later-page')).toEqual(['invoicePastDue', 'paymentMethod']);
+      expect(row(summary, 'later-page')?.notChecked).toEqual(['usageSpike', 'offer']);
+      expect(summary.byIssue).not.toHaveProperty('offer');
+      expect(summary.notChecked).toMatchObject({ offer: 1 });
+      expect(row(summary, 'seen')?.notChecked).toEqual(['usageSpike']);
+    });
+
+    it("leaves an account off the list when all that's wrong with it can't be confirmed", () => {
+      const summary = partial({
+        invoices: [],
+        paymentMethodsComplete: false,
+        entitlementsComplete: false,
+      });
+      expect(summary.flaggedAccounts).toBe(0);
+      expect(summary.notChecked).toEqual({
+        usageSpike: 2,
+        paymentMethod: 1,
+        cardExpiry: 1,
+        offer: 1,
+      });
+    });
+
+    it('still reports a default card that was read and has failed', () => {
+      const summary = partial({
+        paymentMethods: [cardFor('seen', { phase: 'Failed', failureMessage: 'Card declined' })],
+        paymentMethodsComplete: false,
+      });
+      expect(keys(summary, 'seen')).toEqual(['invoicePastDue', 'paymentMethod']);
+      expect(row(summary, 'seen')?.issues[1]).toMatchObject({ reason: 'failed' });
+    });
+
+    it("doesn't trust a card that isn't the account's default, from a list cut short", () => {
+      // The only card read is a spare that failed; the default wasn't read.
+      const spare = {
+        ...cardFor('seen', { phase: 'Failed' }),
+        metadata: { name: 'spare', namespace: 'organization-org-seen' },
+      } as ComMiloapisBillingV1Alpha1PaymentMethod;
+      const cutShort = partial({ paymentMethods: [spare], paymentMethodsComplete: false });
+      expect(keys(cutShort, 'seen')).toEqual(['invoicePastDue']);
+      expect(row(cutShort, 'seen')?.notChecked).toEqual(
+        expect.arrayContaining(['paymentMethod', 'cardExpiry'])
+      );
+      // Read to its end, the same list says it's the account's only card.
+      const whole = partial({ paymentMethods: [spare] });
+      expect(keys(whole, 'seen')).toEqual(['invoicePastDue', 'paymentMethod']);
+    });
+
+    it("doesn't count card checks as unrun for an account that funds no project", () => {
+      const summary = partial({
+        accounts: [cardAccount('later-page', { linkedProjectsCount: 0 })],
+        paymentMethodsComplete: false,
+      });
+      expect(row(summary, 'later-page')?.notChecked).toEqual(['usageSpike']);
+    });
+  });
+});
+
+describe('unusual invoices from part of the invoice list', () => {
+  const invoices = [
+    ...['a', 'b', 'c'].map((name) =>
+      invoiceFor('acme', name, { phase: 'Paid', total: '10.00', amountPaid: '10.00' })
+    ),
+    invoiceFor('acme', 'huge', { phase: 'Paid', total: '5000.00', amountPaid: '5000.00' }),
+  ];
+  const attention = (invoicesComplete: boolean) =>
+    summarizeAccountAttention({
+      account: cardAccount('acme'),
+      invoices,
+      paymentMethods: [cardFor('acme')],
+      entitlement: entitlementFor('acme'),
+      invoicesComplete,
+      now,
+    });
+
+  it('flags one against the rest when every invoice was read', () => {
+    expect(attention(true).issues.map((issue) => issue.key)).toEqual(['invoiceUnusual']);
+  });
+
+  it("doesn't compare against a baseline it only read part of", () => {
+    const partial = attention(false);
+    expect(partial.issues).toEqual([]);
+    expect(partial.notChecked).toContain('invoiceUnusual');
+    expect(partial.incomplete).not.toContain('invoiceUnusual');
   });
 });
 

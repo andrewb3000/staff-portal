@@ -155,6 +155,43 @@ describe('getBillingAccount', () => {
   });
 });
 
+describe('getBillingAccount on an organization with more records than one page', () => {
+  const cardPayer = account('acme', {
+    conditions: [{ type: 'PaymentReady', status: 'True', reason: 'PaymentMethodReady' }],
+  });
+  const routes = (cont: string) => ({
+    [`${ORG_BILLING}/billingaccounts/acme`]: cardPayer,
+    [`${ORG_BILLING}/billingaccountbindings`]: { items: [] },
+    [`${ORG_BILLING}/paymentmethods`]: { items: [], metadata: { continue: cont } },
+    [`${ORG_BILLING}/billingentitlements`]: { items: [], metadata: { continue: cont } },
+    [`${ORG_BILLING}/invoices`]: { items: [] },
+  });
+
+  it("doesn't report a card or an offer as missing from a page that wasn't the whole list", async () => {
+    serve(routes('more'));
+    const result = await run('getBillingAccount', {
+      orgName: 'org-acme',
+      billingAccountName: 'acme',
+    });
+    expect(result.attention.issues).toEqual([]);
+    expect(result.attention.notChecked).toEqual(
+      expect.arrayContaining(['paymentMethod', 'cardExpiry', 'offer'])
+    );
+  });
+
+  it('reports them missing when the page was the whole list', async () => {
+    serve(routes(''));
+    const result = await run('getBillingAccount', {
+      orgName: 'org-acme',
+      billingAccountName: 'acme',
+    });
+    expect(result.attention.issues.map((issue: { key: string }) => issue.key)).toEqual([
+      'paymentMethod',
+      'offer',
+    ]);
+  });
+});
+
 describe('getBillingAccountContract', () => {
   const selector = encodeURIComponent(
     'billing.miloapis.com/contract-billing-account=acme,billing.miloapis.com/contract-organization=org-acme'
@@ -272,6 +309,20 @@ describe('getBillingAccountContract', () => {
     });
     expect(result.draft).toBeNull();
     expect(result.draftError).toContain('403');
+  });
+
+  it("doesn't say there is no contract when the entitlements weren't all read", async () => {
+    serve({
+      [`${ORG_BILLING}/billingaccounts/acme`]: account(),
+      [`${ORG_BILLING}/billingentitlements`]: { items: [], metadata: { continue: 'more' } },
+      [`${BILLING}/offers`]: { items: [] },
+    });
+    const result = await run('getBillingAccountContract', {
+      orgName: 'org-acme',
+      billingAccountName: 'acme',
+    });
+    expect(result.contract).toBeNull();
+    expect(result.contractError).toContain("isn't known");
   });
 
   it('fails when the account is not there', async () => {
@@ -539,7 +590,65 @@ describe('fleet tools', () => {
       truncatedLists: ['invoices'],
     });
     // Entitlements couldn't be read, so the offer check didn't run.
-    expect(result.notChecked).toEqual(expect.arrayContaining(['offer']));
+    expect(result.notChecked).toMatchObject({ offer: 1 });
+  });
+
+  describe('an account whose card and offer are on a page that was never read', () => {
+    const owing = {
+      metadata: { name: 'acme-i1', namespace: 'organization-org-acme' },
+      spec: { billingAccountRef: { name: 'acme' } },
+      status: { phase: 'PastDue', amountDue: '50.00', dueDate: '2026-11-10T00:00:00Z' },
+    };
+    // Pays by card and funds a project, so a missing card would be an error.
+    const cardPayer = {
+      ...account('acme', {
+        linkedProjectsCount: 1,
+        conditions: [{ type: 'PaymentReady', status: 'True', reason: 'PaymentMethodReady' }],
+      }),
+    };
+    const lists = (cont: string) => async (path: string) => {
+      if (path.startsWith(`${BILLING}/billingaccounts`)) return page([cardPayer]);
+      if (path.startsWith(`${BILLING}/invoices`)) return page([owing]);
+      // Neither list holds a record for the account.
+      if (path.startsWith(`${BILLING}/paymentmethods`)) return page([], cont);
+      if (path.startsWith(`${BILLING}/billingentitlements`)) return page([], cont);
+      return notFound;
+    };
+
+    it("isn't reported as having no card or no offer when the lists stopped early", async () => {
+      // Every page hands back a token for another, so the walk stops at its limit.
+      datumGet.mockImplementation(lists('more'));
+      const result = await run('listBillingAccountsNeedingAttention', {});
+      expect(result.truncatedLists).toEqual(['paymentMethods', 'entitlements']);
+      expect(result.accounts).toHaveLength(1);
+      expect(result.accounts[0].issues.map((issue: { key: string }) => issue.key)).toEqual([
+        'invoicePastDue',
+      ]);
+      expect(result.accounts[0].notChecked).toEqual([
+        'paymentMethod',
+        'cardExpiry',
+        'usageSpike',
+        'offer',
+      ]);
+      expect(result.notChecked).toEqual({
+        paymentMethod: 1,
+        cardExpiry: 1,
+        usageSpike: 1,
+        offer: 1,
+      });
+    });
+
+    it('is reported as having neither when the lists were read to their end', async () => {
+      datumGet.mockImplementation(lists(''));
+      const result = await run('listBillingAccountsNeedingAttention', {});
+      expect(result.truncatedLists).toEqual([]);
+      expect(result.accounts[0].issues.map((issue: { key: string }) => issue.key)).toEqual([
+        'invoicePastDue',
+        'paymentMethod',
+        'offer',
+      ]);
+      expect(result.accounts[0].notChecked).toEqual(['usageSpike']);
+    });
   });
 
   it('fails when a list it depends on fails', async () => {

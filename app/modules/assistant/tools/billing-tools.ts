@@ -1,6 +1,8 @@
 import { datumGet, datumPost } from './api-helpers';
 import {
   billingActivityFilter,
+  confirmedEntitlement,
+  confirmedPaymentMethods,
   CONTRACT_RENEWAL_NOTICE_DAYS,
   summarizeAccountAttention,
   summarizeAccountStanding,
@@ -152,6 +154,11 @@ function itemsOrNone<T extends { metadata?: { deletionTimestamp?: string } }>(re
   items?: unknown[];
 }): T[] {
   return filterNotDeleting((result.error ? [] : (result.items ?? [])) as T[]);
+}
+
+/** Whether one page was the whole list: the API gave no token for a next page. */
+function isWholeList(result: { metadata?: { continue?: string } }): boolean {
+  return !result.metadata?.continue;
 }
 
 /** Most activity entries one call returns, and how far back the feed looks. */
@@ -417,9 +424,19 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
               : liveInvoices(invoicesResult.items).filter(
                   (invoice) => invoice.spec?.billingAccountRef?.name === billingAccountName
                 ),
-            paymentMethods: paymentMethodsResult.error ? undefined : accountPaymentMethods,
-            entitlement: entitlementsResult.error ? undefined : (entitlement ?? null),
-            invoicesComplete: !invoicesResult.metadata?.continue,
+            // A page that didn't reach the end of its list can't show the
+            // account has no card or no offer.
+            paymentMethods: paymentMethodsResult.error
+              ? undefined
+              : confirmedPaymentMethods(
+                  account,
+                  accountPaymentMethods,
+                  isWholeList(paymentMethodsResult)
+                ),
+            entitlement: entitlementsResult.error
+              ? undefined
+              : confirmedEntitlement(entitlement, isWholeList(entitlementsResult)),
+            invoicesComplete: isWholeList(invoicesResult),
             now,
           }),
         };
@@ -860,6 +877,13 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
             : null,
           // Null when the account has no contract.
           contract: summarizeContract({ account, entitlement, offer, now }),
+          // No entitlement on a page that wasn't the whole list isn't "no contract".
+          ...(!entitlement && !isWholeList(entitlementsResult)
+            ? {
+                contractError:
+                  "The organization has more entitlements than were read, so whether this account has a contract isn't known.",
+              }
+            : {}),
           draft: rawDraft
             ? summarizeContractDraft({
                 draft: pricings ? withDraftSnapshot(rawDraft, pricings) : rawDraft,
@@ -1099,7 +1123,9 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
         " billing account dashboard's checks (past-due invoices, a failed, missing or expiring card," +
         ' an unusual invoice, a large unpaid card balance, no offer, no tax ID) run for every account,' +
         ' plus a contract renewal that is due and payment terms about to end. Archived accounts are' +
-        ' skipped, and the card checks only count for accounts that fund a project.' +
+        ' skipped, and the card checks only count for accounts that fund a project. When a list stops' +
+        " before its end, a card or offer that wasn't read is left in the account's notChecked, never" +
+        ' reported as missing.' +
         ' Use when the operator asks which accounts need attention or what is wrong across billing.',
       inputSchema: z.object({
         minSeverity: z
@@ -1138,6 +1164,9 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
                 ? undefined
                 : filterNotDeleting(entitlements.items as BillingEntitlement[]),
             invoicesComplete: !invoices.truncated,
+            // A list cut short can't show an account has no card or no offer.
+            paymentMethodsComplete: !paymentMethods.truncated,
+            entitlementsComplete: 'error' in entitlements || !entitlements.truncated,
             now: new Date(),
             minSeverity,
           }),
