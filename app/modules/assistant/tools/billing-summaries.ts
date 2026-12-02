@@ -1,4 +1,45 @@
-import { contractBillingDay, contractInvoiceDay } from '@/features/billing/lib/contract';
+import {
+  getAccountHealth,
+  type AccountHealthInputs,
+  type HealthCheckKey,
+  type HealthIssue,
+  type HealthSeverity,
+} from '@/features/billing/lib/account-health';
+import {
+  chargeAmounts,
+  chargeDraftAddedCount,
+  chargeDraftTotal,
+  centsText,
+  getChargeStatus,
+  isChargeRemovable,
+  sortChargesNewestFirst,
+  type Charge,
+  type ChargeDraft,
+} from '@/features/billing/lib/charges';
+import {
+  CONTRACT_CURRENCY,
+  contractBillingDay,
+  contractInvoiceDay,
+  discountedFeeTotal,
+  draftPublishProblem,
+  feeEndsAt,
+  feeTotal,
+  getContractFees,
+  getContractState,
+  getDraftBillingDay,
+  getDraftStartsAt,
+  OFFER_CHANGE_AT_ANNOTATION,
+  offerBillsUsage,
+  recurringTotals,
+  type ContractFee,
+  type ContractState,
+} from '@/features/billing/lib/contract';
+import {
+  contractInvoiceSchedule,
+  notableInvoices,
+  upcomingInvoices,
+  type ScheduledInvoice,
+} from '@/features/billing/lib/contract-schedule';
 import {
   getAmountOwed,
   getDaysOverdue,
@@ -11,18 +52,28 @@ import {
   type BillingArrangementApplication,
 } from '@/features/billing/lib/payment-terms-applications';
 import {
+  buildOrganizationNamespace,
   describeServicePricingRates,
   formatChargeTypes,
+  getBillingAccountDisplayName,
+  getEffectiveNetDays,
   getOfferDisplayName,
+  getStripeInvoiceNumber,
+  isStaleInvoice,
+  orgNameFromNamespace,
   snapshotAsPricing,
   type BillingAccount,
   type BillingEntitlement,
   type Invoice,
+  type PaymentMethod,
 } from '@/features/billing/utils';
 import type { OrgUsageDashboardData } from '@/modules/billing/usage.types';
 import { billingAccountRoutes, offerRoutes } from '@/utils/config/routes.config';
+import { DAY_MS } from '@/utils/helpers/time.helper';
+import type { ComMiloapisGoActivityPkgApisActivityV1Alpha1Activity } from '@openapi/activity.miloapis.com/v1alpha1';
 import type {
   ComMiloapisBillingV1Alpha1BillingArrangement,
+  ComMiloapisBillingV1Alpha1CreditGrant,
   ComMiloapisBillingV1Alpha1Offer,
 } from '@openapi/billing.miloapis.com/v1alpha1';
 
@@ -59,6 +110,8 @@ export function summarizeAccountStanding(account: BillingAccount) {
           creditLimit: arrangement.invoice?.creditLimit ?? null,
           startsAt: arrangement.startsAt ?? null,
           endsAt: arrangement.endsAt ?? null,
+          // The terms last as long as the contract, and end when it stops.
+          endsWithContract: arrangement.endsWithContract ?? false,
         }
       : null,
   };
@@ -68,12 +121,18 @@ export function summarizeAccountStanding(account: BillingAccount) {
 export function summarizeInvoice(invoice: Invoice, now: Date) {
   const pastDue = isPastDueInvoice(invoice);
   return {
+    // Billing's own name for the invoice: an internal ID.
     name: invoice.metadata?.name ?? '',
+    // The number printed on the invoice, which the customer quotes, as the
+    // invoices card shows it. None until the invoice is issued.
+    number: getStripeInvoiceNumber(invoice) || invoice.status?.number || null,
     billingAccountName: invoice.spec?.billingAccountRef?.name ?? '',
     phase: invoice.status?.phase ?? 'Open',
     currency: invoice.status?.currencyCode ?? 'USD',
     total: invoice.status?.total ?? null,
     amountDue: getAmountOwed(invoice),
+    // Credit taken off the invoice before anything was charged.
+    creditsApplied: invoice.status?.creditsApplied ?? null,
     periodStart: invoice.spec?.period?.start ?? null,
     periodEnd: invoice.spec?.period?.end ?? null,
     dueDate: invoice.status?.dueDate ?? null,
@@ -131,14 +190,79 @@ export function summarizeApplication(application: BillingArrangementApplication,
   };
 }
 
-/** Set by openmeter-provider: when a contract's offer change takes effect. */
-const OFFER_CHANGE_AT_ANNOTATION = 'openmeter.miloapis.com/offerChangeAt';
+/**
+ * When a contract starts and bills, worked out as the contract card does:
+ * the billing day is the start's day of the month, or the account's invoice
+ * day for a contract that bills on it.
+ */
+const summarizeContractDates = (
+  state: ContractState,
+  entitlement: BillingEntitlement,
+  account: BillingAccount | undefined
+) => {
+  const invoiceDay = contractInvoiceDay(state.billingDay, account?.spec?.paymentTerms);
+  return {
+    startsAt: entitlement.spec?.contract?.startsAt ?? state.startsAt.toISOString(),
+    started: state.started,
+    // The day of the month it bills on; shorter months bill on their last day.
+    billingDay: contractBillingDay(state.startsAt, invoiceDay),
+    // StartDate: every period is whole. InvoiceDay: the account's invoice
+    // day, so the first period is prorated.
+    billingDayBasis: invoiceDay ? ('InvoiceDay' as const) : ('StartDate' as const),
+    // New fees waiting for the next billing date, while a change is scheduled.
+    offerChangeAt: state.changeAt
+      ? (entitlement.metadata?.annotations?.[OFFER_CHANGE_AT_ANNOTATION] ?? null)
+      : null,
+  };
+};
 
 /**
- * The account's offer and, for a negotiated contract, its dates. The billing
- * day is worked out as the contract card does: the start's day of the month,
- * or the account's invoice day for a contract that bills on it.
+ * A contract's term: how long it runs, what happens at the end and where it
+ * is now. Billing publishes where it stands on the account; what was agreed
+ * is on the entitlement, which alone names the offer after a stop. Null for
+ * a contract without a term, which runs until it's changed.
  */
+export function summarizeContractTerm(
+  account: BillingAccount | undefined,
+  entitlement: BillingEntitlement | undefined
+) {
+  const status = account?.status?.contract?.term;
+  const spec = entitlement?.spec?.contract?.term;
+  const months = status?.months ?? spec?.months;
+  if (months === undefined) return null;
+  const atEnd = status?.atEnd ?? spec?.atEnd ?? 'MonthToMonth';
+  const offerAfter = spec?.offerAfterRef?.name ?? null;
+  return {
+    // The first term's length.
+    months,
+    // MonthToMonth: carries on at the same prices. Renew: another term of
+    // renewMonths. Stop: charges stop and the account moves to offerAfter.
+    atEnd,
+    renewMonths: atEnd === 'Renew' ? status?.renewMonths || spec?.renewMonths || months : null,
+    // InTerm, MonthToMonth or Stopped; null until billing has worked it out.
+    phase: status?.phase ?? null,
+    currentTermStartsAt: status?.currentTermStartsAt ?? null,
+    // When the current term ends. Month to month, when the last term ended;
+    // stopped, when the contract stopped.
+    endsAt: status?.endsAt ?? null,
+    renewals: status?.renewals ?? 0,
+    // When billing starts flagging the contract for a decision.
+    renewalDueAt: status?.renewalDueAt ?? null,
+    // When a contract set to stop stops.
+    stopsAt: status?.stopsAt ?? spec?.stopsAt ?? null,
+    offerAfter,
+    offerAfterUrl: offerAfter ? offerRoutes.detail(offerAfter) : null,
+  };
+}
+
+/**
+ * Billing's flag that a contract needs a decision: True with TermEndingSoon,
+ * MonthToMonth or StopBlocked. Only contracts with a term have it.
+ */
+export const summarizeContractRenewal = (account: BillingAccount | undefined) =>
+  findCondition(account?.status?.conditions as Condition[] | undefined, 'ContractRenewalDue');
+
+/** The account's offer and, for a negotiated contract, its dates and term. */
 export function summarizeEntitlement(
   entitlement: BillingEntitlement | undefined,
   offer: ComMiloapisBillingV1Alpha1Offer | null,
@@ -147,27 +271,211 @@ export function summarizeEntitlement(
 ) {
   if (!entitlement) return null;
   const offerName = entitlement.spec?.offerRef?.name ?? '';
-  const contract = entitlement.spec?.contract;
-  const startsAt = contract?.startsAt;
-  const changeAt = entitlement.metadata?.annotations?.[OFFER_CHANGE_AT_ANNOTATION];
-  const invoiceDay = contractInvoiceDay(contract?.billingDay, account?.spec?.paymentTerms);
+  const state = getContractState(entitlement, now);
   return {
     offerName,
     offerDisplayName: offer ? getOfferDisplayName(offer) : offerName,
     offerUrl: offerName ? offerRoutes.detail(offerName) : null,
-    contract: startsAt
+    contract: state
       ? {
-          startsAt,
-          started: Date.parse(startsAt) <= now.getTime(),
-          // The day of the month it bills on; shorter months bill on their last day.
-          billingDay: contractBillingDay(new Date(startsAt), invoiceDay),
-          // StartDate: every period is whole. InvoiceDay: the account's
-          // invoice day, so the first period is prorated.
-          billingDayBasis: invoiceDay ? ('InvoiceDay' as const) : ('StartDate' as const),
-          // An amendment waiting for the next billing date.
-          offerChangeAt: changeAt ?? null,
+          ...summarizeContractDates(state, entitlement, account),
+          term: summarizeContractTerm(account, entitlement),
+          renewalDue: summarizeContractRenewal(account),
         }
       : null,
+  };
+}
+
+/** Most upcoming invoices listed for a contract. */
+const MAX_UPCOMING_INVOICES = 6;
+/** Most charges listed on one upcoming invoice. */
+const MAX_SCHEDULE_CHARGES = 6;
+/** Most fees listed for a contract; billing allows a contract twenty. */
+const MAX_FEES = 20;
+
+const isoDay = (date: Date) => date.toISOString().slice(0, 10);
+
+/**
+ * One of a contract's fixed fees, as the contract card shows it. `startsAt`
+ * and `invoiceDay` say when a fee with periods ends.
+ */
+const summarizeContractFee = (
+  fee: ContractFee,
+  startsAt: Date | undefined,
+  invoiceDay: number | undefined,
+  chargedOneTime: boolean
+) => ({
+  name: fee.label,
+  chargeType: fee.chargeType,
+  // A one-time fee is charged when the contract starts, so it's behind it.
+  ...(fee.chargeType === 'OneTime' && chargedOneTime ? { alreadyCharged: true } : {}),
+  // What the customer pays each time it's charged, after the fee's discount.
+  total: discountedFeeTotal(fee),
+  unitAmount: fee.amount,
+  quantity: fee.quantity,
+  ...(fee.pricingUnit ? { pricingUnit: fee.pricingUnit } : {}),
+  ...(fee.discount ? { discountPercent: fee.discount, totalBeforeDiscount: feeTotal(fee) } : {}),
+  ...(fee.chargeType === 'Recurring'
+    ? {
+        interval: fee.interval ?? 'monthly',
+        // InAdvance: invoiced at the start of each period. InArrears: at its end.
+        billingTiming: fee.billingTiming ?? 'InAdvance',
+        // How many periods it runs for; null when it has no end.
+        periods: fee.periods ?? null,
+        endsAt:
+          fee.periods && startsAt
+            ? isoDay(feeEndsAt(startsAt, fee.interval, fee.periods, invoiceDay))
+            : null,
+      }
+    : {}),
+  // A one-time fee's supply date, such as an install date.
+  ...(fee.servicePeriod ? { supplyDate: fee.servicePeriod } : {}),
+  ...(fee.serviceRef ? { service: fee.serviceRef } : {}),
+  // Finance's product code. Internal: it's never on the invoice.
+  ...(fee.sku ? { sku: fee.sku } : {}),
+  ...(fee.description ? { description: fee.description } : {}),
+});
+
+/** A contract's fees and what the recurring ones come to each period. */
+const summarizeContractFees = (
+  offer: ComMiloapisBillingV1Alpha1Offer,
+  startsAt: Date | undefined,
+  invoiceDay: number | undefined,
+  chargedOneTime = false
+) => {
+  const fees = getContractFees(offer);
+  return {
+    currency: CONTRACT_CURRENCY,
+    // Each period's recurring fees, after their own discounts.
+    recurring: recurringTotals(
+      fees.map((fee) => ({ ...fee, amount: discountedFeeTotal(fee), quantity: 1 }))
+    ),
+    fees: fees
+      .slice(0, MAX_FEES)
+      .map((fee) => summarizeContractFee(fee, startsAt, invoiceDay, chargedOneTime)),
+    moreFees: Math.max(0, fees.length - MAX_FEES),
+    // Whether usage is billed on top of the fees, at the offer's rates.
+    usageBilled: offerBillsUsage(offer),
+    // A discount on the whole offer, which the fee totals don't include.
+    offerDiscountPercent: offer.spec?.discount?.percentage ?? null,
+  };
+};
+
+const summarizeScheduledInvoice = (invoice: ScheduledInvoice) => ({
+  date: isoDay(invoice.date),
+  dueDate: invoice.dueDate ? isoDay(invoice.dueDate) : null,
+  // The fixed charges' total; usage, when billed, comes on top.
+  total: invoice.total,
+  plusUsage: invoice.billsUsage,
+  charges: invoice.charges.slice(0, MAX_SCHEDULE_CHARGES).map((charge) => ({
+    name: charge.label,
+    total: charge.total,
+    ...(charge.period
+      ? { periodStart: isoDay(charge.period.from), periodEnd: isoDay(charge.period.to) }
+      : {}),
+  })),
+  moreCharges: Math.max(0, invoice.charges.length - MAX_SCHEDULE_CHARGES),
+});
+
+/**
+ * A contract in full, as the account's contract card shows it: its dates and
+ * term, its fees from the published offer, and the invoices still to come.
+ * `offer` is null when it couldn't be read, which leaves out the fees and
+ * the schedule. Null for an account without a contract.
+ */
+export function summarizeContract({
+  account,
+  entitlement,
+  offer,
+  now,
+}: {
+  account: BillingAccount;
+  entitlement: BillingEntitlement | undefined;
+  offer: ComMiloapisBillingV1Alpha1Offer | null;
+  now: Date;
+}) {
+  const state = getContractState(entitlement, now);
+  if (!entitlement || !state) return null;
+  const invoiceDay = contractInvoiceDay(state.billingDay, account.spec?.paymentTerms);
+  const term = summarizeContractTerm(account, entitlement);
+  // As the contract card works it out: the contract's first 12 months.
+  const schedule = offer
+    ? contractInvoiceSchedule({
+        startsAt: state.startsAt,
+        fees: getContractFees(offer),
+        billsUsage: offerBillsUsage(offer),
+        netDays: getEffectiveNetDays(account),
+        invoiceDay,
+      })
+    : [];
+  const upcoming = upcomingInvoices(schedule, now);
+  const scheduleEnd = schedule[schedule.length - 1]?.date;
+  const listed = notableInvoices(upcoming, MAX_UPCOMING_INVOICES);
+  const lastListed = listed[listed.length - 1];
+  const stopsAt = term?.stopsAt ? new Date(term.stopsAt) : undefined;
+  return {
+    ...summarizeContractDates(state, entitlement, account),
+    term,
+    renewalDue: summarizeContractRenewal(account),
+    ...(offer
+      ? summarizeContractFees(offer, state.startsAt, invoiceDay, state.started)
+      : { fees: null, usageBilled: account.status?.contract?.usageBilled ?? null }),
+    // The next invoice, and later ones that charge a one-time, quarterly or
+    // annual fee. An estimate from the fees: before tax, usage and any
+    // discount on the whole offer.
+    upcomingInvoices: listed.map(summarizeScheduledInvoice),
+    // The rest of the schedule: the monthly run.
+    otherUpcomingInvoices: upcoming.length - listed.length,
+    // The schedule covers the contract's first 12 months, so it stops here:
+    // nothing listed after this date doesn't mean nothing is invoiced.
+    scheduleThrough: scheduleEnd ? isoDay(scheduleEnd) : null,
+    // The schedule is worked out from the fees alone, so it runs past a stop.
+    ...(stopsAt && lastListed && stopsAt <= lastListed.date
+      ? {
+          scheduleNote: `The contract stops on ${isoDay(stopsAt)}: invoices listed after that date won't be sent, and the one on it may differ.`,
+        }
+      : {}),
+  };
+}
+
+/**
+ * A draft contract, or a draft change of a contract's fees: saved from the
+ * contract editor, billing nothing until staff publish it. `draft` carries
+ * the snapshot it would have once published (withDraftSnapshot), or is the
+ * bare Offer when its prices couldn't be read, which leaves out the fees.
+ */
+export function summarizeContractDraft({
+  draft,
+  hasPrices,
+  account,
+  entitlement,
+  now,
+}: {
+  draft: ComMiloapisBillingV1Alpha1Offer;
+  hasPrices: boolean;
+  account: BillingAccount;
+  entitlement: BillingEntitlement | undefined;
+  now: Date;
+}) {
+  const contract = getContractState(entitlement, now);
+  // A new contract's start; a fee change keeps the contract's.
+  const startsAt = contract ? undefined : getDraftStartsAt(draft);
+  const invoiceDay = contractInvoiceDay(
+    contract ? contract.billingDay : getDraftBillingDay(draft),
+    account.spec?.paymentTerms
+  );
+  const feesFrom = startsAt ?? contract?.startsAt;
+  return {
+    name: draft.metadata?.name ?? '',
+    // NewContract sets the account's contract up; FeeChange amends the one it has.
+    kind: contract ? ('FeeChange' as const) : ('NewContract' as const),
+    savedAt: draft.metadata?.creationTimestamp ?? null,
+    startsAt: startsAt?.toISOString() ?? null,
+    billingDay: feesFrom ? contractBillingDay(feesFrom, invoiceDay) : null,
+    billingDayBasis: invoiceDay ? ('InvoiceDay' as const) : ('StartDate' as const),
+    // Why it can't be published as it is, so it needs editing first; null when it can.
+    publishProblem: draftPublishProblem(draft, entitlement, now),
+    ...(hasPrices ? summarizeContractFees(draft, feesFrom, invoiceDay) : { fees: null }),
   };
 }
 
@@ -234,5 +542,676 @@ export function summarizeUsage(dashboard: OrgUsageDashboardData) {
       spend: meter.spend ?? null,
     })),
     moreMeters: Math.max(0, meters.length - MAX_USAGE_METERS),
+  };
+}
+
+/** Most charges listed for an account, newest first. */
+const MAX_CHARGES = 30;
+/** Most charge drafts listed, and most lines of each. */
+const MAX_CHARGE_DRAFTS = 5;
+const MAX_DRAFT_LINES = 10;
+
+/** Set by billing's webhook: who added the charge. */
+const CHARGE_ADDED_BY_ANNOTATION = 'billing.miloapis.com/added-by';
+
+/** Where a charge is, in words the assistant can repeat. */
+const CHARGE_STATE = {
+  // On the account's next invoice.
+  next: 'NextInvoice',
+  // On an invoice of its own, being issued.
+  now: 'InvoicingNow',
+  invoiced: 'Invoiced',
+  // Not on an invoice yet; `waitingFor` says why.
+  waiting: 'Waiting',
+  // The billing provider refused it; staff remove it and add a corrected one.
+  failed: 'Failed',
+} as const;
+
+/**
+ * One charge staff added to the account. `invoices` are the account's, to
+ * give an invoiced charge its invoice's number and document.
+ */
+export function summarizeCharge(charge: Charge, invoices: readonly Invoice[] = []) {
+  const { spec } = charge;
+  const status = getChargeStatus(charge);
+  const computed = chargeAmounts(spec.quantity, spec.unitAmount ?? '', spec.discountPercent);
+  const invoice =
+    status.kind === 'invoiced'
+      ? invoices.find((candidate) => candidate.metadata?.name === status.invoiceName)
+      : undefined;
+  return {
+    name: charge.metadata?.name ?? '',
+    // What the invoice calls it.
+    description: spec.description || spec.servicePricingRef?.name || '',
+    // The catalog item it's for; null for a custom charge.
+    catalogItem: spec.servicePricingRef?.name ?? null,
+    quantity: spec.quantity,
+    unitAmount: spec.unitAmount ?? null,
+    discountPercent: spec.discountPercent ?? null,
+    // What's billed, after the discount and before tax.
+    amount: charge.status?.amountDue ?? (computed.ok ? centsText(computed.amountDue) : null),
+    currency: spec.currency ?? 'USD',
+    servicePeriod: spec.servicePeriod ?? null,
+    state: CHARGE_STATE[status.kind],
+    // When it's invoiced, for a charge on the next invoice.
+    invoiceAt: status.kind === 'next' ? (status.invoiceAt ?? null) : null,
+    // Staff can remove a charge until the provider puts it on its invoice;
+    // after that a mistake is corrected with a credit note.
+    removable: isChargeRemovable(charge),
+    removableUntil: status.kind === 'next' ? (status.removableUntil ?? null) : null,
+    invoice:
+      status.kind === 'invoiced'
+        ? {
+            name: status.invoiceName,
+            number: invoice
+              ? getStripeInvoiceNumber(invoice) || invoice.status?.number || null
+              : null,
+            documentUrl: invoice?.status?.documentUri ?? null,
+          }
+        : null,
+    ...(status.kind === 'waiting' && (status.reason || status.message)
+      ? { waitingFor: status.reason ?? null, waitingMessage: status.message ?? null }
+      : {}),
+    ...(status.kind === 'failed' ? { failure: status.message ?? null } : {}),
+    addedBy: charge.metadata?.annotations?.[CHARGE_ADDED_BY_ANNOTATION] ?? null,
+    addedAt: charge.metadata?.creationTimestamp ?? null,
+    // Staff-only context; never repeat it to the customer.
+    note: spec.note?.trim() || null,
+  };
+}
+
+/**
+ * Charges staff are preparing and haven't sent: nothing in a draft is
+ * billed. `chargeNames` are the account's charges, to tell a draft whose
+ * send stopped partway.
+ */
+export function summarizeChargeDraft(draft: ChargeDraft, chargeNames: ReadonlySet<string>) {
+  const total = chargeDraftTotal(draft);
+  const lines = draft.spec.lines;
+  return {
+    name: draft.metadata?.name ?? '',
+    savedAt: draft.metadata?.creationTimestamp ?? null,
+    // When its charges would be invoiced once sent: NextInvoice or Now.
+    invoiceTiming: draft.spec.invoice ?? 'NextInvoice',
+    lineCount: lines.length,
+    // Before tax; null while a line is left to its catalog item's price.
+    total: total === null ? null : centsText(total),
+    currency: 'USD',
+    // Lines already added as charges by a send that stopped partway.
+    linesAlreadyAdded: chargeDraftAddedCount(draft, chargeNames),
+    lines: lines.slice(0, MAX_DRAFT_LINES).map((line) => ({
+      description: line.description || line.servicePricingRef?.name || '',
+      quantity: line.quantity,
+      unitAmount: line.unitAmount ?? null,
+      discountPercent: line.discountPercent ?? null,
+      servicePeriod: line.servicePeriod ?? null,
+      // Staff-only context; never repeat it to the customer.
+      note: line.note?.trim() || null,
+    })),
+    moreLines: Math.max(0, lines.length - MAX_DRAFT_LINES),
+  };
+}
+
+/** An account's charges, newest first, and its charge drafts. */
+export function summarizeCharges({
+  charges,
+  drafts,
+  invoices,
+}: {
+  charges: Charge[];
+  drafts: ChargeDraft[];
+  invoices: readonly Invoice[];
+}) {
+  const sorted = sortChargesNewestFirst(charges);
+  const names = new Set(charges.map((charge) => charge.metadata?.name ?? ''));
+  const newestDrafts = [...drafts].sort((a, b) =>
+    (b.metadata?.creationTimestamp ?? '').localeCompare(a.metadata?.creationTimestamp ?? '')
+  );
+  return {
+    chargeCount: charges.length,
+    charges: sorted.slice(0, MAX_CHARGES).map((charge) => summarizeCharge(charge, invoices)),
+    moreCharges: Math.max(0, sorted.length - MAX_CHARGES),
+    drafts: newestDrafts
+      .slice(0, MAX_CHARGE_DRAFTS)
+      .map((draft) => summarizeChargeDraft(draft, names)),
+    moreDrafts: Math.max(0, newestDrafts.length - MAX_CHARGE_DRAFTS),
+  };
+}
+
+/**
+ * BillingAccountBalance (usage.billing.miloapis.com), which the usage
+ * provider works out live. It's newer than this client's generated types.
+ */
+export interface BillingAccountBalance {
+  status?: {
+    retrievedAt?: string;
+    currency?: string;
+    balance?: { creditRemaining?: string; amountOwed?: string };
+    forecast?: {
+      periodStart?: string;
+      periodEnd?: string;
+      estimatedSpend?: string;
+      estimatedCreditUsed?: string;
+      estimatedAmountDue?: string;
+      estimatedCreditRemaining?: string;
+    };
+    grants?: Array<{
+      name: string;
+      amount?: string;
+      used?: string;
+      remaining?: string;
+      expiresAt?: string;
+    }>;
+  };
+}
+
+/** Marks the signup credit an offer gives a new organization. */
+const SIGNUP_CREDIT_LABEL = 'services.miloapis.com/credit-grant-default';
+
+/** Most credit grants listed for an account, newest first. */
+const MAX_CREDIT_GRANTS = 20;
+
+/**
+ * The account's balance, as the usage provider reports it: what's posted
+ * (credit left, and what's owed on issued invoices) and a forecast of the
+ * current period, not invoiced yet. Amounts are decimal strings.
+ */
+export function summarizeBalance(balance: BillingAccountBalance) {
+  const status = balance.status;
+  const forecast = status?.forecast;
+  return {
+    retrievedAt: status?.retrievedAt ?? null,
+    currency: status?.currency ?? 'USD',
+    // Credit left across every grant.
+    creditRemaining: status?.balance?.creditRemaining ?? null,
+    // Unpaid on invoices already issued.
+    amountOwed: status?.balance?.amountOwed ?? null,
+    forecast: forecast
+      ? {
+          periodStart: forecast.periodStart ?? null,
+          periodEnd: forecast.periodEnd ?? null,
+          // Usage so far this period, priced as the invoice will price it.
+          estimatedSpend: forecast.estimatedSpend ?? null,
+          estimatedCreditUsed: forecast.estimatedCreditUsed ?? null,
+          // What would be due if the period were invoiced now.
+          estimatedAmountDue: forecast.estimatedAmountDue ?? null,
+          estimatedCreditRemaining: forecast.estimatedCreditRemaining ?? null,
+        }
+      : null,
+  };
+}
+
+/**
+ * One credit grant. Billing keeps no running balance on a grant: what's
+ * used and left comes from the balance, when the provider serves it.
+ */
+export function summarizeCreditGrant(
+  grant: ComMiloapisBillingV1Alpha1CreditGrant,
+  balance?: BillingAccountBalance | null
+) {
+  const name = grant.metadata?.name ?? '';
+  const ledger = balance?.status?.grants?.find((entry) => entry.name === name);
+  return {
+    name,
+    amount: grant.spec.amount,
+    currency: grant.spec.currency,
+    // Promotional, Sponsorship or Goodwill.
+    reason: grant.spec.reason,
+    description: grant.spec.description,
+    // Pending, Active, Expired, Voided or Failed.
+    phase: grant.status?.phase ?? 'Pending',
+    voided: grant.spec.voided,
+    signupCredit: grant.metadata?.labels?.[SIGNUP_CREDIT_LABEL] === 'true',
+    grantedAt: grant.metadata?.creationTimestamp ?? null,
+    effectiveAt: grant.status?.effectiveAt ?? null,
+    // Null when the grant never expires.
+    expiresAt: grant.status?.expiresAt ?? null,
+    used: ledger?.used ?? null,
+    remaining: ledger?.remaining ?? null,
+  };
+}
+
+/** An account's credit grants, newest first. */
+export function summarizeCreditGrants(
+  grants: ComMiloapisBillingV1Alpha1CreditGrant[],
+  balance?: BillingAccountBalance | null
+) {
+  const sorted = [...grants].sort((a, b) =>
+    (b.metadata?.creationTimestamp ?? '').localeCompare(a.metadata?.creationTimestamp ?? '')
+  );
+  return {
+    grantCount: sorted.length,
+    activeGrantCount: sorted.filter((grant) => grant.status?.phase === 'Active').length,
+    grants: sorted.slice(0, MAX_CREDIT_GRANTS).map((grant) => summarizeCreditGrant(grant, balance)),
+    moreGrants: Math.max(0, sorted.length - MAX_CREDIT_GRANTS),
+  };
+}
+
+/** A value inside a double-quoted CEL string. */
+const celEscape = (value: string) => value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+
+/**
+ * The billing account Activity page's filter: billing's resources in the
+ * organization's namespace, whether a person or the system changed them.
+ */
+export const billingActivityFilter = (orgName: string) =>
+  `spec.resource.apiGroup == "billing.miloapis.com" && spec.resource.namespace == "${celEscape(buildOrganizationNamespace(orgName))}"`;
+
+/** Most field changes listed for one activity. */
+const MAX_ACTIVITY_CHANGES = 4;
+/** Longest old or new value kept for a changed field. */
+const MAX_CHANGE_VALUE_CHARS = 120;
+
+const clip = (value: string | undefined) =>
+  value && value.length > MAX_CHANGE_VALUE_CHARS
+    ? `${value.slice(0, MAX_CHANGE_VALUE_CHARS)}…`
+    : (value ?? null);
+
+/**
+ * One entry of the billing activity feed: what someone changed, or what
+ * happened to a bill, in the sentence billing's activity policies wrote.
+ */
+export function summarizeBillingActivity(
+  activity: ComMiloapisGoActivityPkgApisActivityV1Alpha1Activity
+) {
+  const { spec } = activity;
+  // displayName is newer than this client's generated types.
+  const actor = spec.actor as typeof spec.actor & { displayName?: string };
+  const changes = spec.changes ?? [];
+  return {
+    time: activity.metadata?.creationTimestamp ?? null,
+    summary: spec.summary,
+    actor: actor?.displayName || actor?.email || actor?.name || null,
+    // human: someone's change. system: recorded by billing or its providers,
+    // such as an invoice issued, paid or past due.
+    source: spec.changeSource,
+    kind: spec.resource?.kind ?? null,
+    name: spec.resource?.name ?? null,
+    ...(changes.length > 0
+      ? {
+          changes: changes.slice(0, MAX_ACTIVITY_CHANGES).map((change) => ({
+            field: change.field,
+            old: clip(change.old),
+            new: clip(change.new),
+          })),
+          moreChanges: Math.max(0, changes.length - MAX_ACTIVITY_CHANGES),
+        }
+      : {}),
+  };
+}
+
+/** Payment terms ending within this many days are pointed out, as the fleet billing overview does. */
+export const PAYMENT_TERMS_ENDING_DAYS = 30;
+
+/** An invoice, at most, is named per unusual-invoice issue. */
+const MAX_ISSUE_INVOICE_NAMES = 5;
+
+type PastDueIssue = Extract<HealthIssue, { key: 'invoicePastDue' }>;
+
+/**
+ * What needs attention on an account: the dashboard banner's issues, with
+ * every past-due invoice rolled into one, and two things billing publishes
+ * on the account that the banner doesn't check yet.
+ */
+export type AttentionIssue =
+  | Exclude<HealthIssue, PastDueIssue>
+  | {
+      key: 'invoicePastDue';
+      severity: 'error';
+      invoiceCount: number;
+      amount: number;
+      currency: string;
+      maxDaysOverdue: number;
+    }
+  | {
+      /** Billing's ContractRenewalDue condition is True. */
+      key: 'contractRenewalDue';
+      severity: 'warning';
+      /** TermEndingSoon, MonthToMonth or StopBlocked. */
+      reason: string;
+      message: string;
+      termEndsAt: string | null;
+      stopsAt: string | null;
+    }
+  | { key: 'paymentTermsEnding'; severity: 'info'; endsAt: string };
+
+const SEVERITY_RANK: Record<HealthSeverity, number> = { error: 0, warning: 1, info: 2 };
+
+const isPastDueIssue = (issue: HealthIssue): issue is PastDueIssue =>
+  issue.key === 'invoicePastDue';
+
+const rollUpPastDue = (issues: HealthIssue[]): AttentionIssue[] => {
+  const pastDue = issues.filter(isPastDueIssue);
+  const rest = issues
+    .filter((issue): issue is Exclude<HealthIssue, PastDueIssue> => !isPastDueIssue(issue))
+    .map((issue) =>
+      issue.key === 'invoiceUnusual'
+        ? { ...issue, invoiceNames: issue.invoiceNames.slice(0, MAX_ISSUE_INVOICE_NAMES) }
+        : issue
+    );
+  if (pastDue.length === 0) return rest;
+  return [
+    {
+      key: 'invoicePastDue',
+      severity: 'error',
+      invoiceCount: pastDue.length,
+      amount: pastDue.reduce((sum, issue) => sum + issue.amount, 0),
+      currency: pastDue[0].currency,
+      maxDaysOverdue: pastDue.reduce((max, issue) => Math.max(max, issue.daysOverdue), 0),
+    },
+    ...rest,
+  ];
+};
+
+/**
+ * An account's attention issues, most severe first, from the dashboard's
+ * health checks (getAccountHealth) over whatever inputs are given. Checks
+ * whose input is left out, such as the usage ones, are named in
+ * `notChecked` rather than passed.
+ *
+ * `cardChecksNeedProjects` leaves out the card checks for an account that
+ * funds no project, as the fleet billing overview does: with nothing to
+ * bill, a missing card isn't a problem yet.
+ */
+export function summarizeAccountAttention(
+  inputs: AccountHealthInputs,
+  { cardChecksNeedProjects = false } = {}
+) {
+  const { account, now } = inputs;
+  const health = getAccountHealth(inputs);
+  const skipCardChecks = cardChecksNeedProjects && !(account.status?.linkedProjectsCount ?? 0);
+  const issues: AttentionIssue[] = rollUpPastDue(health.issues).filter(
+    (issue) => !(skipCardChecks && (issue.key === 'paymentMethod' || issue.key === 'cardExpiry'))
+  );
+
+  const renewal = summarizeContractRenewal(account);
+  if (renewal?.status === 'True') {
+    const term = account.status?.contract?.term;
+    issues.push({
+      key: 'contractRenewalDue',
+      severity: 'warning',
+      reason: renewal.reason,
+      message: renewal.message,
+      termEndsAt: term?.endsAt ?? null,
+      stopsAt: term?.stopsAt ?? null,
+    });
+  }
+
+  const termsEnd = account.status?.paymentArrangement?.endsAt;
+  const termsEndMs = Date.parse(termsEnd ?? '');
+  if (
+    termsEnd &&
+    termsEndMs > now.getTime() &&
+    termsEndMs <= now.getTime() + PAYMENT_TERMS_ENDING_DAYS * DAY_MS
+  ) {
+    issues.push({ key: 'paymentTermsEnding', severity: 'info', endsAt: termsEnd });
+  }
+
+  return {
+    issues: issues.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]),
+    // Checks that didn't run because the tool doesn't load what they read.
+    notChecked: health.pending,
+    // Checks that found nothing but saw only some of the invoices.
+    incomplete: health.incomplete,
+  };
+}
+
+/** Most accounts listed by the fleet attention summary, worst first. */
+const MAX_ATTENTION_ACCOUNTS = 40;
+
+const accountKey = (namespace: string | undefined, name: string | undefined) =>
+  `${namespace ?? ''}/${name ?? ''}`;
+
+const groupByAccount = <T extends { metadata?: { namespace?: string } }>(
+  items: readonly T[],
+  accountName: (item: T) => string | undefined
+): Map<string, T[]> => {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = accountKey(item.metadata?.namespace, accountName(item));
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  return groups;
+};
+
+const worstRank = (issues: readonly AttentionIssue[]) =>
+  issues.reduce((rank, issue) => Math.min(rank, SEVERITY_RANK[issue.severity]), 3);
+
+const pastDueAmount = (issues: readonly AttentionIssue[]) =>
+  issues.reduce((sum, issue) => (issue.key === 'invoicePastDue' ? sum + issue.amount : sum), 0);
+
+/**
+ * Which billing accounts on the platform need attention, worst first: the
+ * dashboard's checks run for every account that isn't archived, from lists
+ * read across every organization. `entitlements` is undefined when the list
+ * couldn't be read, which skips the offer check.
+ */
+export function summarizeFleetAttention({
+  accounts,
+  invoices,
+  paymentMethods,
+  entitlements,
+  invoicesComplete,
+  now,
+  minSeverity = 'warning',
+}: {
+  accounts: BillingAccount[];
+  invoices: Invoice[];
+  paymentMethods: PaymentMethod[];
+  entitlements?: BillingEntitlement[];
+  /** False when the invoice list stopped before its end. */
+  invoicesComplete: boolean;
+  now: Date;
+  /** The least severe issue that puts an account on the list. */
+  minSeverity?: HealthSeverity;
+}) {
+  const invoicesByAccount = groupByAccount(
+    invoices.filter((invoice) => !isStaleInvoice(invoice)),
+    (invoice) => invoice.spec?.billingAccountRef?.name
+  );
+  const methodsByAccount = groupByAccount(
+    paymentMethods,
+    (method) => method.spec?.billingAccountRef?.name
+  );
+  const entitlementsByAccount = entitlements
+    ? groupByAccount(entitlements, (entitlement) => entitlement.spec?.billingAccountRef?.name)
+    : undefined;
+
+  const checked = accounts.filter((account) => account.status?.phase !== 'Archived');
+  const notChecked = new Set<HealthCheckKey>();
+  const rows = checked.map((account) => {
+    const key = accountKey(account.metadata?.namespace, account.metadata?.name);
+    const attention = summarizeAccountAttention(
+      {
+        account,
+        invoices: invoicesByAccount.get(key) ?? [],
+        paymentMethods: methodsByAccount.get(key) ?? [],
+        entitlement: entitlementsByAccount
+          ? (entitlementsByAccount.get(key)?.[0] ?? null)
+          : undefined,
+        invoicesComplete,
+        now,
+      },
+      { cardChecksNeedProjects: true }
+    );
+    attention.notChecked.forEach((check) => notChecked.add(check));
+    return { account, issues: attention.issues };
+  });
+
+  // How many accounts have each issue, whatever its severity.
+  const byIssue: Record<string, number> = {};
+  for (const { issues } of rows) {
+    for (const key of new Set(issues.map((issue) => issue.key))) {
+      byIssue[key] = (byIssue[key] ?? 0) + 1;
+    }
+  }
+
+  const flagged = rows
+    .filter(({ issues }) => worstRank(issues) <= SEVERITY_RANK[minSeverity])
+    .sort(
+      (a, b) =>
+        worstRank(a.issues) - worstRank(b.issues) ||
+        pastDueAmount(b.issues) - pastDueAmount(a.issues) ||
+        b.issues.length - a.issues.length
+    );
+
+  return {
+    checkedAccounts: checked.length,
+    flaggedAccounts: flagged.length,
+    minSeverity,
+    byIssue,
+    accounts: flagged.slice(0, MAX_ATTENTION_ACCOUNTS).map(({ account, issues }) => {
+      const orgName = orgNameFromNamespace(account.metadata?.namespace);
+      const name = account.metadata?.name ?? '';
+      return {
+        orgName,
+        billingAccountName: name,
+        displayName: getBillingAccountDisplayName(account),
+        phase: account.status?.phase ?? 'Provisioning',
+        linkedProjects: account.status?.linkedProjectsCount ?? 0,
+        issues,
+        url: billingAccountRoutes.detail(orgName, name),
+      };
+    }),
+    moreAccounts: Math.max(0, flagged.length - MAX_ATTENTION_ACCOUNTS),
+    // Checks that ran for no account: they read usage, which isn't loaded here.
+    notChecked: [...notChecked],
+    // Finding nothing in some of the invoices isn't a pass.
+    invoicesComplete,
+  };
+}
+
+/** Billing flags a contract this many days before its term ends (its ContractRenewalNotice). */
+export const CONTRACT_RENEWAL_NOTICE_DAYS = 90;
+
+/** Most contracts listed across the platform. */
+const MAX_CONTRACTS = 50;
+
+/** Why a contract is on the list of those needing a decision. */
+export type ContractDueReason =
+  /** Billing's ContractRenewalDue condition, by its reason. */
+  | 'TermEndingSoon'
+  | 'MonthToMonth'
+  | 'StopBlocked'
+  /** The current term ends within the window. */
+  | 'TermEnding'
+  /** The contract is set to stop within the window. */
+  | 'Stopping'
+  /** A recurring fee's last period ends within the window. */
+  | 'FeeEnding';
+
+const withinWindow = (iso: string | undefined | null, now: Date, days: number) => {
+  const ms = Date.parse(iso ?? '');
+  return !Number.isNaN(ms) && ms > now.getTime() && ms <= now.getTime() + days * DAY_MS;
+};
+
+/**
+ * One account's contract for the fleet list, from what billing publishes on
+ * the account (status.contract), and why it's due, if it is.
+ */
+export function summarizeFleetContract(account: BillingAccount, now: Date, withinDays: number) {
+  const contract = account.status?.contract;
+  if (!contract) return null;
+  const orgName = orgNameFromNamespace(account.metadata?.namespace);
+  const name = account.metadata?.name ?? '';
+  const term = summarizeContractTerm(account, undefined);
+  const renewal = summarizeContractRenewal(account);
+  const discounts = new Map(
+    (account.status?.discounts ?? []).map((discount) => [discount.name, discount.percentage])
+  );
+  const fees = contract.fees ?? [];
+  // The recurring fee that ends first, of those still running.
+  const nextFeeEnd = fees
+    .filter((fee) => fee.endsAt && Date.parse(fee.endsAt) > now.getTime())
+    .sort((a, b) => (a.endsAt ?? '').localeCompare(b.endsAt ?? ''))[0];
+
+  const reasons: ContractDueReason[] = [];
+  if (renewal?.status === 'True') reasons.push(renewal.reason as ContractDueReason);
+  if (term?.phase !== 'Stopped') {
+    if (withinWindow(term?.stopsAt, now, withinDays)) reasons.push('Stopping');
+    else if (
+      term?.phase === 'InTerm' &&
+      !reasons.includes('TermEndingSoon') &&
+      withinWindow(term.endsAt, now, withinDays)
+    ) {
+      reasons.push('TermEnding');
+    }
+    if (withinWindow(nextFeeEnd?.endsAt, now, withinDays)) reasons.push('FeeEnding');
+  }
+
+  // The date the reasons point at, soonest first, to sort by.
+  const dueDates = [
+    reasons.includes('Stopping') ? term?.stopsAt : undefined,
+    reasons.some((reason) => reason === 'TermEnding' || reason === 'TermEndingSoon')
+      ? term?.endsAt
+      : undefined,
+    reasons.includes('FeeEnding') ? nextFeeEnd?.endsAt : undefined,
+  ].filter((date): date is string => Boolean(date));
+
+  return {
+    orgName,
+    billingAccountName: name,
+    displayName: getBillingAccountDisplayName(account),
+    startsAt: contract.startsAt,
+    started: Date.parse(contract.startsAt) <= now.getTime(),
+    billingDay: contract.billingDayOfMonth,
+    term,
+    renewalDue: renewal,
+    // Each period's recurring fees, after their own discounts.
+    recurring: recurringTotals(
+      fees.map((fee) => ({
+        chargeType: fee.chargeType,
+        interval: fee.interval,
+        quantity: 1,
+        amount: discountedFeeTotal({
+          chargeType: fee.chargeType,
+          amount: Number.parseFloat(fee.amount),
+          quantity: fee.quantity,
+          discount: discounts.get(fee.name) || undefined,
+        }),
+      }))
+    ),
+    usageBilled: contract.usageBilled ?? false,
+    nextFeeEnd: nextFeeEnd?.endsAt
+      ? { name: nextFeeEnd.displayName || nextFeeEnd.name, endsAt: nextFeeEnd.endsAt }
+      : null,
+    dueReasons: reasons,
+    dueDate: dueDates.sort()[0] ?? null,
+    url: billingAccountRoutes.detail(orgName, name),
+  };
+}
+
+/**
+ * The platform's contracts: by default those needing a decision (billing's
+ * renewal flag, a term or fee ending or a stop within `withinDays`), soonest
+ * first; with `all`, every contract.
+ */
+export function summarizeFleetContracts(
+  accounts: BillingAccount[],
+  now: Date,
+  { withinDays = CONTRACT_RENEWAL_NOTICE_DAYS, all = false } = {}
+) {
+  const contracts = accounts.flatMap((account) => {
+    const row = summarizeFleetContract(account, now, withinDays);
+    return row ? [row] : [];
+  });
+  const due = contracts.filter((contract) => contract.dueReasons.length > 0);
+  // Due ones first, by the date they're due; a contract already month to
+  // month has no date and comes before them.
+  const listed = (all ? contracts : due).sort(
+    (a, b) =>
+      Number(b.dueReasons.length > 0) - Number(a.dueReasons.length > 0) ||
+      (a.dueDate ?? '').localeCompare(b.dueDate ?? '') ||
+      a.startsAt.localeCompare(b.startsAt)
+  );
+  return {
+    contractCount: contracts.length,
+    dueCount: due.length,
+    withinDays,
+    // Contracts without a term run until they're changed, so only a fee's
+    // end can put one on the list.
+    withoutTerm: contracts.filter((contract) => !contract.term).length,
+    contracts: listed.slice(0, MAX_CONTRACTS),
+    moreContracts: Math.max(0, listed.length - MAX_CONTRACTS),
   };
 }

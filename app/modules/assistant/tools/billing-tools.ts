@@ -1,23 +1,50 @@
-import { datumGet } from './api-helpers';
+import { datumGet, datumPost } from './api-helpers';
 import {
+  billingActivityFilter,
+  CONTRACT_RENEWAL_NOTICE_DAYS,
+  summarizeAccountAttention,
   summarizeAccountStanding,
   summarizeApplication,
   summarizeArrangement,
+  summarizeBalance,
+  summarizeBillingActivity,
+  summarizeCharges,
+  summarizeContract,
+  summarizeContractDraft,
+  summarizeCreditGrants,
   summarizeEntitlement,
+  summarizeFleetAttention,
+  summarizeFleetContracts,
   summarizeInvoice,
   summarizeInvoiceTotals,
   summarizeOffer,
   summarizeUsage,
+  type BillingAccountBalance,
 } from './billing-summaries';
 import { projectDisplayName } from './display-name';
+import {
+  isInvoiceWriterReady,
+  type Charge,
+  type ChargeDraft,
+} from '@/features/billing/lib/charges';
+import {
+  CONTRACT_BILLING_ACCOUNT_LABEL,
+  CONTRACT_ORGANIZATION_LABEL,
+  isContractDraft,
+  isContractResource,
+  withDraftSnapshot,
+} from '@/features/billing/lib/contract';
 import { sortInvoicesPastDueFirst } from '@/features/billing/lib/invoice-summary';
 import { getArrangementsForAccount } from '@/features/billing/lib/payment-terms';
 import {
   BILLING_SERVICE_CONFIGURATION_NAME,
   buildOrganizationNamespace,
+  DEFAULT_SERVICE_PRICING_NAMESPACE,
   getActiveBindingsForAccount,
   getActiveProjectBinding,
   getBillingAccountDisplayName,
+  getOfferDisplayName,
+  getPaymentMethodsForAccount,
   isDefaultPaymentMethod,
   isStaleInvoice,
   orgNameFromNamespace,
@@ -25,14 +52,17 @@ import {
   type Invoice,
 } from '@/features/billing/utils';
 import { loadOrgUsageDashboard } from '@/modules/billing/usage.server';
-import { billingAccountRoutes } from '@/utils/config/routes.config';
+import { billingAccountRoutes, offerRoutes, orgRoutes } from '@/utils/config/routes.config';
+import type { ComMiloapisGoActivityPkgApisActivityV1Alpha1Activity } from '@openapi/activity.miloapis.com/v1alpha1';
 import type {
   ComMiloapisBillingV1Alpha1BillingAccount,
   ComMiloapisBillingV1Alpha1BillingAccountBinding,
   ComMiloapisBillingV1Alpha1BillingArrangement,
   ComMiloapisBillingV1Alpha1BillingArrangementApplication,
+  ComMiloapisBillingV1Alpha1CreditGrant,
   ComMiloapisBillingV1Alpha1Offer,
   ComMiloapisBillingV1Alpha1PaymentMethod,
+  ComMiloapisBillingV1Alpha1ServicePricing,
 } from '@openapi/billing.miloapis.com/v1alpha1';
 import { tool } from 'ai';
 import { z } from 'zod';
@@ -49,9 +79,23 @@ function normalizeProjectName(projectName: string): string {
   return projectName.startsWith('projects/') ? projectName.slice('projects/'.length) : projectName;
 }
 
+/** An organization's control plane, where its billing resources live. */
+function orgControlPlanePath(orgName: string): string {
+  return `/apis/resourcemanager.miloapis.com/v1alpha1/organizations/${orgName}/control-plane`;
+}
+
 function orgBillingPath(orgName: string, subPath: string): string {
   const namespace = buildOrganizationNamespace(orgName);
-  return `/apis/resourcemanager.miloapis.com/v1alpha1/organizations/${orgName}/control-plane/apis/billing.miloapis.com/v1alpha1/namespaces/${namespace}/${subPath}`;
+  return `${orgControlPlanePath(orgName)}/apis/billing.miloapis.com/v1alpha1/namespaces/${namespace}/${subPath}`;
+}
+
+/**
+ * The account's balance, served live by the usage provider in the account's
+ * namespace, under the account's name.
+ */
+function orgBalancePath(orgName: string, billingAccountName: string): string {
+  const namespace = buildOrganizationNamespace(orgName);
+  return `${orgControlPlanePath(orgName)}/apis/usage.billing.miloapis.com/v1alpha1/namespaces/${namespace}/billingaccountbalances/${encodeURIComponent(billingAccountName)}`;
 }
 
 const BILLING_ROOT = '/apis/billing.miloapis.com/v1alpha1';
@@ -78,7 +122,7 @@ const MAX_LIST_PAGES = 10;
 async function datumListAll(
   path: string,
   accessToken: string
-): Promise<{ items: unknown[]; truncated: boolean } | { error: string }> {
+): Promise<{ items: unknown[]; truncated: boolean } | { error: string; status?: number }> {
   const items: unknown[] = [];
   let cont = '';
   for (let page = 0; page < MAX_LIST_PAGES; page++) {
@@ -102,13 +146,17 @@ function liveInvoices(items: unknown[] | undefined): Invoice[] {
   );
 }
 
-/** Offers made for one account's contract: labelled, or named contract-…. */
-function isContractOffer(offer: ComMiloapisBillingV1Alpha1Offer): boolean {
-  return (
-    Boolean(offer.metadata?.labels?.['billing.miloapis.com/contract-billing-account']) ||
-    (offer.metadata?.name ?? '').startsWith('contract-')
-  );
+/** The items of a list that may have failed: none when it did. */
+function itemsOrNone<T extends { metadata?: { deletionTimestamp?: string } }>(result: {
+  error?: string;
+  items?: unknown[];
+}): T[] {
+  return filterNotDeleting((result.error ? [] : (result.items ?? [])) as T[]);
 }
+
+/** Most activity entries one call returns, and how far back the feed looks. */
+const MAX_ACTIVITY_LIMIT = 50;
+const ACTIVITY_RANGE = 'now-30d';
 
 function isActiveBinding(binding: ComMiloapisBillingV1Alpha1BillingAccountBinding): boolean {
   return !binding.status?.phase || binding.status.phase === 'Active';
@@ -264,7 +312,8 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
     getBillingAccount: tool({
       description:
         'Get details for a specific billing account: contact, linked projects, default payment method,' +
-        ' whether it can pay and is up to date with its invoices, its payment terms, and its offer or contract.',
+        ' whether it can pay and is up to date with its invoices, its payment terms, its offer or contract' +
+        ' (dates, term and whether a renewal decision is due), and what needs attention on it.',
       inputSchema: z.object({
         orgName: z.string().describe('The organization resource name'),
         billingAccountName: z.string().describe('The billing account resource name'),
@@ -277,18 +326,24 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
         billingAccountName: string;
       }) => {
         const name = normalizeOrgName(orgName);
-        const [accountResult, bindingsResult, paymentMethodsResult, entitlementsResult] =
-          await Promise.all([
-            datumGet(orgBillingPath(name, `billingaccounts/${billingAccountName}`), accessToken),
-            datumGet(orgBillingPath(name, 'billingaccountbindings'), accessToken),
-            datumGet(orgBillingPath(name, 'paymentmethods'), accessToken),
-            datumGet(orgBillingPath(name, 'billingentitlements'), accessToken),
-          ]);
+        const [
+          accountResult,
+          bindingsResult,
+          paymentMethodsResult,
+          entitlementsResult,
+          invoicesResult,
+        ] = await Promise.all([
+          datumGet(orgBillingPath(name, `billingaccounts/${billingAccountName}`), accessToken),
+          datumGet(orgBillingPath(name, 'billingaccountbindings'), accessToken),
+          datumGet(orgBillingPath(name, 'paymentmethods'), accessToken),
+          datumGet(orgBillingPath(name, 'billingentitlements'), accessToken),
+          datumGet(orgBillingPath(name, 'invoices?limit=500'), accessToken),
+        ]);
         if (accountResult.error) return accountResult;
 
-        const entitlement = filterNotDeleting(
-          (entitlementsResult.error ? [] : (entitlementsResult.items ?? [])) as BillingEntitlement[]
-        ).find((be) => be.spec?.billingAccountRef?.name === billingAccountName);
+        const entitlement = itemsOrNone<BillingEntitlement>(entitlementsResult).find(
+          (be) => be.spec?.billingAccountRef?.name === billingAccountName
+        );
         const offerName = entitlement?.spec?.offerRef?.name;
         const offerResult = offerName
           ? await datumGet(`${BILLING_ROOT}/offers/${offerName}`, accessToken)
@@ -299,16 +354,10 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
             : null;
 
         const account = accountResult as ComMiloapisBillingV1Alpha1BillingAccount;
-        const bindings = filterNotDeleting(
-          (bindingsResult.error
-            ? []
-            : (bindingsResult.items ?? [])) as ComMiloapisBillingV1Alpha1BillingAccountBinding[]
-        );
-        const paymentMethods = filterNotDeleting(
-          (paymentMethodsResult.error
-            ? []
-            : (paymentMethodsResult.items ?? [])) as ComMiloapisBillingV1Alpha1PaymentMethod[]
-        );
+        const bindings =
+          itemsOrNone<ComMiloapisBillingV1Alpha1BillingAccountBinding>(bindingsResult);
+        const paymentMethods =
+          itemsOrNone<ComMiloapisBillingV1Alpha1PaymentMethod>(paymentMethodsResult);
 
         const linkedBindings = getActiveBindingsForAccount(bindings, billingAccountName);
         const linkedProjects = linkedBindings
@@ -319,8 +368,9 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
             url: `/customers/projects/${encodeURIComponent(projectName)}`,
           }));
 
-        const accountPaymentMethods = paymentMethods.filter(
-          (pm) => pm.spec?.billingAccountRef?.name === billingAccountName
+        const accountPaymentMethods = getPaymentMethodsForAccount(
+          paymentMethods,
+          billingAccountName
         );
         const defaultPmName = account.spec?.defaultPaymentMethodRef?.name;
         const defaultPaymentMethod = sanitizePaymentMethodSummary(
@@ -331,6 +381,7 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
 
         const contact = account.spec?.contactInfo;
         const address = contact?.address;
+        const now = new Date();
 
         return {
           ...sanitizeBillingAccountSummary(account, linkedProjects.length, name),
@@ -356,7 +407,21 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
           defaultPaymentMethod,
           paymentMethodCount: accountPaymentMethods.length,
           standing: summarizeAccountStanding(account),
-          offer: summarizeEntitlement(entitlement, offer, account, new Date()),
+          offer: summarizeEntitlement(entitlement, offer, account, now),
+          // The dashboard banner's checks. A list that couldn't be read
+          // leaves its checks in notChecked rather than passing them.
+          attention: summarizeAccountAttention({
+            account,
+            invoices: invoicesResult.error
+              ? undefined
+              : liveInvoices(invoicesResult.items).filter(
+                  (invoice) => invoice.spec?.billingAccountRef?.name === billingAccountName
+                ),
+            paymentMethods: paymentMethodsResult.error ? undefined : accountPaymentMethods,
+            entitlement: entitlementsResult.error ? undefined : (entitlement ?? null),
+            invoicesComplete: !invoicesResult.metadata?.continue,
+            now,
+          }),
         };
       },
     }),
@@ -483,9 +548,9 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
     }),
     listInvoices: tool({
       description:
-        "List an organization's invoices, optionally for one billing account, with what's owed and" +
-        ' how overdue each is. Past-due invoices come first. Use for invoice history, balances owed,' +
-        ' or "is this account paid up?".',
+        "List an organization's invoices, optionally for one billing account, with each one's number" +
+        " (the one printed on it), what's owed, credits applied and how overdue it is. Past-due" +
+        ' invoices come first. Use for invoice history, balances owed, or "is this account paid up?".',
       inputSchema: z.object({
         orgName: z.string().describe('The organization resource name'),
         billingAccountName: z
@@ -636,6 +701,8 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
     getBillingAccountUsage: tool({
       description:
         "Get a billing account's usage and spend for its current or previous billing cycle, by meter." +
+        " Spend is after the offer's discounts, as the invoice charges it; each spend also gives the" +
+        ' amount before discounts and the discount when billing reports them.' +
         ' Use when the operator asks what an account is spending, what drives its bill, or how usage compares.',
       inputSchema: z.object({
         orgName: z.string().describe('The organization resource name'),
@@ -689,7 +756,7 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
 
         const offers = filterNotDeleting(
           (offersResult.items ?? []) as ComMiloapisBillingV1Alpha1Offer[]
-        ).filter((offer) => includeContracts || !isContractOffer(offer));
+        ).filter((offer) => includeContracts || !isContractResource(offer));
         return {
           defaultOffer: defaultName || null,
           offers: offers.map((offer) => summarizeOffer(offer, defaultName)),
@@ -713,6 +780,370 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
         return summarizeOffer(offerResult as ComMiloapisBillingV1Alpha1Offer, defaultName, {
           withPrices: true,
         });
+      },
+    }),
+
+    getBillingAccountContract: tool({
+      description:
+        "Get a billing account's negotiated contract in full: when it starts and bills, its term" +
+        ' (length, what happens at the end, where it is now, renewal and stop dates, the offer after),' +
+        ' every fee (amount, quantity, interval, billed in advance or arrears, periods, end and supply' +
+        ' dates), whether usage is billed, the invoices still to come, a fee change waiting for the' +
+        ' next billing date, and any draft contract or draft fee change not yet published.',
+      inputSchema: z.object({
+        orgName: z.string().describe('The organization resource name'),
+        billingAccountName: z.string().describe('The billing account resource name'),
+      }),
+      execute: async ({
+        orgName,
+        billingAccountName,
+      }: {
+        orgName: string;
+        billingAccountName: string;
+      }) => {
+        const name = normalizeOrgName(orgName);
+        // A contract's Offers, drafts included, carry the account's labels.
+        const selector = `${CONTRACT_BILLING_ACCOUNT_LABEL}=${billingAccountName},${CONTRACT_ORGANIZATION_LABEL}=${name}`;
+        const [accountResult, entitlementsResult, contractOffersResult] = await Promise.all([
+          datumGet(orgBillingPath(name, `billingaccounts/${billingAccountName}`), accessToken),
+          datumGet(orgBillingPath(name, 'billingentitlements'), accessToken),
+          datumGet(
+            `${BILLING_ROOT}/offers?labelSelector=${encodeURIComponent(selector)}&limit=500`,
+            accessToken
+          ),
+        ]);
+        if (accountResult.error) return accountResult;
+        if (entitlementsResult.error) return entitlementsResult;
+
+        const account = accountResult as ComMiloapisBillingV1Alpha1BillingAccount;
+        const entitlement = itemsOrNone<BillingEntitlement>(entitlementsResult).find(
+          (be) => be.spec?.billingAccountRef?.name === billingAccountName
+        );
+        // The newest draft: saving updates the one an account has.
+        const rawDraft = itemsOrNone<ComMiloapisBillingV1Alpha1Offer>(contractOffersResult)
+          .filter(isContractDraft)
+          .sort((a, b) =>
+            (b.metadata?.creationTimestamp ?? '').localeCompare(a.metadata?.creationTimestamp ?? '')
+          )[0];
+
+        const offerName = entitlement?.spec?.offerRef?.name;
+        // A draft has no snapshot of its own: its fees are read from its pricings.
+        const [offerResult, pricingsResult] = await Promise.all([
+          offerName ? datumGet(`${BILLING_ROOT}/offers/${offerName}`, accessToken) : null,
+          rawDraft
+            ? datumListAll(
+                `${BILLING_ROOT}/namespaces/${DEFAULT_SERVICE_PRICING_NAMESPACE}/servicepricings?limit=500`,
+                accessToken
+              )
+            : null,
+        ]);
+        const offer =
+          offerResult && !offerResult.error
+            ? (offerResult as ComMiloapisBillingV1Alpha1Offer)
+            : null;
+        const pricings =
+          pricingsResult && !('error' in pricingsResult)
+            ? (pricingsResult.items as ComMiloapisBillingV1Alpha1ServicePricing[])
+            : null;
+
+        const now = new Date();
+        return {
+          orgName: name,
+          billingAccountName,
+          displayName: getBillingAccountDisplayName(account),
+          offer: offerName
+            ? {
+                name: offerName,
+                displayName: offer ? getOfferDisplayName(offer) : offerName,
+                url: offerRoutes.detail(offerName),
+              }
+            : null,
+          // Null when the account has no contract.
+          contract: summarizeContract({ account, entitlement, offer, now }),
+          draft: rawDraft
+            ? summarizeContractDraft({
+                draft: pricings ? withDraftSnapshot(rawDraft, pricings) : rawDraft,
+                hasPrices: Boolean(pricings),
+                account,
+                entitlement,
+                now,
+              })
+            : null,
+          ...(contractOffersResult.error
+            ? { draftError: `Couldn't check for a draft: ${contractOffersResult.error}` }
+            : {}),
+          url: billingAccountRoutes.detail(name, billingAccountName),
+          // Where staff set the contract up or change its fees; a draft is
+          // published from the account's page.
+          editUrl: billingAccountRoutes.contract(name, billingAccountName),
+        };
+      },
+    }),
+
+    listBillingAccountCharges: tool({
+      description:
+        'List the one-off charges staff added to a billing account, newest first, and its charge drafts:' +
+        " what each is for, the amount, when it's invoiced, whether it can still be removed, and the" +
+        ' invoice it went on. Use when the operator asks what was charged, or what is about to be.' +
+        ' Notes are staff-only: never repeat them to a customer.',
+      inputSchema: z.object({
+        orgName: z.string().describe('The organization resource name'),
+        billingAccountName: z.string().describe('The billing account resource name'),
+      }),
+      execute: async ({
+        orgName,
+        billingAccountName,
+      }: {
+        orgName: string;
+        billingAccountName: string;
+      }) => {
+        const name = normalizeOrgName(orgName);
+        const [accountResult, chargesResult, draftsResult, invoicesResult] = await Promise.all([
+          datumGet(orgBillingPath(name, `billingaccounts/${billingAccountName}`), accessToken),
+          datumListAll(orgBillingPath(name, 'charges?limit=500'), accessToken),
+          datumGet(orgBillingPath(name, 'chargedrafts'), accessToken),
+          datumGet(orgBillingPath(name, 'invoices?limit=500'), accessToken),
+        ]);
+        if (accountResult.error) return accountResult;
+        const url = billingAccountRoutes.charges(name, billingAccountName);
+        if ('error' in chargesResult) {
+          // A control plane without the Charge resource has no charges to show.
+          return chargesResult.status === 404
+            ? { served: false, message: "This environment doesn't have staff charges yet.", url }
+            : chargesResult;
+        }
+
+        const forAccount = <T extends { spec?: { billingAccountRef?: { name?: string } } }>(
+          items: T[]
+        ) => items.filter((item) => item.spec?.billingAccountRef?.name === billingAccountName);
+        return {
+          served: true,
+          // Billing only accepts charges on accounts whose invoices its invoice writer writes.
+          acceptsCharges: isInvoiceWriterReady(
+            accountResult as ComMiloapisBillingV1Alpha1BillingAccount
+          ),
+          ...summarizeCharges({
+            charges: forAccount(filterNotDeleting(chargesResult.items as Charge[])),
+            // Unreadable or unserved drafts read as none, as on the charges card.
+            drafts: forAccount(itemsOrNone<ChargeDraft>(draftsResult)),
+            invoices: itemsOrNone<Invoice>(invoicesResult),
+          }),
+          // Stopped paging before the end of the organization's charges.
+          truncatedList: chargesResult.truncated,
+          url,
+        };
+      },
+    }),
+
+    getBillingAccountCredits: tool({
+      description:
+        "Get a billing account's credits: its balance (credit remaining, what's owed on issued" +
+        ' invoices, and a forecast of the current period: estimated spend, credit used and amount due)' +
+        ' and every credit grant with its amount, reason, phase, expiry and what is left of it.' +
+        ' Use when the operator asks about credits, a welcome or goodwill credit, or what an account' +
+        ' will owe this period.',
+      inputSchema: z.object({
+        orgName: z.string().describe('The organization resource name'),
+        billingAccountName: z.string().describe('The billing account resource name'),
+      }),
+      execute: async ({
+        orgName,
+        billingAccountName,
+      }: {
+        orgName: string;
+        billingAccountName: string;
+      }) => {
+        const name = normalizeOrgName(orgName);
+        const [grantsResult, balanceResult] = await Promise.all([
+          datumGet(orgBillingPath(name, 'creditgrants?limit=500'), accessToken),
+          datumGet(orgBalancePath(name, billingAccountName), accessToken),
+        ]);
+        if (grantsResult.error && balanceResult.error) return grantsResult;
+
+        const balance = balanceResult.error ? null : (balanceResult as BillingAccountBalance);
+        const grants = itemsOrNone<ComMiloapisBillingV1Alpha1CreditGrant>(grantsResult).filter(
+          (grant) => grant.spec?.billingAccountRef?.name === billingAccountName
+        );
+        return {
+          balance: balance ? summarizeBalance(balance) : null,
+          // Not every usage provider serves the balance; without it, what's
+          // used and left of each grant isn't known.
+          ...(balanceResult.error
+            ? {
+                balanceError:
+                  balanceResult.status === 404
+                    ? "The balance isn't served in this environment, so what's left of each grant isn't known."
+                    : `Couldn't read the balance: ${balanceResult.error}`,
+              }
+            : {}),
+          ...(grantsResult.error
+            ? { grantsError: `Couldn't read the credit grants: ${grantsResult.error}` }
+            : summarizeCreditGrants(grants, balance)),
+          url: billingAccountRoutes.detail(name, billingAccountName),
+        };
+      },
+    }),
+
+    getBillingActivity: tool({
+      description:
+        "Get an organization's billing activity for the last 30 days, newest first, as the billing" +
+        " account's Activity page shows it: what people changed (accounts, payment methods, payment" +
+        ' terms, contracts, charges) and what happened to the bills (invoices issued, emailed, paid,' +
+        ' declined, past due, voided). Use for "what happened to this account\'s bills?".' +
+        " It covers every billing account in the organization: the feed can't be narrowed to one.",
+      inputSchema: z.object({
+        orgName: z.string().describe('The organization resource name'),
+        billingAccountName: z
+          .string()
+          .optional()
+          .describe(
+            "Optional billing account name. It doesn't narrow the feed; it links to that account's Activity page."
+          ),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(MAX_ACTIVITY_LIMIT)
+          .default(25)
+          .describe('Max entries to return (default 25)'),
+        cursor: z
+          .string()
+          .optional()
+          .describe('Pagination cursor from a previous response. Pass this when hasMore is true.'),
+      }),
+      execute: async ({
+        orgName,
+        billingAccountName,
+        limit,
+        cursor,
+      }: {
+        orgName: string;
+        billingAccountName?: string;
+        limit: number;
+        cursor?: string;
+      }) => {
+        const name = normalizeOrgName(orgName);
+        const result = await datumPost(
+          `${orgControlPlanePath(name)}/apis/activity.miloapis.com/v1alpha1/activityqueries`,
+          {
+            apiVersion: 'activity.miloapis.com/v1alpha1',
+            kind: 'ActivityQuery',
+            spec: {
+              startTime: ACTIVITY_RANGE,
+              endTime: 'now',
+              limit,
+              filter: billingActivityFilter(name),
+              ...(cursor ? { continue: cursor } : {}),
+            },
+          },
+          accessToken
+        );
+        if (result.error) return result;
+
+        const activities = (result.status?.results ??
+          []) as ComMiloapisGoActivityPkgApisActivityV1Alpha1Activity[];
+        const nextCursor: string | undefined = result.status?.continue || undefined;
+        return {
+          window: '30d',
+          // Every billing account in the organization, not one.
+          scope: 'organization' as const,
+          activities: activities.map(summarizeBillingActivity),
+          hasMore: Boolean(nextCursor),
+          ...(nextCursor ? { cursor: nextCursor } : {}),
+          url: billingAccountName
+            ? billingAccountRoutes.activity(name, billingAccountName)
+            : orgRoutes.activity.root(name),
+        };
+      },
+    }),
+
+    listContracts: tool({
+      description:
+        'List negotiated contracts across the whole platform. By default only those needing a' +
+        " decision, soonest first: billing's renewal flag is on (term ending soon, running month to" +
+        ' month, or a stop that is blocked), or a term ends, a contract stops or a recurring fee ends' +
+        ' within the window. Use when the operator asks which contracts are up for renewal or ending soon.',
+      inputSchema: z.object({
+        withinDays: z
+          .number()
+          .int()
+          .min(1)
+          .max(730)
+          .default(CONTRACT_RENEWAL_NOTICE_DAYS)
+          .describe(
+            `How far ahead to look for terms, stops and fees ending (default ${CONTRACT_RENEWAL_NOTICE_DAYS}, billing's renewal notice)`
+          ),
+        all: z
+          .boolean()
+          .default(false)
+          .describe('List every contract, not only those needing a decision'),
+      }),
+      execute: async ({ withinDays, all }: { withinDays: number; all: boolean }) => {
+        const result = await datumListAll(`${BILLING_ROOT}/billingaccounts?limit=500`, accessToken);
+        if ('error' in result) return result;
+        return {
+          ...summarizeFleetContracts(
+            filterNotDeleting(result.items as ComMiloapisBillingV1Alpha1BillingAccount[]),
+            new Date(),
+            { withinDays, all }
+          ),
+          // Stopped paging before the end of the platform's billing accounts.
+          truncatedList: result.truncated,
+        };
+      },
+    }),
+
+    listBillingAccountsNeedingAttention: tool({
+      description:
+        'List the billing accounts across the whole platform that need attention, worst first: the' +
+        " billing account dashboard's checks (past-due invoices, a failed, missing or expiring card," +
+        ' an unusual invoice, a large unpaid card balance, no offer, no tax ID) run for every account,' +
+        ' plus a contract renewal that is due and payment terms about to end. Archived accounts are' +
+        ' skipped, and the card checks only count for accounts that fund a project.' +
+        ' Use when the operator asks which accounts need attention or what is wrong across billing.',
+      inputSchema: z.object({
+        minSeverity: z
+          .enum(['error', 'warning', 'info'])
+          .default('warning')
+          .describe(
+            'The least severe issue that puts an account on the list; warning when omitted. byIssue counts every severity.'
+          ),
+      }),
+      execute: async ({ minSeverity }: { minSeverity: 'error' | 'warning' | 'info' }) => {
+        const [accounts, invoices, paymentMethods, entitlements] = await Promise.all([
+          datumListAll(`${BILLING_ROOT}/billingaccounts?limit=500`, accessToken),
+          datumListAll(`${BILLING_ROOT}/invoices?limit=500`, accessToken),
+          datumListAll(`${BILLING_ROOT}/paymentmethods?limit=500`, accessToken),
+          datumListAll(`${BILLING_ROOT}/billingentitlements?limit=500`, accessToken),
+        ]);
+        // Without these three there's nothing to check; entitlements only feed the offer check.
+        if ('error' in accounts) return accounts;
+        if ('error' in invoices) return invoices;
+        if ('error' in paymentMethods) return paymentMethods;
+
+        const truncated = Object.entries({ accounts, invoices, paymentMethods, entitlements })
+          .filter(([, list]) => !('error' in list) && list.truncated)
+          .map(([listName]) => listName);
+        return {
+          ...summarizeFleetAttention({
+            accounts: filterNotDeleting(
+              accounts.items as ComMiloapisBillingV1Alpha1BillingAccount[]
+            ),
+            invoices: filterNotDeleting(invoices.items as Invoice[]),
+            paymentMethods: filterNotDeleting(
+              paymentMethods.items as ComMiloapisBillingV1Alpha1PaymentMethod[]
+            ),
+            entitlements:
+              'error' in entitlements
+                ? undefined
+                : filterNotDeleting(entitlements.items as BillingEntitlement[]),
+            invoicesComplete: !invoices.truncated,
+            now: new Date(),
+            minSeverity,
+          }),
+          // Lists that stopped paging before their end: the result is a lower bound.
+          truncatedLists: truncated,
+        };
       },
     }),
   };

@@ -25,7 +25,11 @@ export async function datumGet(path: string, token: string): Promise<any> {
       status: res.status,
       body: body.slice(0, 500),
     });
-    return { error: `API ${res.status}: ${tryParseMessage(body) || res.statusText}` };
+    // `status` lets a tool tell a resource the API doesn't serve (404) from a failure.
+    return {
+      error: `API ${res.status}: ${tryParseMessage(body) || res.statusText}`,
+      status: res.status,
+    };
   }
 
   return res.json();
