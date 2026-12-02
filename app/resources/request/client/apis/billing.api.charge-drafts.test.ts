@@ -137,7 +137,11 @@ describe('saveChargeDraft', () => {
     expect(createBillingMiloapisComV1Alpha1NamespacedChargeDraft).toHaveBeenCalledWith(
       expect.objectContaining({
         body: expect.objectContaining({
-          metadata: { generateName: 'acme-ops-draft-', namespace: NAMESPACE, annotations: { added: 'new' } },
+          metadata: {
+            generateName: 'acme-ops-draft-',
+            namespace: NAMESPACE,
+            annotations: { added: 'new' },
+          },
         }),
       })
     );

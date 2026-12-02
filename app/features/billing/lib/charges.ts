@@ -459,7 +459,9 @@ export const chargeDraftAddedCount = (
  * doesn't parse, or names a different number of lines, is ignored: the
  * draft is then sent afresh.
  */
-export const readChargeDraftSend = (draft: ChargeDraft | undefined): ChargeDraftSend | undefined => {
+export const readChargeDraftSend = (
+  draft: ChargeDraft | undefined
+): ChargeDraftSend | undefined => {
   const raw = draft?.metadata?.annotations?.[CHARGE_DRAFT_SEND_ANNOTATION];
   if (!raw || !draft) return undefined;
   try {

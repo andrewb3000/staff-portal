@@ -71,6 +71,11 @@ overrides:
   cross-spawn@7: ^7.1.0
   # GHSA-qxr8-q827-836c, through @sentry/bundler-plugins and rimraf.
   glob@14: ^14.0.6
+  # GHSA-37g9-w4hg-h9qr. @gqlts/runtime pins ws 8.21.0 exactly, so the
+  # lockfile can't move it on its own. 7.x remains for
+  # chrome-remote-interface.
+  ws@7: ^7.5.14
+  ws@8: ^8.23.0
   # Peers the latest releases have not caught up with; npm ignored them
   # through legacy-peer-deps. Each already ran on these versions under npm.
   '@datum-cloud/activity-ui>monaco-editor': 'catalog:'
