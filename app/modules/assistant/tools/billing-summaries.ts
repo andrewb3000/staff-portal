@@ -417,8 +417,8 @@ const scheduleMonths = (startsAt: Date, now: Date) => {
 /**
  * A contract in full, as the account's contract card shows it: its dates and
  * term, its fees from the published offer, and the invoices still to come.
- * `offer` is null when it couldn't be read, which leaves out the fees and
- * the schedule. Null for an account without a contract.
+ * `offer` is null when it couldn't be read: the fees and the schedule are
+ * then null, for unknown. Null for an account without a contract.
  */
 export function summarizeContract({
   account,
@@ -467,10 +467,11 @@ export function summarizeContract({
       : { fees: null, usageBilled: account.status?.contract?.usageBilled ?? null }),
     // The next invoice, and later ones that charge a one-time, quarterly or
     // annual fee. An estimate from the fees: before tax, usage and any
-    // discount on the whole offer.
-    upcomingInvoices: listed.map(summarizeScheduledInvoice),
+    // discount on the whole offer. Null, not empty, when the fees couldn't
+    // be read: the invoices aren't known, which isn't the same as none.
+    upcomingInvoices: offer ? listed.map(summarizeScheduledInvoice) : null,
     // The rest of the schedule: the monthly run.
-    otherUpcomingInvoices: upcoming.length - listed.length,
+    otherUpcomingInvoices: offer ? upcoming.length - listed.length : null,
     // How far the schedule was worked out: about a year from now, or the
     // contract's stop. Nothing listed after this date doesn't mean nothing
     // is invoiced.

@@ -578,7 +578,7 @@ describe('summarizeContract', () => {
       now,
     });
     // Next: Dec 3, the first month of the fee billed in arrears, due in 30 days.
-    expect(contract?.upcomingInvoices[0]).toEqual({
+    expect(contract?.upcomingInvoices?.[0]).toEqual({
       date: '2026-12-03',
       dueDate: '2027-01-02',
       total: 900,
@@ -589,7 +589,7 @@ describe('summarizeContract', () => {
       moreCharges: 0,
     });
     // Then the annual fee's renewal, a year after the start.
-    expect(contract?.upcomingInvoices[1]).toMatchObject({
+    expect(contract?.upcomingInvoices?.[1]).toMatchObject({
       date: '2027-11-03',
       total: 6900,
       charges: [{ name: 'Cross connect' }, { name: 'Support' }],
@@ -611,7 +611,7 @@ describe('summarizeContract', () => {
       now: later,
     });
     // Next: Feb 3, with only usage on it.
-    expect(contract?.upcomingInvoices[0]).toEqual({
+    expect(contract?.upcomingInvoices?.[0]).toEqual({
       date: '2028-02-03',
       dueDate: '2028-03-04',
       total: 0,
@@ -620,7 +620,7 @@ describe('summarizeContract', () => {
       moreCharges: 0,
     });
     // Then the annual fee's next renewal.
-    expect(contract?.upcomingInvoices[1]).toMatchObject({
+    expect(contract?.upcomingInvoices?.[1]).toMatchObject({
       date: '2028-11-03',
       total: 6000,
       charges: [{ name: 'Support', periodStart: '2028-11-03', periodEnd: '2029-11-03' }],
@@ -671,7 +671,7 @@ describe('summarizeContract', () => {
     expect(contract).toMatchObject({ billingDay: 15, billingDayBasis: 'InvoiceDay' });
     // The twelve periods are counted from the first billing date, Nov 15.
     expect(contract?.fees?.[1]).toMatchObject({ endsAt: '2027-11-15' });
-    expect(contract?.upcomingInvoices[0]?.date).toBe('2026-12-15');
+    expect(contract?.upcomingInvoices?.[0]?.date).toBe('2026-12-15');
   });
 
   describe('a contract set to stop', () => {
@@ -705,7 +705,7 @@ describe('summarizeContract', () => {
         message: 'Soon',
       });
       // Only the next invoice is listed, and it is before the stop.
-      expect(contract?.upcomingInvoices.map((invoice) => invoice.date)).toEqual(['2026-12-03']);
+      expect(contract?.upcomingInvoices?.map((invoice) => invoice.date)).toEqual(['2026-12-03']);
       // Jan 3 and Feb 3 are the rest: nothing after the stop is counted.
       expect(contract?.otherUpcomingInvoices).toBe(2);
       expect(contract?.scheduleThrough).toBe('2027-02-03');
@@ -742,8 +742,9 @@ describe('summarizeContract', () => {
     expect(summarizeContract({ account, entitlement, offer: null, now })).toMatchObject({
       fees: null,
       usageBilled: false,
-      upcomingInvoices: [],
-      otherUpcomingInvoices: 0,
+      // Unknown, not none.
+      upcomingInvoices: null,
+      otherUpcomingInvoices: null,
       scheduleThrough: null,
     });
   });

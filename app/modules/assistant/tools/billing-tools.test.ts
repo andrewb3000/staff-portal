@@ -241,6 +241,33 @@ describe('getBillingAccountContract', () => {
     // In advance, so the next month is invoiced on the next billing date.
     expect(result.contract.upcomingInvoices[0]).toMatchObject({ date: '2026-12-03', total: 1000 });
     expect(result).not.toHaveProperty('draftError');
+    expect(result).not.toHaveProperty('offerError');
+    expect(result).not.toHaveProperty('contractError');
+  });
+
+  it("says the fees couldn't be read when the contract's offer can't be", async () => {
+    serve({
+      [`${ORG_BILLING}/billingaccounts/acme`]: account(),
+      [`${ORG_BILLING}/billingentitlements`]: { items: [contractEntitlement] },
+      [`${BILLING}/offers`]: { items: [] },
+      [`${BILLING}/offers/contract-acme-1`]: forbidden,
+    });
+    const result = await run('getBillingAccountContract', {
+      orgName: 'org-acme',
+      billingAccountName: 'acme',
+    });
+    // The contract is there, with its dates; what it charges isn't known.
+    expect(result.contract).toMatchObject({
+      startsAt: '2026-11-03T00:00:00Z',
+      billingDay: 3,
+      fees: null,
+      upcomingInvoices: null,
+      otherUpcomingInvoices: null,
+    });
+    expect(result.offer).toMatchObject({ name: 'contract-acme-1' });
+    expect(result.offerError).toBe(
+      "Couldn't read the offer contract-acme-1, so the fees and upcoming invoices aren't known: API 403: forbidden"
+    );
   });
 
   it("reads a draft's fees from its pricings, for an account with no contract yet", async () => {

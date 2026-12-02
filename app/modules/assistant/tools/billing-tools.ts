@@ -877,6 +877,13 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
             : null,
           // Null when the account has no contract.
           contract: summarizeContract({ account, entitlement, offer, now }),
+          // Without its offer the contract has no fees or invoices to show,
+          // which mustn't read as a contract that bills nothing.
+          ...(offerName && !offer
+            ? {
+                offerError: `Couldn't read the offer ${offerName}, so the fees and upcoming invoices aren't known: ${offerResult?.error ?? 'no answer'}`,
+              }
+            : {}),
           // No entitlement on a page that wasn't the whole list isn't "no contract".
           ...(!entitlement && !isWholeList(entitlementsResult)
             ? {
