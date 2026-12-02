@@ -84,6 +84,6 @@ describe('user detail tab rail', () => {
     const claiming = items.filter((item) =>
       [item.match ?? []].flat().includes(`/customers/users/${USER_ID}`)
     );
-    expect(claiming.map((item) => item.label)).toEqual(['Account & Risk']);
+    expect(claiming.map((item) => item.label)).toEqual(['Overview']);
   });
 });

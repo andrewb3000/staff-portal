@@ -666,6 +666,10 @@ msgstr ""
 msgid "{unread, plural, one {# project's events couldn't be read, so this list may be incomplete.} other {# projects' events couldn't be read, so this list may be incomplete.}}"
 msgstr ""
 
+#: app/features/contact/components/timeline/timeline-item.tsx:205
+msgid "{verb} {target}"
+msgstr ""
+
 #: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:269
 msgid "{what}: {amount}"
 msgstr ""
@@ -887,6 +891,7 @@ msgid "Access State"
 msgstr ""
 
 #: app/features/contact/components/timeline/timeline-filters.tsx:18
+#: app/features/contact/components/timeline/timeline-item.tsx:215
 #: app/features/organization/components/org-account-card.tsx:106
 #: app/features/project/components/project-billing-card.tsx:49
 msgid "Account"
@@ -941,6 +946,7 @@ msgstr ""
 #: app/features/activity/components/activity-list.tsx:454
 #: app/features/activity/components/activity-list.tsx:520
 #: app/features/billing/components/billing-account-dashboard/billing-account-charges-card.tsx:239
+#: app/features/contact/components/timeline/timeline-filters.tsx:84
 msgid "Actions"
 msgstr ""
 
@@ -1106,7 +1112,7 @@ msgid "Added by staff, shared"
 msgstr ""
 
 #. placeholder {0}: event.group
-#: app/features/contact/components/timeline/timeline-item.tsx:75
+#: app/features/contact/components/timeline/timeline-item.tsx:125
 msgid "Added to contact group “{0}”"
 msgstr ""
 
@@ -1730,6 +1736,18 @@ msgstr ""
 msgid "by"
 msgstr ""
 
+#: app/features/contact/components/timeline/timeline-item.tsx:146
+msgid "By {actor}"
+msgstr ""
+
+#: app/features/contact/components/timeline/timeline-item.tsx:144
+msgid "By staff ({actor})"
+msgstr ""
+
+#: app/features/contact/components/timeline/timeline-item.tsx:142
+msgid "By the system ({actor})"
+msgstr ""
+
 #. placeholder {0}: formatUtcDayTime(until)
 #: app/features/billing/lib/charges.ts:808
 msgid "Can be removed until {0}"
@@ -2163,7 +2181,7 @@ msgstr ""
 msgid "Contact"
 msgstr ""
 
-#: app/features/contact/components/timeline/timeline-item.tsx:84
+#: app/features/contact/components/timeline/timeline-item.tsx:232
 msgid "Contact created"
 msgstr ""
 
@@ -2342,6 +2360,10 @@ msgstr ""
 
 #: app/features/user/components/user-linked-contact-state.tsx:25
 msgid "Could not load the linked contact"
+msgstr ""
+
+#: app/features/contact/components/timeline/contact-timeline.tsx:124
+msgid "Could not load the user's actions."
 msgstr ""
 
 #: app/features/organization/components/org-usage-card.tsx:76
@@ -2943,7 +2965,7 @@ msgid "Deletion started"
 msgstr ""
 
 #: app/features/contact/components/contact-emails-card.tsx:48
-#: app/features/contact/components/timeline/timeline-item.tsx:59
+#: app/features/contact/components/timeline/timeline-item.tsx:98
 #: app/features/email/components/email-list.tsx:67
 msgid "Delivered"
 msgstr ""
@@ -3318,7 +3340,7 @@ msgstr ""
 #: app/features/contact/components/contact-form.tsx:136
 #: app/features/contact/components/contact-list.tsx:91
 #: app/features/contact/components/contact-list.tsx:167
-#: app/features/contact/components/timeline/timeline-item.tsx:51
+#: app/features/contact/components/timeline/timeline-item.tsx:80
 #: app/features/organization/components/org-account-card.tsx:154
 #: app/features/organization/components/org-contact-card.tsx:52
 #: app/features/organization/components/org-members-preview-card.tsx:57
@@ -3371,7 +3393,7 @@ msgstr ""
 msgid "Email not verified — ask the user to sign up again to get a fresh verification link"
 msgstr ""
 
-#: app/features/contact/components/timeline/timeline-item.tsx:52
+#: app/features/contact/components/timeline/timeline-item.tsx:83
 msgid "Email sent · “{subject}”"
 msgstr ""
 
@@ -3669,6 +3691,11 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
+#. placeholder {0}: event.code
+#: app/features/contact/components/timeline/timeline-item.tsx:220
+msgid "Failed ({0})"
+msgstr ""
+
 #: app/routes/customer/organization/detail/member.tsx:94
 msgid "Failed to cancel invitation"
 msgstr ""
@@ -3752,6 +3779,10 @@ msgstr ""
 #. placeholder {0}: status.message
 #: app/features/billing/lib/charges.ts:771
 msgid "Failed: {0}"
+msgstr ""
+
+#: app/features/contact/components/timeline/timeline-item.tsx:201
+msgid "Failed: {verb} {target}"
 msgstr ""
 
 #: app/features/chainsaw-tests/components/chainsaw-tests-widget.tsx:150
@@ -3937,6 +3968,10 @@ msgstr ""
 #: app/features/contact/components/contact-overview-summary.tsx:140
 #: app/features/contact/components/contact-platform-account-card.tsx:84
 msgid "Fraud check"
+msgstr ""
+
+#: app/features/contact/components/timeline/timeline-item.tsx:175
+msgid "Fraud check · score {score}"
 msgstr ""
 
 #: app/routes/customer/user/index.tsx:316
@@ -4517,13 +4552,13 @@ msgid "Joined"
 msgstr ""
 
 #. placeholder {0}: event.org
-#: app/features/contact/components/timeline/timeline-item.tsx:71
+#: app/features/contact/components/timeline/timeline-item.tsx:121
 msgid "Joined {0}"
 msgstr ""
 
 #. placeholder {0}: event.org
 #. placeholder {1}: event.role
-#: app/features/contact/components/timeline/timeline-item.tsx:67
+#: app/features/contact/components/timeline/timeline-item.tsx:117
 msgid "Joined {0} as {1}"
 msgstr ""
 
@@ -4758,6 +4793,10 @@ msgstr ""
 msgid "Load Balancing"
 msgstr ""
 
+#: app/features/contact/components/timeline/contact-timeline.tsx:141
+msgid "Load older actions"
+msgstr ""
+
 #: app/features/billing/components/org-billing-accounts-card.tsx:91
 msgid "Loading billing accounts..."
 msgstr ""
@@ -4789,6 +4828,10 @@ msgstr ""
 #: app/features/dns/components/dns-record-status-probe.tsx:29
 #: app/features/domain/components/domain-status-probe.tsx:56
 msgid "Loading status..."
+msgstr ""
+
+#: app/features/contact/components/timeline/contact-timeline.tsx:122
+msgid "Loading the user's actions…"
 msgstr ""
 
 #: app/features/user/components/user-recovery-links-dialog.tsx:58
@@ -5188,7 +5231,7 @@ msgstr ""
 msgid "New users"
 msgstr ""
 
-#: app/features/contact/components/timeline/timeline-filters.tsx:60
+#: app/features/contact/components/timeline/timeline-filters.tsx:94
 msgid "Newest first ↓"
 msgstr ""
 
@@ -5252,7 +5295,7 @@ msgstr ""
 msgid "No activity"
 msgstr ""
 
-#: app/features/contact/components/timeline/contact-timeline.tsx:109
+#: app/features/contact/components/timeline/contact-timeline.tsx:152
 msgid "No activity yet"
 msgstr ""
 
@@ -5641,6 +5684,10 @@ msgstr ""
 msgid "No quotas"
 msgstr ""
 
+#: app/features/contact/components/timeline/timeline-item.tsx:163
+msgid "No recorded changes were found in the audit log, so this shows the current state and when it was last set."
+msgstr ""
+
 #: app/features/user/components/user-recovery-links-dialog.tsx:62
 msgid "No recovery links have been sent to this user."
 msgstr ""
@@ -5853,7 +5900,7 @@ msgid "Note added successfully"
 msgstr ""
 
 #. placeholder {0}: event.creator || t`someone`
-#: app/features/contact/components/timeline/timeline-item.tsx:41
+#: app/features/contact/components/timeline/timeline-item.tsx:70
 msgid "Note by {0}"
 msgstr ""
 
@@ -5897,7 +5944,7 @@ msgstr ""
 msgid "Notes and contact groups belong to the user's contact, and the contacts could not be listed. Reload the page to try again."
 msgstr ""
 
-#: app/features/contact/components/timeline/contact-timeline.tsx:111
+#: app/features/contact/components/timeline/contact-timeline.tsx:154
 msgid "Notes, emails, and account history for this contact will appear here."
 msgstr ""
 
@@ -5999,11 +6046,16 @@ msgstr ""
 msgid "Offers bundle prices that already exist as ServicePricings. Prices are ServicePricing manifests in each service's repo; once Flux applies them, refresh to select them here."
 msgstr ""
 
+#. placeholder {0}: event.code
+#: app/features/contact/components/timeline/timeline-item.tsx:220
+msgid "OK ({0})"
+msgstr ""
+
 #: app/features/organization/components/org-health-strip.tsx:215
 msgid "Oldest <0/> · newest <1/>"
 msgstr ""
 
-#: app/features/contact/components/timeline/timeline-filters.tsx:60
+#: app/features/contact/components/timeline/timeline-filters.tsx:94
 msgid "Oldest first ↑"
 msgstr ""
 
@@ -6277,6 +6329,18 @@ msgstr ""
 msgid "Passkey Recovery"
 msgstr ""
 
+#: app/features/contact/components/timeline/timeline-item.tsx:87
+msgid "Passkey recovery link requested by the user"
+msgstr ""
+
+#: app/features/contact/components/timeline/timeline-item.tsx:89
+msgid "Passkey recovery link sent"
+msgstr ""
+
+#: app/features/contact/components/timeline/timeline-item.tsx:85
+msgid "Passkey recovery link sent by support"
+msgstr ""
+
 #: app/features/user/components/user-recovery-links-dialog.tsx:48
 msgid "Passkey Recovery Links"
 msgstr ""
@@ -6531,8 +6595,16 @@ msgstr ""
 msgid "Platform access"
 msgstr ""
 
-#: app/features/contact/components/timeline/timeline-item.tsx:78
-msgid "Platform access approved"
+#: app/features/contact/components/timeline/timeline-item.tsx:133
+msgid "Platform access changed from {previous} to {state}"
+msgstr ""
+
+#: app/features/contact/components/timeline/timeline-item.tsx:131
+msgid "Platform access is {state}"
+msgstr ""
+
+#: app/features/contact/components/timeline/timeline-item.tsx:137
+msgid "Platform access set to {state}"
 msgstr ""
 
 #: app/routes/customer/user/detail/account-risk.tsx:370
@@ -6989,6 +7061,13 @@ msgstr ""
 
 #: app/features/user/components/user-recovery-link-dialog.tsx:45
 msgid "Reason must be at least {REASON_MIN_LENGTH} characters"
+msgstr ""
+
+#. placeholder {0}: event.reason
+#. placeholder {0}: recovery.reason
+#: app/features/contact/components/timeline/timeline-item.tsx:108
+#: app/features/contact/components/timeline/timeline-item.tsx:158
+msgid "Reason: {0}"
 msgstr ""
 
 #: app/features/billing/components/payment-terms.tsx:512
@@ -7683,6 +7762,8 @@ msgid "Sent"
 msgstr ""
 
 #. placeholder {0}: email.metadata?.annotations?.[RECOVERY_REQUESTER_ANNOTATION] ?? '—'
+#. placeholder {0}: recovery.requester
+#: app/features/contact/components/timeline/timeline-item.tsx:103
 #: app/features/user/components/user-recovery-links-dialog.tsx:77
 msgid "Sent by {0}"
 msgstr ""
@@ -7821,8 +7902,13 @@ msgstr ""
 msgid "Show more"
 msgstr ""
 
-#: app/features/contact/components/timeline/contact-timeline.tsx:139
+#: app/features/contact/components/timeline/contact-timeline.tsx:182
 msgid "Show older activity"
+msgstr ""
+
+#. placeholder {0}: actions.windowsLoaded * 30
+#: app/features/contact/components/timeline/contact-timeline.tsx:128
+msgid "Showing changes the user made in the last {0} days, including failed attempts."
 msgstr ""
 
 #. placeholder {0}: sent.length
@@ -7838,7 +7924,7 @@ msgstr ""
 msgid "Signed up"
 msgstr ""
 
-#: app/features/contact/components/timeline/timeline-item.tsx:82
+#: app/features/contact/components/timeline/timeline-item.tsx:230
 msgid "Signed up · contact created"
 msgstr ""
 
@@ -7885,7 +7971,7 @@ msgstr ""
 msgid "Some data couldn't be loaded"
 msgstr ""
 
-#: app/features/contact/components/timeline/timeline-item.tsx:41
+#: app/features/contact/components/timeline/timeline-item.tsx:70
 msgid "someone"
 msgstr ""
 
@@ -8465,6 +8551,11 @@ msgstr ""
 msgid "The start date's day each month"
 msgstr ""
 
+#. placeholder {0}: actions.windowsLoaded * 30
+#: app/features/contact/components/timeline/contact-timeline.tsx:126
+msgid "The user made no changes in the last {0} days."
+msgstr ""
+
 #: app/features/billing/components/application-review.tsx:405
 msgid "Their situation"
 msgstr ""
@@ -8632,7 +8723,7 @@ msgid "To"
 msgstr ""
 
 #: app/features/billing/components/charges/add-charge-dialog.tsx:1170
-#: app/features/contact/components/timeline/contact-timeline.tsx:122
+#: app/features/contact/components/timeline/contact-timeline.tsx:165
 msgid "Today"
 msgstr ""
 
@@ -8663,6 +8754,11 @@ msgstr ""
 #. placeholder {0}: idx + 1
 #: app/features/fraud/policy/policy-form.tsx:186
 msgid "Trigger {0}"
+msgstr ""
+
+#. placeholder {0}: event.trigger
+#: app/features/contact/components/timeline/timeline-item.tsx:181
+msgid "Trigger: {0}"
 msgstr ""
 
 #: app/features/fraud/policy/policy-detail.tsx:343
@@ -8981,6 +9077,10 @@ msgstr ""
 
 #: app/routes/marketing/contact-group/index.tsx:180
 msgid "View contact groups"
+msgstr ""
+
+#: app/features/contact/components/timeline/timeline-item.tsx:190
+msgid "View evaluation"
 msgstr ""
 
 #: app/routes/customer/user/detail/account-risk.tsx:340

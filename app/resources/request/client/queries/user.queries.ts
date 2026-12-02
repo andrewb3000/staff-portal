@@ -1,3 +1,4 @@
+import { auditEventPageQuery, type AuditEventPage } from '../apis/activity.api';
 import { userOrgListQuery } from '../apis/membership.api';
 // The users list is served by the GraphQL gateway (joins each user's fraud
 // decision), mirroring how organizations/projects lists are loaded.
@@ -8,8 +9,15 @@ import {
   userGetQuery,
   userListQuery,
 } from '../apis/user.api';
+import { getUserControlPlanePath } from '@/features/activity/lib/activity-client';
+import {
+  accessChangesFilter,
+  auditWindow,
+  auditWindowCount,
+  USER_ACTIONS_FILTER,
+} from '@/features/contact/lib/timeline-sources';
 import { ListQueryParams } from '@/resources/schemas';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export const userQueryKeys = {
   all: ['users'] as const,
@@ -22,6 +30,78 @@ export const userQueryKeys = {
     list: (userId: string) => ['users', userId, 'organizations', 'list'] as const,
   },
   emails: (userId: string, email: string) => ['users', userId, 'emails', email] as const,
+  actions: (userId: string) => ['users', userId, 'actions'] as const,
+  accessChanges: (platformAccessName: string, windows: number) =>
+    ['users', 'access-changes', platformAccessName, windows] as const,
+};
+
+/** Where the next page of a windowed audit query starts. */
+interface AuditPageParam {
+  window: number;
+  cursor?: string;
+}
+
+/**
+ * The user's own write calls, newest first, one 30-day window per page (the
+ * activity API's limit), continuing within a window when it was cut short.
+ * Pages stop at `maxWindows`. Off until `enabled`, since it queries the audit log.
+ */
+export const useUserActionsQuery = (
+  userId: string,
+  options: { enabled?: boolean; maxWindows?: number } = {}
+) => {
+  const maxWindows = options.maxWindows ?? 12;
+  return useInfiniteQuery({
+    queryKey: userQueryKeys.actions(userId),
+    initialPageParam: { window: 0 } as AuditPageParam,
+    queryFn: async ({ pageParam }): Promise<AuditEventPage & AuditPageParam> => ({
+      ...(await auditEventPageQuery({
+        controlPlanePath: getUserControlPlanePath(userId),
+        ...auditWindow(pageParam.window),
+        filter: USER_ACTIONS_FILTER,
+        limit: 200,
+        cursor: pageParam.cursor,
+      })),
+      window: pageParam.window,
+    }),
+    getNextPageParam: (last): AuditPageParam | undefined =>
+      last.continue
+        ? { window: last.window, cursor: last.continue }
+        : last.window + 1 < maxWindows
+          ? { window: last.window + 1 }
+          : undefined,
+    enabled: (options.enabled ?? true) && !!userId,
+    staleTime: 5 * 60 * 1000,
+  });
+};
+
+/**
+ * Successful writes to a user's PlatformAccess, from a platform-wide audit query
+ * over every 30-day window back to `since` (signup), at most `maxWindows`.
+ */
+export const useUserAccessChangesQuery = (
+  platformAccessName: string,
+  since: string | undefined,
+  options: { maxWindows?: number } = {}
+) => {
+  const windows = auditWindowCount(new Date(), since, options.maxWindows ?? 6);
+  return useQuery({
+    queryKey: userQueryKeys.accessChanges(platformAccessName, windows),
+    queryFn: async () => {
+      const pages = await Promise.all(
+        Array.from({ length: windows }, (_, index) =>
+          auditEventPageQuery({
+            ...auditWindow(index),
+            filter: accessChangesFilter(platformAccessName),
+            limit: 100,
+          })
+        )
+      );
+      return pages.flatMap((page) => page.events);
+    },
+    enabled: !!platformAccessName,
+    staleTime: 5 * 60 * 1000,
+  });
 };
 
 export const useUserDetailQuery = (userId: string) => {

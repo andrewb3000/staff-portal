@@ -2,8 +2,7 @@
 export type UserDefaultTab = 'overview' | 'account-risk';
 
 /**
- * The tab `/customers/users/:userId` shows. Account & Risk until the timeline
- * work in phase 3 of #918 lands; then set it to `'overview'`. The index route
- * and the tab rail both read it, so this is the only line to change.
+ * The tab `/customers/users/:userId` shows. The index route and the tab rail
+ * both read it, so switching the landing tab is this one line.
  */
-export const USER_DEFAULT_TAB: UserDefaultTab = 'account-risk';
+export const USER_DEFAULT_TAB: UserDefaultTab = 'overview';
