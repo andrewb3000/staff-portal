@@ -5,7 +5,7 @@ import { BadgeCondition } from '@/components/badge';
 import { DateTime } from '@/components/date';
 import { DialogConfirm } from '@/components/dialog';
 import { TableCard } from '@/features/milo';
-import { type GqlQuotaGrant, type GqlQuotaGrantList } from '@/resources/gql/quota.gql';
+import { type GqlQuotaGrant } from '@/resources/gql/quota.gql';
 import { ACTION_ICONS, STATUS_ICONS } from '@/utils/config/icons.config';
 import { type ColumnDef } from '@/utils/table';
 import { Badge } from '@datum-cloud/datum-ui/badge';
@@ -16,13 +16,11 @@ import { Tooltip } from '@datum-cloud/datum-ui/tooltip';
 import { Text } from '@datum-cloud/datum-ui/typography';
 import { useLingui } from '@lingui/react/macro';
 import type { ComMiloapisQuotaV1Alpha1ResourceGrant } from '@openapi/quota.miloapis.com/v1alpha1';
-import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
 interface QuotaGrantListProps {
-  /** Start it with the consumer's `quotaQueryKeys…grants.all` so grant changes refresh the table. */
-  queryKeyPrefix: readonly string[];
-  fetchFn: (params?: Record<string, unknown>) => Promise<GqlQuotaGrantList>;
+  data: GqlQuotaGrant[];
+  loading: boolean;
   deleteGrantFn: (name: string, namespace: string) => Promise<unknown>;
   /**
    * The same grants from the API, whose managedFields tell who owns each, to
@@ -43,20 +41,13 @@ const isLocked = (owner?: GrantOwner): boolean => owner === 'platform' || owner 
 const grantKey = (namespace: string, name: string): string => `${namespace}/${name}`;
 
 export function QuotaGrantList({
-  queryKeyPrefix,
-  fetchFn,
+  data,
+  loading,
   deleteGrantFn,
   resourceGrants,
 }: QuotaGrantListProps) {
   const { t } = useLingui();
   const [selectedGrant, setSelectedGrant] = useState<GqlQuotaGrant | null>(null);
-
-  const tableQuery = useQuery({
-    queryKey: [...queryKeyPrefix, 'list'],
-    queryFn: () => fetchFn({}),
-    enabled: queryKeyPrefix.length > 0 && queryKeyPrefix.some(Boolean),
-    staleTime: 60 * 1000,
-  });
 
   const owners = useMemo(
     () =>
@@ -70,7 +61,7 @@ export function QuotaGrantList({
   );
 
   const rows = useMemo<QuotaGrantRow[]>(() => {
-    return (tableQuery.data?.items ?? []).flatMap((grant) =>
+    return data.flatMap((grant) =>
       grant.allowances.map((allowance) => ({
         resourceType: allowance.resourceType,
         displayName: allowance.displayName,
@@ -81,7 +72,7 @@ export function QuotaGrantList({
         owner: owners.get(grantKey(grant.namespace, grant.name)),
       }))
     );
-  }, [tableQuery.data, owners]);
+  }, [data, owners]);
 
   const groups = useMemo<GroupedTableGroup<QuotaGrantRow>[]>(
     () =>
@@ -213,7 +204,7 @@ export function QuotaGrantList({
         <GroupedTable<QuotaGrantRow>
           columns={columns}
           groups={groups}
-          isLoading={tableQuery.isLoading}
+          isLoading={loading}
           defaultExpanded="all"
           enableSorting
           enableSearch

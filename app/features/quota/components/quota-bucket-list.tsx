@@ -3,7 +3,7 @@ import { groupQuotas, type QuotaRow } from '../lib/quotas-grouping';
 import { GrantOwnerLabel } from './grant-owner-label';
 import { DialogForm } from '@/components/dialog';
 import { TableCard } from '@/features/milo';
-import { type GqlQuotaBucket, type GqlQuotaBucketList } from '@/resources/gql/quota.gql';
+import { type GqlQuotaBucket } from '@/resources/gql/quota.gql';
 import { ACTION_ICONS, STATUS_ICONS } from '@/utils/config/icons.config';
 import { type ColumnDef } from '@/utils/table';
 import { Badge } from '@datum-cloud/datum-ui/badge';
@@ -15,14 +15,12 @@ import { Tooltip } from '@datum-cloud/datum-ui/tooltip';
 import { Text } from '@datum-cloud/datum-ui/typography';
 import { useLingui } from '@lingui/react/macro';
 import type { ComMiloapisQuotaV1Alpha1ResourceGrant } from '@openapi/quota.miloapis.com/v1alpha1';
-import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import z from 'zod';
 
 interface QuotaBucketListProps {
-  /** Start it with the consumer's `quotaQueryKeys…buckets.all` so grant changes refresh the table. */
-  queryKeyPrefix: readonly string[];
-  fetchFn: (params?: Record<string, unknown>) => Promise<GqlQuotaBucketList>;
+  data: GqlQuotaBucket[];
+  loading: boolean;
   /** The consumer's grants from the API, to show how each limit is made up (#343). */
   resourceGrants?: ComMiloapisQuotaV1Alpha1ResourceGrant[];
   grantsError?: boolean;
@@ -71,8 +69,8 @@ function barColor(percentage: number, total: number) {
 }
 
 export function QuotaBucketList({
-  queryKeyPrefix,
-  fetchFn,
+  data,
+  loading,
   resourceGrants,
   grantsError,
   changeLimitFn,
@@ -82,15 +80,8 @@ export function QuotaBucketList({
   const [selected, setSelected] = useState<GqlQuotaBucket | null>(null);
   const [editOpen, setEditOpen] = useState(false);
 
-  const tableQuery = useQuery({
-    queryKey: [...queryKeyPrefix, 'list'],
-    queryFn: () => fetchFn({}),
-    enabled: queryKeyPrefix.length > 0 && queryKeyPrefix.some(Boolean),
-    staleTime: 60 * 1000,
-  });
-
   const rows = useMemo<QuotaTableRow[]>(() => {
-    return (tableQuery.data?.items ?? []).map((bucket) => ({
+    return data.map((bucket) => ({
       resourceType: bucket.resourceType,
       displayName: bucket.displayName,
       description: bucket.description ?? undefined,
@@ -98,7 +89,7 @@ export function QuotaBucketList({
       percentage: usage(bucket).percentage,
       bucket,
     }));
-  }, [tableQuery.data]);
+  }, [data]);
 
   const groups = useMemo<GroupedTableGroup<QuotaTableRow>[]>(
     () =>
@@ -264,7 +255,7 @@ export function QuotaBucketList({
         <GroupedTable<QuotaTableRow>
           columns={columns}
           groups={groups}
-          isLoading={tableQuery.isLoading}
+          isLoading={loading}
           defaultExpanded="all"
           enableSorting
           enableSearch

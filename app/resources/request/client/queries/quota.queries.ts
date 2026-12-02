@@ -1,5 +1,9 @@
 import {
   featureFlagRegistrationListQuery,
+  listOrgQuotaBuckets,
+  listOrgQuotaGrants,
+  listProjectQuotaBuckets,
+  listProjectQuotaGrants,
   orgQuotaBucketListQuery,
   orgQuotaGrantCreateMutation,
   orgQuotaGrantDeleteMutation,
@@ -20,11 +24,17 @@ export const quotaQueryKeys = {
       all: (orgName: string) => ['organizations', orgName, 'quota', 'buckets'] as const,
       list: (orgName: string, params?: ListQueryParams) =>
         ['organizations', orgName, 'quota', 'buckets', 'list', params] as const,
+      /** Gateway list, with display names and service groups. */
+      enriched: (orgName: string) =>
+        ['organizations', orgName, 'quota', 'buckets', 'enriched'] as const,
     },
     grants: {
       all: (orgName: string) => ['organizations', orgName, 'quota', 'grants'] as const,
       list: (orgName: string, params?: ListQueryParams) =>
         ['organizations', orgName, 'quota', 'grants', 'list', params] as const,
+      /** Gateway list, with display names and service groups. */
+      enriched: (orgName: string) =>
+        ['organizations', orgName, 'quota', 'grants', 'enriched'] as const,
     },
   },
   projects: {
@@ -32,11 +42,17 @@ export const quotaQueryKeys = {
       all: (projectName: string) => ['projects', projectName, 'quota', 'buckets'] as const,
       list: (projectName: string, params?: ListQueryParams) =>
         ['projects', projectName, 'quota', 'buckets', 'list', params] as const,
+      /** Gateway list, with display names and service groups. */
+      enriched: (projectName: string) =>
+        ['projects', projectName, 'quota', 'buckets', 'enriched'] as const,
     },
     grants: {
       all: (projectName: string) => ['projects', projectName, 'quota', 'grants'] as const,
       list: (projectName: string, params?: ListQueryParams) =>
         ['projects', projectName, 'quota', 'grants', 'list', params] as const,
+      /** Gateway list, with display names and service groups. */
+      enriched: (projectName: string) =>
+        ['projects', projectName, 'quota', 'grants', 'enriched'] as const,
     },
   },
   featureFlags: {
@@ -83,6 +99,46 @@ export const useProjectQuotaGrantListQuery = (projectName: string, params?: List
   return useQuery({
     queryKey: quotaQueryKeys.projects.grants.list(projectName, params),
     queryFn: () => projectQuotaGrantListQuery(projectName, params),
+    enabled: Boolean(projectName),
+    staleTime: 60 * 1000,
+  });
+};
+
+// Gateway-enriched quota lists (display names, descriptions and service
+// groups resolved server-side). Used by the Usage and Grants tables and the
+// project overview's quota card. Keyed under `buckets.all` / `grants.all`, so
+// the grant mutations below refresh them too.
+export const useOrgQuotaBucketsEnrichedQuery = (orgName: string) => {
+  return useQuery({
+    queryKey: quotaQueryKeys.organizations.buckets.enriched(orgName),
+    queryFn: () => listOrgQuotaBuckets(orgName),
+    enabled: Boolean(orgName),
+    staleTime: 60 * 1000,
+  });
+};
+
+export const useProjectQuotaBucketsEnrichedQuery = (projectName: string) => {
+  return useQuery({
+    queryKey: quotaQueryKeys.projects.buckets.enriched(projectName),
+    queryFn: () => listProjectQuotaBuckets(projectName),
+    enabled: Boolean(projectName),
+    staleTime: 60 * 1000,
+  });
+};
+
+export const useOrgQuotaGrantsEnrichedQuery = (orgName: string) => {
+  return useQuery({
+    queryKey: quotaQueryKeys.organizations.grants.enriched(orgName),
+    queryFn: () => listOrgQuotaGrants(orgName),
+    enabled: Boolean(orgName),
+    staleTime: 60 * 1000,
+  });
+};
+
+export const useProjectQuotaGrantsEnrichedQuery = (projectName: string) => {
+  return useQuery({
+    queryKey: quotaQueryKeys.projects.grants.enriched(projectName),
+    queryFn: () => listProjectQuotaGrants(projectName),
     enabled: Boolean(projectName),
     staleTime: 60 * 1000,
   });

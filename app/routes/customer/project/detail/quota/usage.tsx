@@ -1,7 +1,7 @@
 import { getProjectDetailMetadata, useProjectDetailData } from '../../shared';
 import type { Route } from './+types/usage';
 import { QuotaBucketList, useProjectQuotaLimitChange } from '@/features/quota';
-import { listProjectQuotaBuckets, quotaQueryKeys } from '@/resources/request/client';
+import { useProjectQuotaBucketsEnrichedQuery } from '@/resources/request/client';
 import { metaObject } from '@/utils/helpers';
 import { Trans } from '@lingui/react/macro';
 
@@ -17,12 +17,13 @@ export const meta: Route.MetaFunction = ({ matches }) => {
 export default function Page() {
   const { project } = useProjectDetailData();
   const projectName = project?.metadata?.name ?? '';
+  const tableQuery = useProjectQuotaBucketsEnrichedQuery(projectName);
   const limitChange = useProjectQuotaLimitChange(projectName);
 
   return (
     <QuotaBucketList
-      queryKeyPrefix={[...quotaQueryKeys.projects.buckets.all(projectName), 'gql']}
-      fetchFn={() => listProjectQuotaBuckets(projectName)}
+      data={tableQuery.data?.items ?? []}
+      loading={tableQuery.isLoading}
       resourceGrants={limitChange.resourceGrants}
       grantsError={limitChange.isError}
       changeLimitFn={limitChange.changeLimit}
