@@ -315,6 +315,8 @@ export interface ContractFee {
   pricingUnit?: string;
   /** The product code finance tracks the fee by, if it has one. Internal: never on the invoice. */
   sku?: string;
+  /** How the fee is taxed, if its pricing says; unset for the account's default. */
+  tax?: { code?: string; taxable?: boolean };
   /** The service the fee is for, when it's for one. */
   serviceRef?: string;
   /** The list fee this is the customer's own amount for, if any. */
@@ -363,6 +365,7 @@ export const getContractFees = (
           quantity: snapshot.quantity && snapshot.quantity > 0 ? snapshot.quantity : 1,
           pricingUnit: spec.pricingUnit || undefined,
           sku: spec.sku || undefined,
+          ...(spec.tax ? { tax: { ...spec.tax } } : {}),
           serviceRef: spec.serviceRef || undefined,
           basedOn: spec.basedOn || undefined,
           discount: snapshot.discount?.percentage || undefined,

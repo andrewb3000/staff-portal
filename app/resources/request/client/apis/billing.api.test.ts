@@ -400,6 +400,37 @@ describe('saveContractDraft', () => {
     expect(deleteBillingMiloapisComV1Alpha1NamespacedServicePricing).not.toHaveBeenCalled();
   });
 
+  it("puts each fee's tax on the pricing made for it", async () => {
+    await saveContractDraft(
+      {
+        offer: {
+          ...offer,
+          fees: [
+            { ...offer.fees[0], tax: { code: 'txcd_10103001' } },
+            {
+              label: 'Relay',
+              chargeType: 'Recurring',
+              amount: '50',
+              quantity: 1,
+              tax: { taxable: false },
+            },
+            { label: 'Ports', chargeType: 'Recurring', amount: '300', quantity: 1 },
+          ],
+        },
+        startsAt: STARTS_AT,
+      },
+      NOW
+    );
+    const specs = vi
+      .mocked(createBillingMiloapisComV1Alpha1NamespacedServicePricing)
+      .mock.calls.map(([call]) => call.body.spec);
+    expect(specs.map((spec) => spec?.tax)).toEqual([
+      { code: 'txcd_10103001' },
+      { taxable: false },
+      undefined,
+    ]);
+  });
+
   it("removes the pricings it made when the draft can't be saved", async () => {
     vi.mocked(createBillingMiloapisComV1Alpha1Offer).mockRejectedValue(httpError(422));
 

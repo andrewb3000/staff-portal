@@ -3,6 +3,7 @@ import {
   isPricedPerContract,
   listFeeRowsFromOffer,
   type ListFeeOption,
+  type PricingTax,
 } from '../../lib/contract-list-fees';
 import { rateSlots, usageRowsFromOffer, type UsageMeterOption } from '../../lib/contract-usage';
 import { formatMoney, getOfferDisplayName, indexServicesByRef } from '../../utils';
@@ -458,19 +459,24 @@ function PriceListRow({
 }
 
 /**
- * A list fee's name, with its SKU beside it as a small tag. The SKU is for
- * staff only and never goes on an invoice.
+ * A list fee's name, with its SKU and tax beside it as small tags. The SKU
+ * is for staff only and never goes on an invoice. The tax is the pricing's,
+ * which a customer's own amount for it keeps.
  */
 function ItemName({
   name,
   label,
   sku,
+  tax,
 }: {
   /** The ticking field's name. */
   name: string;
   label: string;
   sku?: string;
+  tax?: PricingTax;
 }) {
+  const taxText =
+    tax?.taxable === false ? t`not taxable` : tax?.code ? t`tax ${tax.code}` : undefined;
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
       <Form.Field name={name} className="space-y-0">
@@ -484,6 +490,16 @@ function ItemName({
           className="rounded border px-1 font-mono"
           title={t`SKU, for staff only`}>
           {sku}
+        </Text>
+      ) : null}
+      {taxText ? (
+        <Text
+          as="span"
+          size="2xs"
+          textColor="muted"
+          className="rounded border px-1 font-mono"
+          title={t`The pricing's tax`}>
+          {taxText}
         </Text>
       ) : null}
     </div>
@@ -555,7 +571,12 @@ function ListFeeRows({
       <TableRow className={cn(hidden && 'hidden', hasOptions && options.open && 'border-b-0')}>
         <TableCell className="align-top whitespace-normal">
           <div className="flex flex-col gap-1">
-            <ItemName name={`${prefix}selected`} label={option.label} sku={option.sku} />
+            <ItemName
+              name={`${prefix}selected`}
+              label={option.label}
+              sku={option.sku}
+              tax={option.tax}
+            />
             <Text size="xs" textColor="muted" className="pl-6">
               {feePriceText(option)}
             </Text>

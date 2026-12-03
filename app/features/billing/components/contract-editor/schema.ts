@@ -33,6 +33,34 @@ const isFeeQuantity = (value: string) => {
 
 const DISCOUNT_PATTERN = /^(100|[1-9]?\d)$/;
 
+/** Most characters a tax code can have, as billing allows. */
+export const MAX_TAX_CODE = 64;
+
+/** A tax code as billing takes it (ServicePricing spec.tax.code), or empty. */
+const TAX_CODE_PATTERN = /^([A-Za-z0-9][A-Za-z0-9_.-]*)?$/;
+
+type FeeTax = NonNullable<ContractFee['tax']>;
+
+/**
+ * A fee row's tax, as its pricing takes it: never taxed, a tax code, or
+ * unset for the account's default. A code is ignored when it isn't taxable.
+ */
+export const rowTax = (row: { taxCode: string; notTaxable: boolean }): FeeTax | undefined => {
+  const code = row.taxCode.trim();
+  return row.notTaxable ? { taxable: false } : code ? { code } : undefined;
+};
+
+/** A fee row's tax fields, for a fee's tax, as the add charge form reads a charge's. */
+export const taxFields = (tax: ContractFee['tax']) => ({
+  taxCode: tax?.taxable === false ? '' : (tax?.code ?? ''),
+  notTaxable: tax?.taxable === false,
+});
+
+/** Whether two fees are taxed the same: taxable or not, with the same code. */
+const sameTax = (a: ContractFee['tax'], b: ContractFee['tax']) =>
+  (a?.taxable === false) === (b?.taxable === false) &&
+  (a?.taxable === false || (a?.code ?? '') === (b?.code ?? ''));
+
 /**
  * A meter's row in the form. Unlike the lib's UsageRow, an empty amount
  * means the list rate, so a row with no amounts is billed at list rates.
@@ -133,6 +161,17 @@ export const buildContractSchema = (
               /^([A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?)?$/,
               t`Letters, numbers, dots, dashes and underscores, such as DC-CAB-01.`
             ),
+          // Stripe's tax code for what the fee sells; empty for the
+          // account's default. Not taxable leaves it out.
+          taxCode: z
+            .string()
+            .trim()
+            .max(MAX_TAX_CODE, t`Keep the tax code to ${MAX_TAX_CODE} characters.`)
+            .regex(
+              TAX_CODE_PATTERN,
+              t`Letters, numbers, dots, dashes and underscores, such as txcd_20030000.`
+            ),
+          notTaxable: z.boolean(),
           serviceRef: z.string(),
           existingPricing: z.string().optional(),
         })
@@ -352,6 +391,7 @@ export const sameFeePricing = (row: ContractFeeRow, fee: ContractFee) =>
   parseAmount(row.amount) === fee.amount &&
   row.pricingUnit.trim() === (fee.pricingUnit ?? '') &&
   row.sku.trim() === (fee.sku ?? '') &&
+  sameTax(rowTax(row), fee.tax) &&
   (row.serviceRef === NO_SERVICE ? '' : row.serviceRef) === (fee.serviceRef ?? '');
 
 /** RFC 3339 at second precision, as Kubernetes writes times. */
