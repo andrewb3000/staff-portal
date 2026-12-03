@@ -2,6 +2,9 @@ import {
   buildContractSchema,
   fromListFeeRowValues,
   fromUsageRowValues,
+  rowTax,
+  sameFeePricing,
+  taxFields,
   toListFeeRowValues,
   toUsageRowValues,
   type ContractFormValues,
@@ -129,6 +132,8 @@ describe('buildContractSchema', () => {
     quantity: '1',
     pricingUnit: '',
     sku: '',
+    taxCode: '',
+    notTaxable: false,
     serviceRef: 'none',
   };
 
@@ -154,6 +159,20 @@ describe('buildContractSchema', () => {
     expect(parse('DC-CAB_01.v2').success).toBe(true);
     expect(parse('DC CAB').error?.issues.map((i) => i.path.join('.'))).toEqual(['fees.0.sku']);
     expect(parse('-DC').success).toBe(false);
+  });
+
+  it('takes a tax code as billing does: letters, numbers, dots, dashes and underscores', () => {
+    const schema = buildContractSchema(false, true, now);
+    const parse = (taxCode: string) => schema.safeParse({ ...empty, fees: [{ ...fee, taxCode }] });
+    expect(parse('').success).toBe(true);
+    expect(parse('txcd_10103001').success).toBe(true);
+    expect(parse(' txcd_10103001 ').success).toBe(true);
+    expect(parse('txcd 10103001').error?.issues.map((i) => i.path.join('.'))).toEqual([
+      'fees.0.taxCode',
+    ]);
+    expect(parse('_txcd').success).toBe(false);
+    expect(parse('t'.repeat(64)).success).toBe(true);
+    expect(parse('t'.repeat(65)).success).toBe(false);
   });
 
   it("takes a recurring fee's interval and timing, and refuses others", () => {
@@ -293,5 +312,67 @@ describe('digitsOnly', () => {
     expect(digitsOnly('1a2b')).toBe('12');
     expect(digitsOnly('-3.5')).toBe('35');
     expect(digitsOnly('abc')).toBe('');
+  });
+});
+
+describe('fee tax', () => {
+  it("sends a row's tax as its pricing takes it", () => {
+    expect(rowTax({ taxCode: '', notTaxable: false })).toBeUndefined();
+    expect(rowTax({ taxCode: ' txcd_10103001 ', notTaxable: false })).toEqual({
+      code: 'txcd_10103001',
+    });
+    expect(rowTax({ taxCode: 'txcd_10103001', notTaxable: true })).toEqual({ taxable: false });
+  });
+
+  it("reads a pricing's tax back into a row", () => {
+    expect(taxFields(undefined)).toEqual({ taxCode: '', notTaxable: false });
+    expect(taxFields({ code: 'txcd_10103001' })).toEqual({
+      taxCode: 'txcd_10103001',
+      notTaxable: false,
+    });
+    expect(taxFields({ taxable: false })).toEqual({ taxCode: '', notTaxable: true });
+  });
+
+  it('keeps a pricing only while the row is taxed the same', () => {
+    const row = {
+      label: 'Rack space',
+      chargeType: 'Recurring' as const,
+      interval: 'monthly' as const,
+      billingTiming: 'InAdvance' as const,
+      periods: '',
+      setPeriod: false,
+      periodStart: '',
+      periodEnd: '',
+      amount: '1000.00',
+      quantity: '1',
+      pricingUnit: '',
+      sku: '',
+      taxCode: 'txcd_10103001',
+      notTaxable: false,
+      serviceRef: 'none',
+    };
+    const pricing = {
+      name: 'rack',
+      label: 'Rack space',
+      chargeType: 'Recurring' as const,
+      amount: 1000,
+      quantity: 1,
+      interval: 'monthly' as const,
+      tax: { code: 'txcd_10103001' },
+    };
+    expect(sameFeePricing(row, pricing)).toBe(true);
+    expect(sameFeePricing({ ...row, taxCode: '' }, pricing)).toBe(false);
+    expect(sameFeePricing({ ...row, taxCode: 'txcd_20030000' }, pricing)).toBe(false);
+    expect(sameFeePricing({ ...row, notTaxable: true }, pricing)).toBe(false);
+    expect(
+      sameFeePricing(
+        { ...row, taxCode: '', notTaxable: true },
+        { ...pricing, tax: { taxable: false } }
+      )
+    ).toBe(true);
+    // A pricing that says it's taxable, with no code, is the account's default.
+    expect(sameFeePricing({ ...row, taxCode: '' }, { ...pricing, tax: { taxable: true } })).toBe(
+      true
+    );
   });
 });

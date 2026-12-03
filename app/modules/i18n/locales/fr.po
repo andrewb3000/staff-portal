@@ -17,7 +17,7 @@ msgstr ""
 msgid " · {days}d late"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:730
+#: app/features/billing/components/contract-editor/price-list-table.tsx:751
 msgid " · newest"
 msgstr ""
 
@@ -156,7 +156,7 @@ msgid "{0} active suspensions — the project stays suspended until all are lift
 msgstr ""
 
 #. placeholder {0}: getBillingAccountDisplayName(account)
-#: app/features/billing/components/contract-editor/contract-editor.tsx:343
+#: app/features/billing/components/contract-editor/contract-editor.tsx:346
 msgid "{0} contract"
 msgstr ""
 
@@ -206,7 +206,7 @@ msgid "{0} of the {1} lines are added. Fix this one and add it again."
 msgstr ""
 
 #. placeholder {0}: slots.length
-#: app/features/billing/components/contract-editor/price-list-table.tsx:708
+#: app/features/billing/components/contract-editor/price-list-table.tsx:729
 msgid "{0} rates per {unit}"
 msgstr ""
 
@@ -276,7 +276,7 @@ msgstr ""
 msgid "{added} of {0} added. Add the rest to send their invoice."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:520
+#: app/features/billing/components/contract-editor/price-list-table.tsx:536
 msgid "{amount} · {cadence}"
 msgstr ""
 
@@ -296,7 +296,7 @@ msgstr ""
 msgid "{amount} once"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:520
+#: app/features/billing/components/contract-editor/price-list-table.tsx:536
 msgid "{amount} per {unit} · {cadence}"
 msgstr ""
 
@@ -605,11 +605,11 @@ msgid "{stageCount} {0}"
 msgstr ""
 
 #. placeholder {0}: entries.length
-#: app/features/billing/components/contract-editor/price-list-table.tsx:408
+#: app/features/billing/components/contract-editor/price-list-table.tsx:409
 msgid "{ticked} of {0} ticked"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:322
+#: app/features/billing/components/contract-editor/price-list-table.tsx:323
 msgid "{ticked} of {total} ticked."
 msgstr ""
 
@@ -653,7 +653,7 @@ msgstr ""
 msgid "{total, plural, one {Checking # project} other {Checking # projects}}"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:314
+#: app/features/billing/components/contract-editor/price-list-table.tsx:315
 msgid "{total, plural, one {Ticks its # price, at list price. Its discounts aren't copied.} other {Ticks its # prices, at list price. Its discounts aren't copied.}}"
 msgstr ""
 
@@ -701,7 +701,7 @@ msgstr ""
 msgid "# of Sources"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:189
+#: app/features/billing/components/contract-editor/price-list-table.tsx:190
 msgid "% off"
 msgstr ""
 
@@ -730,12 +730,12 @@ msgid "≥ 70% used"
 msgstr ""
 
 #. placeholder {0}: slots[0].listAmount
-#: app/features/billing/components/contract-editor/price-list-table.tsx:700
+#: app/features/billing/components/contract-editor/price-list-table.tsx:721
 msgid "${0} per {unit}"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:203
-#: app/features/billing/components/contract-editor/schema.ts:218
+#: app/features/billing/components/contract-editor/schema.ts:242
+#: app/features/billing/components/contract-editor/schema.ts:257
 msgid "0 to 100."
 msgstr ""
 
@@ -743,15 +743,15 @@ msgstr ""
 msgid "1 customer rate"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:152
+#: app/features/billing/components/contract-editor/schema.ts:191
 msgid "1 to {MAX_FEE_PERIODS}, or blank for no end."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:157
+#: app/features/billing/components/contract-editor/schema.ts:196
 msgid "1 to {MAX_FEE_PERIODS}, or blank."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:199
+#: app/features/billing/components/contract-editor/schema.ts:238
 msgid "1 to {MAX_FEE_QUANTITY}."
 msgstr ""
 
@@ -821,15 +821,15 @@ msgid "A contact with this email already exists."
 msgstr ""
 
 #: app/features/billing/components/contract-editor/contract-summary.tsx:163
-#: app/features/billing/components/contract-editor/schema.ts:193
+#: app/features/billing/components/contract-editor/schema.ts:232
 msgid "A contract can have at most {MAX_CONTRACT_FEES} fees, counting those from the price list."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:238
+#: app/features/billing/components/contract-editor/schema.ts:277
 msgid "A contract can start at most {MAX_CONTRACT_LEAD_DAYS} days ahead."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:237
+#: app/features/billing/components/contract-editor/schema.ts:276
 msgid "A contract can't start in the past: charges can't be backdated."
 msgstr ""
 
@@ -846,7 +846,7 @@ msgstr ""
 msgid "A price of zero or more, with up to {MAX_UNIT_PRICE_DECIMALS} decimal places, such as 26.480729."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:222
+#: app/features/billing/components/contract-editor/schema.ts:261
 msgid "A rate, such as 0.000012."
 msgstr ""
 
@@ -866,7 +866,7 @@ msgstr ""
 msgid "A supply date can start up to {CHARGE_PERIOD_MAX_YEARS_BACK} years ago."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:111
+#: app/features/billing/components/contract-editor/schema.ts:139
 msgid "A whole number from 1 to {MAX_FEE_QUANTITY}."
 msgstr ""
 
@@ -1023,7 +1023,7 @@ msgid "Add {count} charges"
 msgstr ""
 
 #: app/features/billing/components/contract-editor/contract-summary.tsx:161
-#: app/features/billing/components/contract-editor/schema.ts:189
+#: app/features/billing/components/contract-editor/schema.ts:228
 msgid "Add a fee, or tick something on the price list."
 msgstr ""
 
@@ -1052,7 +1052,7 @@ msgstr ""
 msgid "Add charge"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:70
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:74
 msgid "Add fee"
 msgstr ""
 
@@ -1268,7 +1268,7 @@ msgid "Already invoiced"
 msgstr ""
 
 #. placeholder {0}: keptUsageNames.join(', ')
-#: app/features/billing/components/contract-editor/contract-editor.tsx:432
+#: app/features/billing/components/contract-editor/contract-editor.tsx:436
 msgid "Also kept as it is, because it isn't on the price list: {0}."
 msgstr ""
 
@@ -1300,7 +1300,7 @@ msgstr ""
 msgid "Amount ({0})"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:93
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:97
 msgid "Amount ({CONTRACT_CURRENCY})"
 msgstr ""
 
@@ -1308,7 +1308,7 @@ msgstr ""
 msgid "Amount due"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:206
+#: app/features/billing/components/contract-editor/schema.ts:245
 msgid "An amount, such as 250.00."
 msgstr ""
 
@@ -1327,7 +1327,7 @@ msgstr ""
 msgid "and"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:500
+#: app/features/billing/components/contract-editor/price-list-table.tsx:516
 msgid "annual"
 msgstr ""
 
@@ -1343,7 +1343,7 @@ msgstr ""
 msgid "Any phase"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:418
+#: app/features/billing/components/contract-editor/contract-editor.tsx:422
 msgid "Anything that isn't on the price list, such as a manual product, one-off work or a negotiated price. Each fee is its own invoice line."
 msgstr ""
 
@@ -1607,13 +1607,13 @@ msgid "Before discounts and tax, plus any usage. Check it with a preview once sa
 msgstr ""
 
 #. placeholder {0}: getBillingAccountDisplayName(account)
-#: app/features/billing/components/contract-editor/contract-editor.tsx:134
+#: app/features/billing/components/contract-editor/contract-editor.tsx:136
 msgid "Bill {0} negotiated fees from a start date, with or without usage. Save a draft to finish later; nothing is billed until it's published, which moves the account onto it."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:148
-#: app/features/billing/components/contract-editor/price-list-table.tsx:576
-#: app/features/billing/components/contract-editor/price-list-table.tsx:580
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:152
+#: app/features/billing/components/contract-editor/price-list-table.tsx:597
+#: app/features/billing/components/contract-editor/price-list-table.tsx:601
 msgid "Billed"
 msgstr ""
 
@@ -1797,7 +1797,7 @@ msgstr ""
 #: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:374
 #: app/features/billing/components/billing-contact/edit-contact-dialog.tsx:138
 #: app/features/billing/components/charges/add-charge-dialog.tsx:702
-#: app/features/billing/components/contract-editor/contract-editor.tsx:483
+#: app/features/billing/components/contract-editor/contract-editor.tsx:487
 #: app/features/billing/components/default-offer-card.tsx:77
 #: app/features/billing/components/payment-terms.tsx:229
 #: app/features/billing/components/payment-terms.tsx:498
@@ -1903,7 +1903,7 @@ msgstr ""
 msgid "Change"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:127
+#: app/features/billing/components/contract-editor/contract-editor.tsx:129
 #: app/features/billing/hooks/use-billing-account-header-actions.tsx:72
 msgid "Change contract fees"
 msgstr ""
@@ -1962,7 +1962,7 @@ msgstr ""
 msgid "Charge types and ServicePricings are required"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:119
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:123
 msgid "Charged"
 msgstr ""
 
@@ -1986,7 +1986,7 @@ msgstr ""
 msgid "Charges saved for {0}. Change them and save the draft, or add them now."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:457
+#: app/features/billing/components/contract-editor/contract-editor.tsx:461
 msgid "Charges start on this day, in UTC. Today or later."
 msgstr ""
 
@@ -2320,11 +2320,11 @@ msgstr ""
 msgid "Contract"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:417
+#: app/features/billing/components/contract-editor/contract-editor.tsx:421
 msgid "Contract fees"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:399
+#: app/features/billing/components/contract-editor/contract-editor.tsx:403
 msgid "Contract fees changed"
 msgstr ""
 
@@ -2332,7 +2332,7 @@ msgstr ""
 msgid "Contract published"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:395
+#: app/features/billing/components/contract-editor/contract-editor.tsx:399
 msgid "Contract set up"
 msgstr ""
 
@@ -2413,7 +2413,7 @@ msgid "Couldn't load"
 msgstr ""
 
 #. placeholder {0}: failed.map((failure) => failure.label).join(', ')
-#: app/features/billing/components/contract-editor/contract-editor.tsx:173
+#: app/features/billing/components/contract-editor/contract-editor.tsx:175
 msgid "Couldn't load {0}, so the contract can't be changed safely right now."
 msgstr ""
 
@@ -2703,11 +2703,11 @@ msgstr ""
 msgid "Custom"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:632
+#: app/features/billing/components/contract-editor/price-list-table.tsx:653
 msgid "Customer amount"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:192
+#: app/features/billing/components/contract-editor/price-list-table.tsx:193
 msgid "Customer price"
 msgstr ""
 
@@ -2715,16 +2715,16 @@ msgstr ""
 msgid "Customer pricing"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:757
+#: app/features/billing/components/contract-editor/price-list-table.tsx:778
 msgid "Customer rate"
 msgstr ""
 
 #. placeholder {0}: rateSlotText(slot.label)
-#: app/features/billing/components/contract-editor/price-list-table.tsx:785
+#: app/features/billing/components/contract-editor/price-list-table.tsx:806
 msgid "Customer rate, {0}"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:762
+#: app/features/billing/components/contract-editor/price-list-table.tsx:783
 msgid "Customer rates"
 msgstr ""
 
@@ -2769,7 +2769,7 @@ msgstr ""
 msgid "Days until the invoice is due"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:182
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:186
 msgid "DC-CAB-01"
 msgstr ""
 
@@ -2810,7 +2810,7 @@ msgstr ""
 msgid "Declined"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:89
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:93
 msgid "Dedicated server"
 msgstr ""
 
@@ -3083,8 +3083,8 @@ msgstr ""
 msgid "Discard the draft?"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:624
-#: app/features/billing/components/contract-editor/price-list-table.tsx:748
+#: app/features/billing/components/contract-editor/price-list-table.tsx:645
+#: app/features/billing/components/contract-editor/price-list-table.tsx:769
 #: app/features/billing/components/offer-included-pricing-list.tsx:152
 msgid "Discount"
 msgstr ""
@@ -3265,7 +3265,7 @@ msgstr ""
 msgid "Draft saved."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:386
+#: app/features/billing/components/contract-editor/contract-editor.tsx:390
 msgid "Draft saved. Nothing is billed until it's published."
 msgstr ""
 
@@ -3323,12 +3323,12 @@ msgstr ""
 msgid "Edit display name"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:123
+#: app/features/billing/components/contract-editor/contract-editor.tsx:125
 #: app/features/billing/hooks/use-billing-account-header-actions.tsx:78
 msgid "Edit draft contract"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:126
+#: app/features/billing/components/contract-editor/contract-editor.tsx:128
 #: app/features/billing/hooks/use-billing-account-header-actions.tsx:70
 msgid "Edit draft fee change"
 msgstr ""
@@ -3520,7 +3520,7 @@ msgstr ""
 msgid "Enter a different limit"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:631
+#: app/features/billing/components/contract-editor/price-list-table.tsx:652
 msgid "Enter a price"
 msgstr ""
 
@@ -3545,7 +3545,7 @@ msgstr ""
 msgid "Enter an amount above 0"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:108
+#: app/features/billing/components/contract-editor/schema.ts:136
 msgid "Enter an amount, such as 1000 or 1000.00."
 msgstr ""
 
@@ -3659,7 +3659,7 @@ msgstr ""
 msgid "Events"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:133
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:137
 msgid "Every"
 msgstr ""
 
@@ -3779,7 +3779,7 @@ msgstr ""
 msgid "Failed to resend invitation"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:403
+#: app/features/billing/components/contract-editor/contract-editor.tsx:407
 msgid "Failed to save the contract"
 msgstr ""
 
@@ -3938,7 +3938,7 @@ msgstr ""
 msgid "Flag"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:589
+#: app/features/billing/components/contract-editor/price-list-table.tsx:610
 msgid "for"
 msgstr ""
 
@@ -4240,7 +4240,7 @@ msgstr ""
 msgid "How far the evaluation has run: Pending, Running, Completed, or Error."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:163
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:167
 msgid "How many periods the fee is charged for, counted from the contract's start: 36 monthly is three years. Leave it blank for no end."
 msgstr ""
 
@@ -4291,17 +4291,17 @@ msgstr ""
 msgid "In a number of days"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:156
-#: app/features/billing/components/contract-editor/price-list-table.tsx:585
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:160
+#: app/features/billing/components/contract-editor/price-list-table.tsx:606
 msgid "In advance"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:153
-#: app/features/billing/components/contract-editor/price-list-table.tsx:582
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:157
+#: app/features/billing/components/contract-editor/price-list-table.tsx:603
 msgid "In arrears"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:150
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:154
 msgid "In arrears invoices each period's fee at its end, with that period's usage. In advance invoices it when the period starts, as is usual for rent-like charges such as rack space."
 msgstr ""
 
@@ -4317,7 +4317,7 @@ msgstr ""
 msgid "Inactive"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:311
+#: app/features/billing/components/contract-editor/price-list-table.tsx:312
 msgid "Include everything in the default offer, {name}"
 msgstr ""
 
@@ -4578,11 +4578,11 @@ msgid "It's on its invoice. Once the invoice is issued, correct it with a credit
 msgstr ""
 
 #: app/features/billing/components/charges/add-charge-dialog.tsx:551
-#: app/features/billing/components/contract-editor/price-list-table.tsx:360
+#: app/features/billing/components/contract-editor/price-list-table.tsx:361
 msgid "Item"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:607
+#: app/features/billing/components/contract-editor/price-list-table.tsx:628
 #: app/features/billing/components/item-options.tsx:43
 msgid "Item options"
 msgstr ""
@@ -4628,11 +4628,15 @@ msgstr ""
 msgid "Keep the note to {MAX_CHARGE_NOTE} characters."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:120
+#: app/features/billing/components/contract-editor/schema.ts:148
 msgid "Keep the SKU to 64 characters."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:116
+#: app/features/billing/components/contract-editor/schema.ts:158
+msgid "Keep the tax code to {MAX_TAX_CODE} characters."
+msgstr ""
+
+#: app/features/billing/components/contract-editor/schema.ts:144
 msgid "Keep the unit short, such as port or kW."
 msgstr ""
 
@@ -4736,8 +4740,12 @@ msgstr ""
 msgid "less {discount}%"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:123
+#: app/features/billing/components/contract-editor/schema.ts:151
 msgid "Letters, numbers, dots, dashes and underscores, such as DC-CAB-01."
+msgstr ""
+
+#: app/features/billing/components/contract-editor/schema.ts:161
+msgid "Letters, numbers, dots, dashes and underscores, such as txcd_20030000."
 msgstr ""
 
 #: app/routes/customer/fraud/providers/create.tsx:117
@@ -4825,7 +4833,7 @@ msgstr ""
 msgid "list {listPrice}"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:527
+#: app/features/billing/components/contract-editor/price-list-table.tsx:543
 msgid "List price"
 msgstr ""
 
@@ -4834,7 +4842,7 @@ msgstr ""
 msgid "List price {0}"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:762
+#: app/features/billing/components/contract-editor/price-list-table.tsx:783
 msgid "List rates"
 msgstr ""
 
@@ -5059,11 +5067,11 @@ msgstr ""
 msgid "Monitored Resources"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:136
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:140
 msgid "Month"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:502
+#: app/features/billing/components/contract-editor/price-list-table.tsx:518
 msgid "monthly"
 msgstr ""
 
@@ -5106,7 +5114,7 @@ msgstr ""
 
 #: app/features/billing/components/billing-account-list.tsx:179
 #: app/features/billing/components/billing-account-list.tsx:259
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:88
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:92
 #: app/features/billing/components/org-billing-accounts-card.tsx:50
 #: app/features/contact/components/contact-groups-table.tsx:83
 #: app/features/contact/components/contact-list.tsx:84
@@ -5150,7 +5158,7 @@ msgstr ""
 msgid "Name is too long (256 characters max)"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:98
+#: app/features/billing/components/contract-editor/schema.ts:126
 msgid "Name the fee, as invoices show it."
 msgstr ""
 
@@ -5237,7 +5245,7 @@ msgstr ""
 msgid "New Evaluation"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:138
+#: app/features/billing/components/contract-editor/contract-editor.tsx:140
 msgid "New fees apply from the account's next billing date, so this month is billed as agreed. One-time fees aren't charged again."
 msgstr ""
 
@@ -5399,7 +5407,7 @@ msgstr ""
 msgid "No changes found"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:506
+#: app/features/billing/components/contract-editor/contract-editor.tsx:510
 msgid "No changes to publish yet."
 msgstr ""
 
@@ -5453,7 +5461,7 @@ msgstr ""
 msgid "No contacts found."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:77
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:81
 msgid "No contract fees."
 msgstr ""
 
@@ -5493,8 +5501,8 @@ msgstr ""
 msgid "No emails sent"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:165
-#: app/features/billing/components/contract-editor/price-list-table.tsx:592
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:169
+#: app/features/billing/components/contract-editor/price-list-table.tsx:613
 msgid "No end"
 msgstr ""
 
@@ -5845,7 +5853,7 @@ msgstr ""
 
 #: app/features/billing/components/application-review.tsx:498
 #: app/features/billing/components/charges/add-charge-dialog.tsx:1322
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:187
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:192
 #: app/features/organization/components/org-health-strip.tsx:106
 msgid "None"
 msgstr ""
@@ -5896,7 +5904,7 @@ msgid "Not enough data yet to show a trend."
 msgstr ""
 
 #: app/features/billing/components/billing-account-dashboard/account-price-list.tsx:101
-#: app/features/billing/components/contract-editor/price-list-table.tsx:122
+#: app/features/billing/components/contract-editor/price-list-table.tsx:123
 msgid "Not for a service"
 msgstr ""
 
@@ -5926,11 +5934,13 @@ msgid "Not synced"
 msgstr ""
 
 #: app/features/billing/components/charges/charge-item-picker.tsx:150
+#: app/features/billing/components/contract-editor/price-list-table.tsx:479
 msgid "not taxable"
 msgstr ""
 
 #: app/features/billing/components/charges/add-charge-dialog.tsx:1276
 #: app/features/billing/components/charges/add-charge-dialog.tsx:1317
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:242
 msgid "Not taxable"
 msgstr ""
 
@@ -6032,7 +6042,7 @@ msgid "Nothing needs attention here."
 msgstr ""
 
 #. placeholder {0}: search.trim()
-#: app/features/billing/components/contract-editor/price-list-table.tsx:232
+#: app/features/billing/components/contract-editor/price-list-table.tsx:233
 msgid "Nothing on the price list matches “{0}”."
 msgstr ""
 
@@ -6154,7 +6164,7 @@ msgstr ""
 msgid "Onboarding steps and status"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:123
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:127
 msgid "Once"
 msgstr ""
 
@@ -6174,7 +6184,7 @@ msgstr ""
 msgid "One-off items, such as an install or remote hands. Anything billed every period belongs in a contract."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:495
+#: app/features/billing/components/contract-editor/price-list-table.tsx:511
 msgid "one-time"
 msgstr ""
 
@@ -6245,12 +6255,16 @@ msgstr ""
 msgid "Optional context for the consumer's audit history..."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:181
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:185
 msgid "Optional product code finance tracks the fee by. Internal only: it's never printed on the invoice."
 msgstr ""
 
 #: app/features/service-catalog/hooks/useApprovalDialog.tsx:54
 msgid "Optional reviewer note..."
+msgstr ""
+
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:231
+msgid "Optional: Stripe's tax code for what the fee sells, such as txcd_20030000. Leave it empty for the account's default."
 msgstr ""
 
 #: app/features/milo/components/page/rule-filter.tsx:220
@@ -6542,7 +6556,7 @@ msgstr ""
 msgid "per"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:175
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:179
 msgid "Per"
 msgstr ""
 
@@ -6601,7 +6615,7 @@ msgstr ""
 msgid "Pick a country, which an address needs"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:553
+#: app/features/billing/components/contract-editor/contract-editor.tsx:557
 #: app/features/billing/components/item-options.tsx:158
 msgid "Pick a date"
 msgstr ""
@@ -6619,7 +6633,7 @@ msgid "Pick a start date before publishing: edit the draft."
 msgstr ""
 
 #: app/features/billing/components/charges/schema.ts:141
-#: app/features/billing/components/contract-editor/schema.ts:229
+#: app/features/billing/components/contract-editor/schema.ts:268
 msgid "Pick a start date."
 msgstr ""
 
@@ -6752,7 +6766,7 @@ msgstr ""
 msgid "Policy updated successfully"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:176
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:180
 msgid "port, kW"
 msgstr ""
 
@@ -6798,23 +6812,23 @@ msgstr ""
 msgid "Previous terms and applications"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:427
+#: app/features/billing/components/contract-editor/contract-editor.tsx:431
 msgid "Price list"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:527
+#: app/features/billing/components/contract-editor/price-list-table.tsx:543
 msgid "Priced per contract"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:517
+#: app/features/billing/components/contract-editor/price-list-table.tsx:533
 msgid "Priced per contract · {cadence}"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:516
+#: app/features/billing/components/contract-editor/price-list-table.tsx:532
 msgid "Priced per contract · {cadence}, per {unit}"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:210
+#: app/features/billing/components/contract-editor/schema.ts:249
 msgid "Priced per contract: enter the customer's amount from the order form."
 msgstr ""
 
@@ -6962,7 +6976,7 @@ msgstr ""
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-draft-card.tsx:188
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-draft-card.tsx:233
-#: app/features/billing/components/contract-editor/contract-editor.tsx:502
+#: app/features/billing/components/contract-editor/contract-editor.tsx:506
 #: app/routes/admin/offer/detail.tsx:407
 #: app/routes/admin/offer/detail.tsx:478
 msgid "Publish"
@@ -7008,7 +7022,7 @@ msgid "Publishing snapshots rates into this Offer. After GA the rates are immuta
 msgstr ""
 
 #: app/features/billing/components/charges/add-charge-dialog.tsx:963
-#: app/features/billing/components/contract-editor/price-list-table.tsx:186
+#: app/features/billing/components/contract-editor/price-list-table.tsx:187
 msgid "Qty"
 msgstr ""
 
@@ -7016,16 +7030,16 @@ msgstr ""
 msgid "Qty × price"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:102
-#: app/features/billing/components/contract-editor/price-list-table.tsx:619
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:106
+#: app/features/billing/components/contract-editor/price-list-table.tsx:640
 msgid "Quantity"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:139
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:143
 msgid "Quarter"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:498
+#: app/features/billing/components/contract-editor/price-list-table.tsx:514
 msgid "quarterly"
 msgstr ""
 
@@ -7153,7 +7167,7 @@ msgid "Recovery link sent to the user's verified email address"
 msgstr ""
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-card.tsx:323
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:127
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:131
 msgid "Recurring"
 msgstr ""
 
@@ -7206,7 +7220,7 @@ msgstr ""
 msgid "Remove charge?"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:113
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:117
 msgid "Remove fee"
 msgstr ""
 
@@ -7238,8 +7252,8 @@ msgstr ""
 msgid "Removed from contact group successfully"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:162
-#: app/features/billing/components/contract-editor/price-list-table.tsx:593
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:166
+#: app/features/billing/components/contract-editor/price-list-table.tsx:614
 msgid "Renewals"
 msgstr ""
 
@@ -7424,7 +7438,7 @@ msgid "Save"
 msgstr ""
 
 #: app/features/billing/components/charges/add-charge-dialog.tsx:717
-#: app/features/billing/components/contract-editor/contract-editor.tsx:494
+#: app/features/billing/components/contract-editor/contract-editor.tsx:498
 msgid "Save as draft"
 msgstr ""
 
@@ -7672,8 +7686,8 @@ msgstr ""
 msgid "Search the platform"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:165
 #: app/features/billing/components/contract-editor/price-list-table.tsx:166
+#: app/features/billing/components/contract-editor/price-list-table.tsx:167
 msgid "Search the price list"
 msgstr ""
 
@@ -7829,7 +7843,7 @@ msgstr ""
 msgid "Sent by {0}"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:184
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:189
 #: app/features/billing/components/offer-included-pricing-list.tsx:155
 msgid "Service"
 msgstr ""
@@ -7898,7 +7912,7 @@ msgstr ""
 msgid "Set platform default"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:124
+#: app/features/billing/components/contract-editor/contract-editor.tsx:126
 #: app/features/billing/hooks/use-billing-account-header-actions.tsx:78
 msgid "Set up contract"
 msgstr ""
@@ -7997,7 +8011,7 @@ msgstr ""
 msgid "Skipped"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:180
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:184
 msgid "SKU"
 msgstr ""
 
@@ -8008,7 +8022,7 @@ msgstr ""
 msgid "SKU {0}"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:485
+#: app/features/billing/components/contract-editor/price-list-table.tsx:491
 msgid "SKU, for staff only"
 msgstr ""
 
@@ -8131,7 +8145,7 @@ msgstr ""
 msgid "Stages run top to bottom; an earlier stage can short-circuit the rest."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:453
+#: app/features/billing/components/contract-editor/contract-editor.tsx:457
 #: app/features/billing/components/payment-terms.tsx:527
 msgid "Start date"
 msgstr ""
@@ -8255,7 +8269,7 @@ msgstr ""
 msgid "Suite"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:465
+#: app/features/billing/components/contract-editor/contract-editor.tsx:469
 #: app/routes/marketing/contact-group/index.tsx:159
 msgid "Summary"
 msgstr ""
@@ -8327,7 +8341,9 @@ msgid "Tax"
 msgstr ""
 
 #. placeholder {0}: option.fee.tax.code
+#. placeholder {0}: tax.code
 #: app/features/billing/components/charges/charge-item-picker.tsx:152
+#: app/features/billing/components/contract-editor/price-list-table.tsx:479
 msgid "tax {0}"
 msgstr ""
 
@@ -8336,6 +8352,7 @@ msgid "Tax {taxCode}"
 msgstr ""
 
 #: app/features/billing/components/charges/add-charge-dialog.tsx:1305
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:230
 msgid "Tax code"
 msgstr ""
 
@@ -8410,7 +8427,7 @@ msgid "The account moves onto the contract on its start date, when its charges s
 msgstr ""
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-draft-card.tsx:230
-#: app/features/billing/components/contract-editor/contract-editor.tsx:139
+#: app/features/billing/components/contract-editor/contract-editor.tsx:141
 msgid "The account moves onto these fees when the contract starts."
 msgstr ""
 
@@ -8422,11 +8439,11 @@ msgstr ""
 msgid "The account will stop being billed by invoice now and will need a card to keep using paid services. The record is kept for history."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:156
+#: app/features/billing/components/contract-editor/contract-editor.tsx:158
 msgid "the account's draft contract"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:153
+#: app/features/billing/components/contract-editor/contract-editor.tsx:155
 msgid "the account's entitlement"
 msgstr ""
 
@@ -8462,11 +8479,11 @@ msgstr ""
 msgid "The charges were added, but the draft couldn't be removed. Discard it from the charges card. Adding it again wouldn't add them twice."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:137
+#: app/features/billing/components/contract-editor/contract-editor.tsx:139
 msgid "The contract has a quarterly or annual fee billed in advance, so changes apply when that fee's current period ends, which can be up to a year away. One-time fees aren't charged again."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/schema.ts:145
+#: app/features/billing/components/contract-editor/schema.ts:184
 msgid "The contract has started, so a one-time fee would be charged again."
 msgstr ""
 
@@ -8474,7 +8491,7 @@ msgstr ""
 msgid "The contract has started, so the draft's one-time fees would be charged again. Edit it to remove them."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:158
+#: app/features/billing/components/contract-editor/contract-editor.tsx:160
 msgid "the contract's current offer"
 msgstr ""
 
@@ -8588,12 +8605,16 @@ msgstr ""
 msgid "The payment provider rejected {0}."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:109
+#: app/features/billing/components/contract-editor/price-list-table.tsx:110
 msgid "The platform has no list prices yet, so the contract bills only the fees above."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:155
+#: app/features/billing/components/contract-editor/contract-editor.tsx:157
 msgid "the price list"
+msgstr ""
+
+#: app/features/billing/components/contract-editor/price-list-table.tsx:501
+msgid "The pricing's tax"
 msgstr ""
 
 #: app/features/billing/components/charges/add-charge-dialog.tsx:509
@@ -8743,7 +8764,7 @@ msgstr ""
 msgid "Thresholds are evaluated but no enforcement action is applied — results are logged only."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:357
+#: app/features/billing/components/contract-editor/price-list-table.tsx:358
 msgid "Tick all"
 msgstr ""
 
@@ -8835,7 +8856,7 @@ msgstr ""
 msgid "Trust & Safety"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:184
+#: app/features/billing/components/contract-editor/contract-editor.tsx:186
 msgid "Try again"
 msgstr ""
 
@@ -8928,7 +8949,7 @@ msgstr ""
 msgid "Unnamed fee"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:357
+#: app/features/billing/components/contract-editor/price-list-table.tsx:358
 msgid "Untick all"
 msgstr ""
 
@@ -8999,7 +9020,7 @@ msgstr ""
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-attention-banner.tsx:193
 #: app/features/billing/components/contract-editor/contract-summary.tsx:274
-#: app/features/billing/components/contract-editor/price-list-table.tsx:742
+#: app/features/billing/components/contract-editor/price-list-table.tsx:763
 #: app/features/organization/components/org-usage-card.tsx:67
 #: app/features/project/components/project-usage-card.tsx:89
 #: app/features/quota/components/quota-bucket-list.tsx:134
@@ -9058,7 +9079,7 @@ msgstr ""
 msgid "Usage will appear here once this project starts consuming metered resources."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/price-list-table.tsx:713
+#: app/features/billing/components/contract-editor/price-list-table.tsx:734
 msgid "usage, billed in arrears"
 msgstr ""
 
@@ -9284,7 +9305,7 @@ msgstr ""
 msgid "What the account is billed for, by service. Open a service for its rates."
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-editor.tsx:428
+#: app/features/billing/components/contract-editor/contract-editor.tsx:432
 msgid "What the contract bills from the platform's prices. Leave the customer price empty to bill the list price."
 msgstr ""
 
@@ -9371,7 +9392,7 @@ msgstr ""
 msgid "YAML"
 msgstr ""
 
-#: app/features/billing/components/contract-editor/contract-fee-list.tsx:142
+#: app/features/billing/components/contract-editor/contract-fee-list.tsx:146
 msgid "Year"
 msgstr ""
 

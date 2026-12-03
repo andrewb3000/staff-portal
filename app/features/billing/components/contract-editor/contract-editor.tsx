@@ -47,7 +47,9 @@ import {
   fromListFeeRowValues,
   fromUsageRowValues,
   NO_SERVICE,
+  rowTax,
   sameFeePricing,
+  taxFields,
   toListFeeRowValues,
   toRfc3339,
   toUsageRowValues,
@@ -304,6 +306,7 @@ function ContractEditorForm({
         quantity: String(fee.quantity),
         pricingUnit: fee.pricingUnit ?? '',
         sku: fee.sku ?? '',
+        ...taxFields(fee.tax),
         serviceRef: fee.serviceRef ?? NO_SERVICE,
         existingPricing: fee.name,
       }))
@@ -353,6 +356,7 @@ function ContractEditorForm({
             quantity: Number(fee.quantity),
             pricingUnit: fee.pricingUnit.trim() || undefined,
             sku: fee.sku.trim() || undefined,
+            tax: rowTax(fee),
             serviceRef: fee.serviceRef === NO_SERVICE ? undefined : fee.serviceRef,
             existingPricing: existing && sameFeePricing(fee, existing) ? existing.name : undefined,
             ...(fee.chargeType === 'Recurring'
