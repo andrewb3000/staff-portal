@@ -28,7 +28,7 @@ describe('chargeServerErrors', () => {
             field: 'spec.quantity',
             reason: 'FieldValueInvalid',
             message:
-              'Invalid value: "3.33": 3.33 × 0.15 comes to 0.4995, which isn\'t whole cents; change the quantity or the price',
+              'Invalid value: "3": 3 × 1.835 comes to 5.505, exactly half a cent, which Stripe may round either way; change the quantity or the price',
           },
           {
             field: 'spec.note',
@@ -42,7 +42,7 @@ describe('chargeServerErrors', () => {
       {
         field: 'quantity',
         message:
-          "3.33 × 0.15 comes to 0.4995, which isn't whole cents; change the quantity or the price",
+          '3 × 1.835 comes to 5.505, exactly half a cent, which Stripe may round either way; change the quantity or the price',
       },
       { field: 'note', message: "A charge that isn't taxable needs a note saying why" },
     ]);
@@ -109,6 +109,8 @@ describe('chargeFieldForPath', () => {
     expect(chargeFieldForPath('spec.unitAmount', false)).toBe('unitAmount');
     expect(chargeFieldForPath('spec.servicePricingRef.name', false)).toBe('item');
     expect(chargeFieldForPath('spec.tax.code', false)).toBe('taxCode');
+    expect(chargeFieldForPath('spec.pricingUnit', false)).toBe('pricingUnit');
+    expect(chargeFieldForPath('spec.daysUntilDue', false)).toBe('daysUntilDue');
     expect(chargeFieldForPath('spec.currency', false)).toBeUndefined();
   });
 

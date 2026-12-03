@@ -89,15 +89,88 @@ export const formatChargeAmount = (amount: string | undefined): string => {
   return cents === null ? (amount ? `${amount} USD` : '—') : formatChargeMoney(cents);
 };
 
+/** The most decimal places a charge's unit price takes, as billing's spec.unitAmount. */
+export const MAX_UNIT_PRICE_DECIMALS = 12;
+
+/** A unit price is held in 10⁻¹² dollars, so twelve decimal places are exact. */
+const UNIT_PRICE_SCALE = 10n ** BigInt(MAX_UNIT_PRICE_DECIMALS);
+
+/**
+ * Digits with up to twelve decimal places after a dot. As for
+ * DECIMAL_PATTERN, commas are only allowed between groups of three digits.
+ */
+const UNIT_PRICE_PATTERN = /^(\d{1,3}(,\d{3})+|\d+)(\.\d{1,12})?$/;
+
+/** Billing takes up to twelve digits before the point. */
+const MAX_UNIT_PRICE_WHOLE = 10n ** 12n;
+
+/**
+ * A unit price with up to twelve decimal places ("250", "26.480729",
+ * "1,250.00") in 10⁻¹² dollars, so amounts are worked out exactly; null
+ * when it isn't one billing takes.
+ */
+export const parseUnitPrice = (value: string | undefined): bigint | null => {
+  const trimmed = (value ?? '').trim();
+  if (!UNIT_PRICE_PATTERN.test(trimmed)) return null;
+  const [whole, fraction = ''] = trimmed.replace(/,/g, '').split('.');
+  if (BigInt(whole) >= MAX_UNIT_PRICE_WHOLE) return null;
+  return BigInt(whole) * UNIT_PRICE_SCALE + BigInt(fraction.padEnd(MAX_UNIT_PRICE_DECIMALS, '0'));
+};
+
+/**
+ * A unit price as billing stores it: at least two decimal places, and no
+ * trailing zeros past them, e.g. "250.00", "26.480729". Never rounded.
+ */
+export const unitPriceText = (scaled: bigint): string => {
+  const fraction = String(scaled % UNIT_PRICE_SCALE)
+    .padStart(MAX_UNIT_PRICE_DECIMALS, '0')
+    .replace(/0+$/, '')
+    .padEnd(2, '0');
+  return `${scaled / UNIT_PRICE_SCALE}.${fraction}`;
+};
+
+/**
+ * A unit price as money, with every decimal place it has and at least two,
+ * e.g. "$26.480729" or "$1,250.00": unlike formatMoney, never rounded to the
+ * cent. As it is when it isn't a price billing takes.
+ */
+export const formatUnitPrice = (
+  value: string | undefined,
+  currency = 'USD',
+  locale: string = i18n.locale || 'en-US'
+): string => {
+  const scaled = parseUnitPrice(value);
+  if (scaled === null) return value?.trim() ? `${value.trim()} ${currency}` : '—';
+  const [whole, fraction] = unitPriceText(scaled).split('.');
+  try {
+    // The whole dollars are formatted by Intl, for the symbol and grouping,
+    // and the decimal places put in as they are.
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
+      .formatToParts(BigInt(whole))
+      .map((part) => (part.type === 'fraction' ? fraction : part.value))
+      .join('');
+  } catch {
+    return `${whole}.${fraction} ${currency}`;
+  }
+};
+
 export type ChargeAmounts =
   | { ok: true; amount: bigint; discount: bigint; amountDue: bigint }
-  | { ok: false; problem: 'quantity' | 'unitAmount' | 'discountPercent' | 'amount' | 'discount' };
+  | { ok: false; problem: 'quantity' | 'unitAmount' | 'discountPercent' | 'discount' }
+  /** Exactly half a cent, `exact` in dollars ("5.505"), which billing refuses. */
+  | { ok: false; problem: 'half-cent'; exact: string };
 
 /**
  * What a charge comes to, in cents, as billing works it out: quantity ×
- * unit price, less the discount. Both must be whole cents, since Stripe's
- * rounding is never allowed to change an amount; billing refuses a charge
- * that doesn't divide rather than round it.
+ * unit price rounded to the nearest cent, half away from zero, less the
+ * discount. A product of exactly half a cent is refused rather than
+ * rounded, as billing does, since Stripe may round the tie either way. The
+ * discount must be whole cents of the rounded amount.
  */
 export const chargeAmounts = (
   quantity: string,
@@ -106,13 +179,16 @@ export const chargeAmounts = (
 ): ChargeAmounts => {
   const qty = parseHundredths(quantity);
   if (qty === null || qty <= 0n) return { ok: false, problem: 'quantity' };
-  const unit = parseHundredths(unitAmount);
+  const unit = parseUnitPrice(unitAmount);
   if (unit === null) return { ok: false, problem: 'unitAmount' };
-  // Hundredths × cents is ten-thousandths of a dollar: whole cents when it
-  // divides by 100.
+  // Hundredths × 10⁻¹² dollars is 10⁻¹² cents.
   const product = qty * unit;
-  if (product % 100n !== 0n) return { ok: false, problem: 'amount' };
-  const amount = product / 100n;
+  const cents = product / UNIT_PRICE_SCALE;
+  const rest = product % UNIT_PRICE_SCALE;
+  const half = UNIT_PRICE_SCALE / 2n;
+  if (rest === half) return { ok: false, problem: 'half-cent', exact: `${centsText(cents)}5` };
+  // Amounts are never negative, so away from zero is up.
+  const amount = rest > half ? cents + 1n : cents;
   if (!discountPercent.trim()) return { ok: true, amount, discount: 0n, amountDue: amount };
   const pct = parseHundredths(discountPercent);
   if (pct === null || pct <= 0n || pct > 10000n) return { ok: false, problem: 'discountPercent' };
@@ -326,6 +402,8 @@ export interface ChargeFormValues {
   description: string;
   quantity: string;
   unitAmount: string;
+  /** What the price is per, such as "hr"; empty for "unit". Shown in the portals only. */
+  pricingUnit: string;
   taxCode: string;
   notTaxable: boolean;
   discountPercent: string;
@@ -334,14 +412,32 @@ export interface ChargeFormValues {
   periodStart: string;
   periodEnd: string;
   note: string;
+  /** When every line is invoiced; the form's, not each line's. */
   invoice: ChargeInvoiceTiming;
+  /**
+   * When an invoice-now invoice is due, for an account on payment terms: by
+   * its terms, or in `daysUntilDue` days. For every line, like `invoice`.
+   */
+  dueBy: ChargeDueBy;
+  daysUntilDue: string;
 }
+
+/** How an invoice-now invoice's due date is set: the account's terms, or a number of days. */
+export type ChargeDueBy = 'terms' | 'days';
+
+/** The most characters billing takes in a charge's pricingUnit. */
+export const MAX_CHARGE_PRICING_UNIT = 32;
+
+/** The fewest and most days billing takes in daysUntilDue. */
+export const MIN_DAYS_UNTIL_DUE = 1;
+export const MAX_DAYS_UNTIL_DUE = 365;
 
 export const emptyChargeFormValues = (): ChargeFormValues => ({
   item: '',
   description: '',
   quantity: '1',
   unitAmount: '',
+  pricingUnit: '',
   taxCode: '',
   notTaxable: false,
   discountPercent: '',
@@ -350,18 +446,68 @@ export const emptyChargeFormValues = (): ChargeFormValues => ({
   periodEnd: '',
   note: '',
   invoice: 'NextInvoice',
+  dueBy: 'terms',
+  daysUntilDue: '',
 });
 
+/** The form's fields that hold when every line is invoiced and due. */
+export type ChargeTimingValues = Pick<ChargeFormValues, 'invoice' | 'dueBy' | 'daysUntilDue'>;
+
+/** The timing fields of the form's values, to carry over to another line. */
+export const chargeTimingValues = (values: ChargeTimingValues): ChargeTimingValues => ({
+  invoice: values.invoice,
+  dueBy: values.dueBy,
+  daysUntilDue: values.daysUntilDue,
+});
+
+/**
+ * Whether the account is on payment terms: its invoices are sent, to be
+ * paid by their due date, rather than charged to its card. Only then can
+ * an invoice-now charge have its own due date.
+ */
+export const isOnPaymentTerms = (account: BillingAccount): boolean =>
+  account.status?.paymentArrangement?.type === 'Invoice';
+
+/** Days as typed, as a whole number billing takes (1 to 365), or null. */
+export const parseDaysUntilDue = (value: string | undefined): number | null => {
+  const trimmed = (value ?? '').trim();
+  if (!/^\d{1,3}$/.test(trimmed)) return null;
+  const days = Number(trimmed);
+  return days >= MIN_DAYS_UNTIL_DUE && days <= MAX_DAYS_UNTIL_DUE ? days : null;
+};
+
+/**
+ * The daysUntilDue to send: only for charges invoiced now, to an account on
+ * payment terms, when staff chose a number of days. Billing refuses it
+ * otherwise; left out, the invoice is due by the account's terms.
+ */
+export const chargeDaysUntilDue = (
+  values: ChargeTimingValues,
+  account: BillingAccount
+): number | undefined => {
+  if (values.invoice !== 'Now' || values.dueBy !== 'days' || !isOnPaymentTerms(account)) {
+    return undefined;
+  }
+  return parseDaysUntilDue(values.daysUntilDue) ?? undefined;
+};
+
+/** The UTC day `days` days after `now`, which an invoice sent today is due on. */
+export const dueDayIn = (days: number, now: Date): string =>
+  addDays(isoDay(startOfUtcDay(now)), days);
+
 /** A decimal as typed, in the shortest form billing reads, or as typed when it isn't one. */
-const decimalText = (value: string): string => {
+export const decimalText = (value: string): string => {
   const parsed = parseHundredths(value);
   return parsed === null ? value.trim() : hundredthsText(parsed);
 };
 
-/** A price as typed, with two places, or as typed when it isn't one. */
-const priceText = (value: string): string => {
-  const parsed = parseHundredths(value);
-  return parsed === null ? value.trim() : centsText(parsed);
+/**
+ * A unit price as typed, as billing stores it (at least two places, every
+ * one staff typed), or as typed when it isn't one.
+ */
+export const priceText = (value: string): string => {
+  const parsed = parseUnitPrice(value);
+  return parsed === null ? value.trim() : unitPriceText(parsed);
 };
 
 /**
@@ -369,12 +515,16 @@ const priceText = (value: string): string => {
  * tax are sent as staff left them, so what's stored is what they saw; a
  * catalog item without a tax code is sent as taxable, so billing doesn't
  * fill in the pricing's code staff removed. An unticked supply date is
- * left out, for billing to store the account's current billing period.
+ * left out, for billing to store the account's current billing period. An
+ * empty unit is left out too: billing fills in the catalog item's.
+ * `daysUntilDue` (see chargeDaysUntilDue) is sent only on a charge invoiced
+ * now.
  */
 export const buildChargeSpec = (
   values: ChargeFormValues,
   accountName: string,
-  invoiceGroup?: ChargeInvoiceGroup
+  invoiceGroup?: ChargeInvoiceGroup,
+  daysUntilDue?: number
 ): ChargeSpec => {
   const pricingName = catalogPricingName(values.item);
   const taxCode = values.taxCode.trim();
@@ -387,12 +537,15 @@ export const buildChargeSpec = (
         : undefined;
   const note = values.note.trim();
   const discountPercent = values.discountPercent.trim();
+  const pricingUnit = values.pricingUnit.trim();
+  const invoiceNow = values.invoice === 'Now';
   return {
     billingAccountRef: { name: accountName },
     ...(pricingName ? { servicePricingRef: { name: pricingName, namespace: 'milo-system' } } : {}),
     description: values.description.trim(),
     quantity: decimalText(values.quantity),
     unitAmount: priceText(values.unitAmount),
+    ...(pricingUnit ? { pricingUnit } : {}),
     currency: 'USD',
     ...(tax ? { tax } : {}),
     ...(discountPercent ? { discountPercent: decimalText(discountPercent) } : {}),
@@ -401,7 +554,8 @@ export const buildChargeSpec = (
       : {}),
     ...(note ? { note } : {}),
     invoice: values.invoice,
-    ...(invoiceGroup && values.invoice === 'Now' ? { invoiceGroup } : {}),
+    ...(invoiceGroup && invoiceNow ? { invoiceGroup } : {}),
+    ...(daysUntilDue !== undefined && invoiceNow ? { daysUntilDue } : {}),
   };
 };
 
@@ -484,29 +638,45 @@ export const readChargeDraftSend = (
 /**
  * A charge draft's spec from the dialog's lines: each line as its Charge
  * would be sent, without the account and timing the draft gives them all.
+ * `daysUntilDue` (see chargeDaysUntilDue) is the draft's, for every line,
+ * and kept only when they're invoiced now.
  */
 export const buildChargeDraftSpec = (
   lines: ChargeFormValues[],
   invoice: ChargeInvoiceTiming,
-  accountName: string
+  accountName: string,
+  daysUntilDue?: number
 ): ChargeDraftSpec => ({
   billingAccountRef: { name: accountName },
   invoice,
+  ...(daysUntilDue !== undefined && invoice === 'Now' ? { daysUntilDue } : {}),
   lines: lines.map((values) => {
     const {
       billingAccountRef,
       invoice: _invoice,
       invoiceGroup,
+      daysUntilDue: _daysUntilDue,
       ...line
     } = buildChargeSpec({ ...values, invoice }, accountName);
     return line;
   }),
 });
 
+/** A draft's timing as the add charge form holds it: when it's invoiced and due. */
+export const chargeTimingFromDraft = (spec: ChargeDraftSpec | undefined): ChargeTimingValues => {
+  const invoice = spec?.invoice ?? 'NextInvoice';
+  const days = invoice === 'Now' ? spec?.daysUntilDue : undefined;
+  return {
+    invoice,
+    dueBy: days !== undefined ? 'days' : 'terms',
+    daysUntilDue: days !== undefined ? String(days) : '',
+  };
+};
+
 /** A draft's line as the add charge form holds it, to change or send. */
 export const chargeFormValuesFromLine = (
   line: ChargeDraftLine,
-  invoice: ChargeInvoiceTiming
+  timing: ChargeTimingValues
 ): ChargeFormValues => ({
   item: line.servicePricingRef
     ? `${CATALOG_ITEM_PREFIX}${line.servicePricingRef.name}`
@@ -514,6 +684,7 @@ export const chargeFormValuesFromLine = (
   description: line.description ?? '',
   quantity: line.quantity,
   unitAmount: line.unitAmount ?? '',
+  pricingUnit: line.pricingUnit ?? '',
   taxCode: line.tax?.taxable === false ? '' : (line.tax?.code ?? ''),
   notTaxable: line.tax?.taxable === false,
   discountPercent: line.discountPercent ?? '',
@@ -521,7 +692,7 @@ export const chargeFormValuesFromLine = (
   periodStart: line.servicePeriod?.start ?? '',
   periodEnd: line.servicePeriod?.end ?? '',
   note: line.note ?? '',
-  invoice,
+  ...chargeTimingValues(timing),
 });
 
 /**
@@ -590,9 +761,12 @@ export const chargeSummary = (
   currentPeriod: ServicePeriod
 ): ChargeSummary => {
   const qty = parseHundredths(values.quantity);
-  const unit = parseHundredths(values.unitAmount);
+  // The invoice has its own quantity and unit price columns, and never
+  // prints the unit, so it's left out here.
   const base =
-    qty !== null && unit !== null ? `${hundredthsText(qty)} × ${formatChargeMoney(unit)}` : '';
+    qty !== null && parseUnitPrice(values.unitAmount) !== null
+      ? `${hundredthsText(qty)} × ${formatUnitPrice(values.unitAmount)}`
+      : '';
   const discount = values.discountPercent.trim();
   const amounts = chargeAmounts(values.quantity, values.unitAmount, values.discountPercent);
   const discountText = discount ? decimalText(discount) : '';
@@ -615,18 +789,21 @@ export const STRIPE_MINIMUM_CHARGE_CENTS = 50n;
  * charge charges nothing; one under Stripe's minimum is carried to the next
  * invoice by Stripe; and an account with no card is left with an unpaid
  * invoice. `paymentMethods` is the account's, or undefined while they load.
+ * `daysUntilDue` is the invoice's own due date, in place of the account's
+ * net days.
  */
 export const invoiceNowOutcome = (
   account: BillingAccount,
   amountDue: bigint,
-  paymentMethods?: readonly PaymentMethod[]
+  paymentMethods?: readonly PaymentMethod[],
+  daysUntilDue?: number
 ): string => {
   const name = getBillingAccountDisplayName(account);
   const amount = formatChargeMoney(amountDue);
-  if (account.status?.paymentArrangement?.type === 'Invoice') {
-    const netDays = getEffectiveNetDays(account);
-    return netDays !== undefined
-      ? t`${name} is sent an invoice for ${amount} plus tax, due in ${netDays} days.`
+  if (isOnPaymentTerms(account)) {
+    const days = daysUntilDue ?? getEffectiveNetDays(account);
+    return days !== undefined
+      ? t`${name} is sent an invoice for ${amount} plus tax, due in ${days} days.`
       : t`${name} is sent an invoice for ${amount} plus tax.`;
   }
   if (amountDue === 0n) {
@@ -678,17 +855,32 @@ export const chargeItemOptions = (
   };
 };
 
-/** A pricing's amount as a price to charge: two places, or as it is when it has more. */
+/**
+ * A pricing's amount as a price to charge: at least two places, and every
+ * one it has up to twelve; as it is when it has more, which billing refuses.
+ */
 export const pricingUnitAmount = (amount: string): string => {
-  const cents = parseHundredths(amount);
-  return cents === null ? amount : centsText(cents);
+  const scaled = parseUnitPrice(amount);
+  return scaled === null ? amount : unitPriceText(scaled);
+};
+
+/** A catalog pricing's unit as a charge takes it: billing leaves out one too long. */
+export const pricingUnitForCharge = (pricingUnit: string | undefined): string => {
+  const unit = (pricingUnit ?? '').trim();
+  return unit.length <= MAX_CHARGE_PRICING_UNIT ? unit : '';
+};
+
+/** Whether two unit prices are the same amount, however they're written ("250", "250.00"). */
+export const sameUnitPrice = (a: string, b: string): boolean => {
+  const left = parseUnitPrice(a);
+  return left !== null && left === parseUnitPrice(b);
 };
 
 // ─── Status ──────────────────────────────────────────────────────────────────
 
 export type ChargeStatus =
   | { kind: 'next'; invoiceAt?: string; removableUntil?: string; onInvoice: boolean }
-  | { kind: 'now' }
+  | { kind: 'now'; daysUntilDue?: number }
   | { kind: 'invoiced'; invoiceName: string }
   | { kind: 'waiting'; reason?: string; message?: string }
   | { kind: 'failed'; message?: string };
@@ -715,7 +907,9 @@ export const getChargeStatus = (charge: Charge): ChargeStatus => {
       return { kind: 'failed', message: ready?.message || ready?.reason || undefined };
     case 'Scheduled':
       return charge.spec.invoice === 'Now'
-        ? { kind: 'now' }
+        ? charge.spec.daysUntilDue !== undefined
+          ? { kind: 'now', daysUntilDue: charge.spec.daysUntilDue }
+          : { kind: 'now' }
         : {
             kind: 'next',
             invoiceAt: charge.status.invoiceAt,
@@ -762,7 +956,9 @@ export const chargeStatusText = (status: ChargeStatus): string => {
       if (!status.invoiceAt) return t`Next invoice`;
       return t`Next invoice, ${formatUtcDay(status.invoiceAt)}`;
     case 'now':
-      return t`Invoicing now`;
+      return status.daysUntilDue !== undefined
+        ? t`Invoicing now, due in ${status.daysUntilDue} days`
+        : t`Invoicing now`;
     case 'invoiced':
       return status.invoiceName ? t`Invoiced on ${status.invoiceName}` : t`Invoiced`;
     case 'waiting':
@@ -831,9 +1027,15 @@ export const chargeRemovalText = (charge: Charge): string => {
   }
 };
 
-/** A charge's quantity and unit price, e.g. "2 × $250.00". */
-export const chargeQuantityText = (spec: ChargeSpec): string =>
-  `${decimalText(spec.quantity)} × ${formatChargeAmount(spec.unitAmount)}`;
+/**
+ * A charge's quantity, with its unit, and unit price as it was entered,
+ * e.g. "192 hr × $26.480729" or "2 × $250.00".
+ */
+export const chargeQuantityText = (spec: ChargeSpec): string => {
+  const quantity = decimalText(spec.quantity);
+  const unit = spec.pricingUnit?.trim();
+  return `${unit ? `${quantity} ${unit}` : quantity} × ${formatUnitPrice(spec.unitAmount)}`;
+};
 
 /** Charges, newest first. */
 export const sortChargesNewestFirst = (charges: Charge[]): Charge[] =>

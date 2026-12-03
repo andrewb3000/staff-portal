@@ -4,7 +4,12 @@ import {
   deleteChargeDraft,
   saveChargeDraft,
 } from './billing.api';
-import type { ChargeDraft, ChargeDraftSpec } from '@/features/billing/lib/charges';
+import {
+  buildChargeDraftSpec,
+  emptyChargeFormValues,
+  type ChargeDraft,
+  type ChargeDraftSpec,
+} from '@/features/billing/lib/charges';
 import {
   createBillingMiloapisComV1Alpha1NamespacedChargeDraft,
   createBillingMiloapisComV1Alpha1NamespacedInvoiceRequest,
@@ -16,6 +21,11 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/modules/axios/axios.client', () => ({ PROXY_URL: 'http://proxy' }));
+// Lingui's macros are compiled away in the app; tests run the source as is.
+vi.mock('@lingui/core/macro', () => ({
+  t: (strings: TemplateStringsArray, ...values: unknown[]) =>
+    String.raw({ raw: strings }, ...values),
+}));
 vi.mock('@openapi/billing.miloapis.com/v1alpha1', () => ({
   createBillingMiloapisComV1Alpha1NamespacedChargeDraft: vi.fn(),
   createBillingMiloapisComV1Alpha1NamespacedInvoiceRequest: vi.fn(),
@@ -111,6 +121,42 @@ describe('saveChargeDraft', () => {
       })
     );
     expect(replaceBillingMiloapisComV1Alpha1NamespacedChargeDraft).not.toHaveBeenCalled();
+  });
+
+  it('sends the due date on the draft, and each line’s unit', async () => {
+    vi.mocked(createBillingMiloapisComV1Alpha1NamespacedChargeDraft).mockResolvedValue({
+      data: { data: draft('acme-ops-draft-x7k2p', 'acme-ops', '2026-11-01T00:00:00Z') },
+    } as never);
+    const line = {
+      ...emptyChargeFormValues(),
+      item: 'GPU node',
+      description: 'GPU node',
+      quantity: '192',
+      unitAmount: '26.480729',
+      pricingUnit: 'hr',
+    };
+    await saveChargeDraft(ORG, 'acme-ops', buildChargeDraftSpec([line], 'Now', 'acme-ops', 15));
+
+    expect(createBillingMiloapisComV1Alpha1NamespacedChargeDraft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({
+          spec: {
+            billingAccountRef: { name: 'acme-ops' },
+            invoice: 'Now',
+            daysUntilDue: 15,
+            lines: [
+              {
+                description: 'GPU node',
+                quantity: '192',
+                unitAmount: '26.480729',
+                pricingUnit: 'hr',
+                currency: 'USD',
+              },
+            ],
+          },
+        }),
+      })
+    );
   });
 
   it('sets and removes annotations, keeping the others', async () => {

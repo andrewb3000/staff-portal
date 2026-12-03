@@ -859,18 +859,39 @@ describe('summarizeCharge', () => {
       catalogItem: null,
       quantity: '2',
       unitAmount: '250.00',
+      pricingUnit: null,
       discountPercent: '10',
       amount: '450.00',
       currency: 'USD',
       servicePeriod: null,
       state: 'NextInvoice',
       invoiceAt: '2026-12-01T00:00:00Z',
+      daysUntilDue: null,
       removable: true,
       removableUntil: '2026-11-30T23:00:00Z',
       invoice: null,
       addedBy: 'staff@datum.net',
       addedAt: '2026-11-18T10:00:00Z',
       note: 'Agreed with Sam on the call',
+    });
+  });
+
+  it('gives the unit, a price in fractions of a cent rounded to the cent, and its own due date', () => {
+    const summary = summarizeCharge(
+      charge('gpu-x7k2p', {
+        quantity: '192',
+        unitAmount: '26.480729',
+        pricingUnit: 'hr',
+        invoice: 'Now',
+        daysUntilDue: 15,
+      })
+    );
+    expect(summary).toMatchObject({
+      quantity: '192',
+      unitAmount: '26.480729',
+      pricingUnit: 'hr',
+      amount: '5084.30',
+      daysUntilDue: 15,
     });
   });
 
@@ -994,6 +1015,7 @@ describe('summarizeCharges', () => {
         name: 'draft-1',
         savedAt: '2026-11-19T10:00:00Z',
         invoiceTiming: 'Now',
+        daysUntilDue: null,
         lineCount: 2,
         // $300 and half of $50.
         total: '325.00',
@@ -1005,6 +1027,7 @@ describe('summarizeCharges', () => {
             description: 'Remote hands',
             quantity: '3',
             unitAmount: '100.00',
+            pricingUnit: null,
             discountPercent: null,
             servicePeriod: null,
             note: 'Ticket 4411',
@@ -1013,6 +1036,7 @@ describe('summarizeCharges', () => {
             description: 'Cabling',
             quantity: '1',
             unitAmount: '50.00',
+            pricingUnit: null,
             discountPercent: '50',
             servicePeriod: null,
             note: null,

@@ -1493,6 +1493,14 @@ export type ComMiloapisBillingV1Alpha1Charge = {
      */
     currency?: string;
     /**
+     * DaysUntilDue is how many days the customer has to pay the charge's
+     * invoice, in place of the net days of the account's payment terms.
+     * Only for a charge invoiced now, to an account on payment terms, whose
+     * invoices are sent rather than charged to a card. Every charge in an
+     * invoice group gives the same value.
+     */
+    daysUntilDue?: number;
+    /**
      * Description is what the invoice calls the charge. Defaulted from the
      * pricing's displayName. It's printed on the invoice, so it never
      * carries the SKU.
@@ -1533,6 +1541,12 @@ export type ComMiloapisBillingV1Alpha1Charge = {
      * It's never printed on the invoice or shown to the customer.
      */
     note?: string;
+    /**
+     * PricingUnit is what unitAmount is per (e.g. "hr", "kWh"), shown in
+     * the portals as "192 hr × $26.48". Defaulted from the pricing's
+     * pricingUnit. It isn't printed on the invoice.
+     */
+    pricingUnit?: string;
     /**
      * Quantity is how many are charged: a positive decimal with up to two
      * decimal places (e.g. "2", "3.5").
@@ -1589,8 +1603,9 @@ export type ComMiloapisBillingV1Alpha1Charge = {
     };
     /**
      * UnitAmount is the price of one, before any discount: a decimal with
-     * up to two decimal places, zero or more (e.g. "300.00"). Defaulted
-     * from the pricing's amount; staff may change it.
+     * up to twelve decimal places, zero or more (e.g. "300.00",
+     * "26.480729"). The amount, quantity × unitAmount, is rounded to the
+     * cent. Defaulted from the pricing's amount; staff may change it.
      */
     unitAmount?: string;
   };
@@ -1600,7 +1615,8 @@ export type ComMiloapisBillingV1Alpha1Charge = {
    */
   status?: {
     /**
-     * Amount is quantity × unitAmount, before any discount.
+     * Amount is quantity × unitAmount, before any discount, rounded to the
+     * cent.
      */
     amount?: string;
     /**
@@ -1722,6 +1738,12 @@ export type ComMiloapisBillingV1Alpha1ChargeDraft = {
       name: string;
     };
     /**
+     * DaysUntilDue is how many days the customer has to pay the charges'
+     * invoice, in place of the net days of the account's payment terms.
+     * Only when they're invoiced now, to an account on payment terms.
+     */
+    daysUntilDue?: number;
+    /**
      * Invoice is when the charges will be invoiced once sent: NextInvoice,
      * with the rest of the account's current billing period, or Now, together
      * on an invoice of their own.
@@ -1752,6 +1774,12 @@ export type ComMiloapisBillingV1Alpha1ChargeDraft = {
        * It's never printed on the invoice or shown to the customer.
        */
       note?: string;
+      /**
+       * PricingUnit is what unitAmount is per (e.g. "hr", "kWh"), shown in
+       * the portals as "192 hr × $26.48". Defaulted from the pricing's
+       * pricingUnit. It isn't printed on the invoice.
+       */
+      pricingUnit?: string;
       /**
        * Quantity is how many are charged: a positive decimal with up to two
        * decimal places (e.g. "2", "3.5").
@@ -1808,8 +1836,9 @@ export type ComMiloapisBillingV1Alpha1ChargeDraft = {
       };
       /**
        * UnitAmount is the price of one, before any discount: a decimal with
-       * up to two decimal places, zero or more (e.g. "300.00"). Defaulted
-       * from the pricing's amount; staff may change it.
+       * up to twelve decimal places, zero or more (e.g. "300.00",
+       * "26.480729"). The amount, quantity × unitAmount, is rounded to the
+       * cent. Defaulted from the pricing's amount; staff may change it.
        */
       unitAmount?: string;
     }>;
