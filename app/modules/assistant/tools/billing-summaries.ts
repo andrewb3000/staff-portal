@@ -200,15 +200,15 @@ const summarizeContractDates = (
   entitlement: BillingEntitlement,
   account: BillingAccount | undefined
 ) => {
-  const invoiceDay = contractInvoiceDay(state.billingDay, account?.spec?.paymentTerms);
+  const invoiceDay = contractInvoiceDay(state, account?.spec?.paymentTerms);
   return {
     startsAt: entitlement.spec?.contract?.startsAt ?? state.startsAt.toISOString(),
     started: state.started,
     // The day of the month it bills on; shorter months bill on their last day.
     billingDay: contractBillingDay(state.startsAt, invoiceDay),
     // StartDate: every period is whole. InvoiceDay: the account's invoice
-    // day, so the first period is prorated.
-    billingDayBasis: invoiceDay ? ('InvoiceDay' as const) : ('StartDate' as const),
+    // day, and DayOfMonth: a day of its own, so the first period is prorated.
+    billingDayBasis: invoiceDay ? (state.billingDay ?? 'StartDate') : ('StartDate' as const),
     // New fees waiting for the next billing date, while a change is scheduled.
     offerChangeAt: state.changeAt
       ? (entitlement.metadata?.annotations?.[OFFER_CHANGE_AT_ANNOTATION] ?? null)
@@ -433,7 +433,7 @@ export function summarizeContract({
 }) {
   const state = getContractState(entitlement, now);
   if (!entitlement || !state) return null;
-  const invoiceDay = contractInvoiceDay(state.billingDay, account.spec?.paymentTerms);
+  const invoiceDay = contractInvoiceDay(state, account.spec?.paymentTerms);
   const term = summarizeContractTerm(account, entitlement);
   // The contract card's schedule, carried on to about a year from now.
   const schedule = offer
@@ -509,10 +509,8 @@ export function summarizeContractDraft({
   const contract = getContractState(entitlement, now);
   // A new contract's start; a fee change keeps the contract's.
   const startsAt = contract ? undefined : getDraftStartsAt(draft);
-  const invoiceDay = contractInvoiceDay(
-    contract ? contract.billingDay : getDraftBillingDay(draft),
-    account.spec?.paymentTerms
-  );
+  const billing = contract ?? getDraftBillingDay(draft);
+  const invoiceDay = contractInvoiceDay(billing, account.spec?.paymentTerms);
   const feesFrom = startsAt ?? contract?.startsAt;
   return {
     name: draft.metadata?.name ?? '',
@@ -521,7 +519,7 @@ export function summarizeContractDraft({
     savedAt: draft.metadata?.creationTimestamp ?? null,
     startsAt: startsAt?.toISOString() ?? null,
     billingDay: feesFrom ? contractBillingDay(feesFrom, invoiceDay) : null,
-    billingDayBasis: invoiceDay ? ('InvoiceDay' as const) : ('StartDate' as const),
+    billingDayBasis: invoiceDay ? (billing.billingDay ?? 'StartDate') : ('StartDate' as const),
     // Why it can't be published as it is, so it needs editing first; null when it can.
     publishProblem: draftPublishProblem(draft, entitlement, now),
     ...(hasPrices ? summarizeContractFees(draft, feesFrom, invoiceDay, now) : { fees: null }),

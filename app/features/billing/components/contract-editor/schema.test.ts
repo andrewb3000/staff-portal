@@ -103,6 +103,7 @@ describe('buildContractSchema', () => {
     listFees: [],
     startsAt: undefined,
     billingDay: 'StartDate',
+    billingDayOfMonth: '',
   };
   const listFee = {
     name: 'cross-connect-v1',
@@ -211,6 +212,32 @@ describe('buildContractSchema', () => {
     expect(schema.safeParse(values).success).toBe(true);
     // A date it does have is still checked.
     expect(schema.safeParse({ ...values, startsAt: new Date('2000-01-01') }).success).toBe(false);
+  });
+
+  it('takes a start up to 31 days back, in UTC, and up to a year ahead', () => {
+    const schema = buildContractSchema(true, true, now);
+    const values = { ...empty, listFees: [listFee] };
+    const startsOn = (year: number, month: number, day: number) =>
+      schema.safeParse({ ...values, startsAt: new Date(year, month, day) });
+    // 31 days before 6 November 2026 is 6 October.
+    expect(startsOn(2026, 9, 6).success).toBe(true);
+    expect(startsOn(2026, 9, 5).error?.issues.map((i) => i.message)).toEqual([
+      'A contract can start at most 31 days ago.',
+    ]);
+    expect(startsOn(2026, 10, 6).success).toBe(true);
+    expect(startsOn(2027, 10, 6).success).toBe(true);
+  });
+
+  it('needs a day from the 1st to the 28th for a contract billed on a day of its own', () => {
+    const schema = buildContractSchema(true, true, now, () => true);
+    const values = { ...empty, listFees: [listFee], billingDay: 'DayOfMonth' as const };
+    expect(schema.safeParse(values).error?.issues.map((i) => i.path.join('.'))).toEqual([
+      'billingDayOfMonth',
+    ]);
+    expect(schema.safeParse({ ...values, billingDayOfMonth: '29' }).success).toBe(false);
+    expect(schema.safeParse({ ...values, billingDayOfMonth: '15' }).success).toBe(true);
+    // Another billing day ignores it.
+    expect(schema.safeParse({ ...values, billingDay: 'InvoiceDay' }).success).toBe(true);
   });
 
   it("needs the customer's amount for a list fee priced per contract, even in a draft", () => {

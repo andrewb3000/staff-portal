@@ -82,4 +82,30 @@ describe('invoice previews', () => {
       },
     });
   });
+
+  it('previews a draft contract billed on a day of its own', async () => {
+    vi.mocked(readBillingMiloapisComV1Alpha1NamespacedInvoiceRequest).mockResolvedValue({
+      data: { data: { metadata: { name: 'acme-ops-preview-x2' }, status: { phase: 'Succeeded' } } },
+    } as never);
+
+    await previewNextInvoice('acme', 'acme-ops', {
+      intervalMs: 0,
+      contractDraft: {
+        offerName: 'contract-acme-ops-20261120',
+        startsAt: new Date('2026-11-15T00:00:00Z'),
+        billingDay: 'DayOfMonth',
+        billingDayOfMonth: 20,
+      },
+    });
+
+    const body = vi
+      .mocked(createBillingMiloapisComV1Alpha1NamespacedInvoiceRequest)
+      .mock.calls.at(-1)?.[0].body;
+    expect(body?.spec?.contractDraft).toEqual({
+      offerRef: { name: 'contract-acme-ops-20261120' },
+      startsAt: '2026-11-15T00:00:00Z',
+      billingDay: 'DayOfMonth',
+      billingDayOfMonth: 20,
+    });
+  });
 });

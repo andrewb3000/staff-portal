@@ -2,6 +2,8 @@ import { servicePeriodShapeProblems } from '../../lib/charges';
 import {
   contractStartFromDate,
   contractStartProblem,
+  isBillingDayOfMonth,
+  MAX_CONTRACT_BACKDATE_DAYS,
   MAX_CONTRACT_FEES,
   MAX_CONTRACT_LEAD_DAYS,
   MAX_FEE_PERIODS,
@@ -130,8 +132,10 @@ export const buildContractSchema = (
       listFees: z.array(listFeeRowSchema),
       startsAt: z.date().optional(),
       // A new contract's billing day: its start day, or the account's
-      // invoice day with a prorated first period.
-      billingDay: z.enum(['StartDate', 'InvoiceDay']),
+      // invoice day or a day of its own, with a prorated first period.
+      billingDay: z.enum(['StartDate', 'InvoiceDay', 'DayOfMonth']),
+      // The day of the month, "1" to "28", for DayOfMonth; empty otherwise.
+      billingDayOfMonth: z.string(),
     })
     .superRefine((values, ctx) => {
       const issue = (path: (string | number)[], message: string) =>
@@ -224,6 +228,13 @@ export const buildContractSchema = (
         });
       });
 
+      if (
+        values.billingDay === 'DayOfMonth' &&
+        !isBillingDayOfMonth(Number.parseInt(values.billingDayOfMonth, 10))
+      ) {
+        issue(['billingDayOfMonth'], t`Pick the day of the month it bills on.`);
+      }
+
       if (!needsStart) return;
       if (!values.startsAt) {
         if (!isDraft()) issue(['startsAt'], t`Pick a start date.`);
@@ -234,7 +245,7 @@ export const buildContractSchema = (
         issue(
           ['startsAt'],
           problem === 'past'
-            ? t`A contract can't start in the past: charges can't be backdated.`
+            ? t`A contract can start at most ${MAX_CONTRACT_BACKDATE_DAYS} days ago.`
             : t`A contract can start at most ${MAX_CONTRACT_LEAD_DAYS} days ahead.`
         );
       }

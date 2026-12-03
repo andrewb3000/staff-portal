@@ -335,7 +335,7 @@ function useContractNextInvoiceTotal(
         fees: getContractFees(offerQuery.data),
         billsUsage: offerBillsUsage(offerQuery.data),
         netDays: getEffectiveNetDays(account),
-        invoiceDay: contractInvoiceDay(contract.billingDay, account.spec?.paymentTerms),
+        invoiceDay: contractInvoiceDay(contract, account.spec?.paymentTerms),
       }),
       now
     );

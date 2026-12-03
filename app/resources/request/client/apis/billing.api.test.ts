@@ -9,6 +9,7 @@ import {
   CONTRACT_BILLING_ACCOUNT_LABEL,
   CONTRACT_ORGANIZATION_LABEL,
   CONTRACT_BILLING_DAY_ANNOTATION,
+  CONTRACT_BILLING_DAY_OF_MONTH_ANNOTATION,
   CONTRACT_STARTS_AT_ANNOTATION,
 } from '@/features/billing/lib/contract';
 import {
@@ -176,6 +177,28 @@ describe('setUpContract', () => {
     );
   });
 
+  it('sends a day of its own with DayOfMonth, and leaves out the start day', async () => {
+    await setUpContract({
+      orgName: ORG,
+      accountName: ACCOUNT,
+      entitlementName: 'acme-ops-default',
+      startsAt: STARTS_AT,
+      billingDay: 'DayOfMonth',
+      billingDayOfMonth: 15,
+      offer,
+    });
+    expect(patchBillingMiloapisComV1Alpha1NamespacedBillingEntitlement).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: {
+          spec: {
+            offerRef: { name: createdOfferName() },
+            contract: { startsAt: STARTS_AT, billingDay: 'DayOfMonth', billingDayOfMonth: 15 },
+          },
+        },
+      })
+    );
+  });
+
   it('creates an entitlement carrying the contract when the account has none', async () => {
     await setUpContract({ orgName: ORG, accountName: ACCOUNT, startsAt: STARTS_AT, offer });
 
@@ -307,6 +330,20 @@ describe('saveContractDraft', () => {
     expect(patchBillingMiloapisComV1Alpha1NamespacedBillingEntitlement).not.toHaveBeenCalled();
   });
 
+  it("keeps a new contract's day of its own on the draft", async () => {
+    await saveContractDraft(
+      { offer, startsAt: STARTS_AT, billingDay: 'DayOfMonth', billingDayOfMonth: 15 },
+      NOW
+    );
+    const [call] = vi.mocked(createBillingMiloapisComV1Alpha1Offer).mock.calls[0];
+    expect(call.body.metadata?.annotations).toEqual({
+      'kubernetes.io/display-name': 'Acme Ops contract',
+      [CONTRACT_STARTS_AT_ANNOTATION]: STARTS_AT,
+      [CONTRACT_BILLING_DAY_ANNOTATION]: 'DayOfMonth',
+      [CONTRACT_BILLING_DAY_OF_MONTH_ANNOTATION]: '15',
+    });
+  });
+
   it('updates the draft the account has, leaving the pricings it stopped using', async () => {
     withOffers([draftOffer(), publishedOffer]);
     // draft-fee is the draft's own; kept-fee the published contract's.
@@ -345,6 +382,7 @@ describe('saveContractDraft', () => {
               'kubernetes.io/display-name': 'Acme Ops contract',
               [CONTRACT_STARTS_AT_ANNOTATION]: null,
               [CONTRACT_BILLING_DAY_ANNOTATION]: null,
+              [CONTRACT_BILLING_DAY_OF_MONTH_ANNOTATION]: null,
             },
           },
           spec: {
@@ -451,10 +489,10 @@ describe('publishContractDraft', () => {
   });
 
   it("publishes nothing when the draft's start date has passed", async () => {
-    withOffers([draftOffer('2026-11-01T00:00:00Z')]);
+    withOffers([draftOffer('2026-10-01T00:00:00Z')]);
 
     await expect(publishContractDraft(ORG, ACCOUNT, DRAFT, NOW)).rejects.toThrow(
-      /start date has passed/
+      /more than 31 days ago/
     );
 
     expect(createBillingMiloapisComV1Alpha1Offer).not.toHaveBeenCalled();

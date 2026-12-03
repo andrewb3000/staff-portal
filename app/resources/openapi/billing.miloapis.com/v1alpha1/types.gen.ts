@@ -217,16 +217,18 @@ export type ComMiloapisBillingV1Alpha1BillingAccount = {
       /**
        * BillingDay is how the contract chose its billing day, from its
        * contract.billingDay: StartDate bills on the day it starts, so every
-       * period is whole; InvoiceDay bills on the account's invoice day, so the
-       * first period runs from the start to the next billing date and is
-       * prorated, and quarterly and annual fees bill in January, April, July
-       * and October, and in January.
+       * period is whole; InvoiceDay bills on the account's invoice day, and
+       * DayOfMonth on the contract's own billingDayOfMonth, so the first
+       * period runs from the start to the next billing date and is prorated,
+       * and quarterly and annual fees bill in January, April, July and
+       * October, and in January.
        */
-      billingDay?: 'StartDate' | 'InvoiceDay';
+      billingDay?: 'StartDate' | 'InvoiceDay' | 'DayOfMonth';
       /**
        * BillingDayOfMonth is the day of the month the contract bills on: the
-       * day it starts, or the account's invoice day for a contract whose
-       * billingDay is InvoiceDay. Months shorter than it bill on their last
+       * day it starts, the account's invoice day for a contract whose
+       * billingDay is InvoiceDay, or its own billingDayOfMonth for one whose
+       * billingDay is DayOfMonth. Months shorter than it bill on their last
        * day.
        */
       billingDayOfMonth: number;
@@ -1296,6 +1298,9 @@ export type ComMiloapisBillingV1Alpha1BillingEntitlement = {
        * is a full one: a contract starting on the 15th bills the 15th to the
        * 15th.
        *
+       * DayOfMonth bills on billingDayOfMonth, and works as InvoiceDay does,
+       * below, on that day instead of the account's invoice day.
+       *
        * InvoiceDay bills on the account's invoice day (its payment terms'
        * invoiceDayOfMonth, the 1st under the standard terms), like an account
        * without a contract. The first period runs from the start to the next
@@ -1308,16 +1313,31 @@ export type ComMiloapisBillingV1Alpha1BillingEntitlement = {
        *
        * Immutable.
        */
-      billingDay?: 'StartDate' | 'InvoiceDay';
+      billingDay?: 'StartDate' | 'InvoiceDay' | 'DayOfMonth';
+      /**
+       * BillingDayOfMonth is the day of the month, 1 to 28, a contract whose
+       * billingDay is DayOfMonth bills on. Required then, and not allowed
+       * otherwise. Immutable.
+       */
+      billingDayOfMonth?: number;
       /**
        * StartsAt is when the contract starts, at midnight UTC. The Offer's
        * charges start on this day, so a one-time setup fee is charged then,
-       * and, unless billingDay is InvoiceDay, monthly charges bill on this day
+       * and, when billingDay is StartDate, monthly charges bill on this day
        * of each month: a contract starting on the 18th bills on the 18th, and
        * one starting on the 29th, 30th or 31st bills on the last day of
-       * shorter months. When the
-       * contract is set, it may be today or up to a year ahead, but not in
-       * the past: billing providers can't start charging retroactively.
+       * shorter months.
+       *
+       * When the contract is set, it may be up to a year ahead, or up to 31
+       * days in the past. A contract set after its start moves the account
+       * onto its Offer straight away, and its recurring fees are still
+       * charged from startsAt: billing providers that can't start charging
+       * in the past, such as OpenMeter, charge the days in between on the
+       * first invoice, as part of each fee's first period. The account's
+       * usage before it's moved stays on its previous Offer. A contract
+       * can't start in the past when that Offer charges recurring fees,
+       * which would charge the same days twice.
+       *
        * Immutable.
        */
       startsAt: string;
@@ -2288,7 +2308,12 @@ export type ComMiloapisBillingV1Alpha1InvoiceRequest = {
        * BillingDay is the day of the month it would bill on, as
        * BillingContract.BillingDay. Defaults to StartDate.
        */
-      billingDay?: 'StartDate' | 'InvoiceDay';
+      billingDay?: 'StartDate' | 'InvoiceDay' | 'DayOfMonth';
+      /**
+       * BillingDayOfMonth is the day it would bill on when billingDay is
+       * DayOfMonth, as BillingContract.BillingDayOfMonth.
+       */
+      billingDayOfMonth?: number;
       /**
        * OfferRef names the contract's Offer.
        */

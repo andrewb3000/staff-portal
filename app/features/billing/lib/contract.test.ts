@@ -1,6 +1,8 @@
 import {
   billingCycleTerms,
   CONTRACT_BILLING_ACCOUNT_LABEL,
+  CONTRACT_BILLING_DAY_ANNOTATION,
+  CONTRACT_BILLING_DAY_OF_MONTH_ANNOTATION,
   CONTRACT_STARTED_ANNOTATION,
   CONTRACT_STARTS_AT_ANNOTATION,
   draftPublishProblem,
@@ -10,14 +12,16 @@ import {
   contractOfferPlan,
   contractResourceNames,
   contractStartFromDate,
+  contractFirstInvoiceTotal,
+  contractInvoiceDay,
   contractStartProblem,
   discountedFeeTotal,
   discountText,
   feeEndsAt,
   firstInvoiceTotal,
-  firstMonthShare,
+  firstPeriodCharge,
   firstPeriodEnd,
-  firstPeriodShare,
+  getDraftBillingDay,
   hasFeesInArrears,
   getContractFees,
   getContractFirstInvoice,
@@ -30,7 +34,6 @@ import {
   parseAmount,
   parseDiscount,
   parsePeriods,
-  proratedFirstInvoiceTotal,
   recurringTotals,
   toPricingAmount,
   nextBillingDate,
@@ -132,6 +135,17 @@ describe('billingCycleTerms', () => {
     );
   });
 
+  it("uses a contract's own day when it bills on one", () => {
+    expect(
+      billingCycleTerms(terms, {
+        startsAt,
+        started: true,
+        billingDay: 'DayOfMonth',
+        billingDayOfMonth: 20,
+      })
+    ).toEqual({ invoiceDayOfMonth: 20, invoiceFrequency: 'Monthly' });
+  });
+
   it("keeps the account's terms before the contract starts, or without one", () => {
     expect(billingCycleTerms(terms, { startsAt, started: false })).toBe(terms);
     expect(billingCycleTerms(terms, null)).toBe(terms);
@@ -173,13 +187,15 @@ describe('localDateForUtcDay', () => {
 });
 
 describe('contractStartProblem', () => {
-  it('accepts today and up to a year ahead', () => {
+  it('accepts up to 31 days back, today and up to a year ahead', () => {
+    expect(contractStartProblem(new Date('2026-10-03T00:00:00Z'), now)).toBeNull();
+    expect(contractStartProblem(new Date('2026-11-02T00:00:00Z'), now)).toBeNull();
     expect(contractStartProblem(new Date('2026-11-03T00:00:00Z'), now)).toBeNull();
     expect(contractStartProblem(new Date('2027-11-03T00:00:00Z'), now)).toBeNull();
   });
 
-  it('refuses yesterday and more than a year ahead', () => {
-    expect(contractStartProblem(new Date('2026-11-02T00:00:00Z'), now)).toBe('past');
+  it('refuses more than 31 days back and more than a year ahead', () => {
+    expect(contractStartProblem(new Date('2026-10-02T00:00:00Z'), now)).toBe('past');
     expect(contractStartProblem(new Date('2027-11-06T00:00:00Z'), now)).toBe('too-far');
   });
 });
@@ -188,6 +204,18 @@ describe('getContractState', () => {
   it('is null without a contract', () => {
     expect(getContractState(entitlement(undefined), now)).toBeNull();
     expect(getContractState(null, now)).toBeNull();
+  });
+
+  it('reads a contract billed on a day of its own', () => {
+    const own = entitlement('2026-12-03T00:00:00Z');
+    own.spec!.contract = { ...own.spec!.contract!, billingDay: 'DayOfMonth', billingDayOfMonth: 1 };
+    const state = getContractState(own, now);
+    expect(state).toMatchObject({ billingDay: 'DayOfMonth', billingDayOfMonth: 1 });
+    expect(contractInvoiceDay(state, { invoiceDayOfMonth: 15 })).toBe(1);
+    expect(contractInvoiceDay({ billingDay: 'InvoiceDay' }, { invoiceDayOfMonth: 15 })).toBe(15);
+    expect(contractInvoiceDay({ billingDay: 'StartDate' }, { invoiceDayOfMonth: 15 })).toBe(
+      undefined
+    );
   });
 
   it('has not started before its start date', () => {
@@ -379,42 +407,73 @@ describe('contractResourceNames', () => {
   });
 });
 
-describe('first month proration', () => {
-  it('matches what OpenMeter charged for a contract set up on its start day', () => {
+describe('first invoice', () => {
+  const fee = (amount: number, interval?: 'quarterly' | 'annual') => ({
+    chargeType: 'Recurring' as const,
+    amount,
+    ...(interval ? { interval } : {}),
+  });
+
+  it('charges from the start, not from when the contract is saved', () => {
     const startsAt = new Date('2026-11-03T00:00:00Z');
-    const fees = [
-      { chargeType: 'OneTime' as const, amount: 20000 },
-      { chargeType: 'Recurring' as const, amount: 2000 },
-    ];
-    expect(proratedFirstInvoiceTotal(fees, startsAt, new Date('2026-11-03T14:33:42Z'))).toBe(
-      21959.55
+    const fees = [{ chargeType: 'OneTime' as const, amount: 20000 }, fee(2000)];
+    // Saved that afternoon: still a whole month from the start day.
+    expect(contractFirstInvoiceTotal(fees, startsAt, new Date('2026-11-03T14:33:42Z'))).toBe(22000);
+  });
+
+  it('charges part of the month to the 1st for a contract billed on the 1st', () => {
+    // 29 of December's 31 days.
+    const startsAt = new Date('2026-12-03T00:00:00Z');
+    expect(contractFirstInvoiceTotal([fee(3100)], startsAt, startsAt, 1)).toBe(2900);
+    // Saved later that day, it's the same.
+    expect(
+      contractFirstInvoiceTotal([fee(3100)], startsAt, new Date('2026-12-03T18:20:00Z'), 1)
+    ).toBe(2900);
+  });
+
+  it('charges a part quarter to the next quarter day for a quarterly fee', () => {
+    // 3 December to 1 January is 29 of the quarter's 92 days.
+    const startsAt = new Date('2026-12-03T00:00:00Z');
+    expect(contractFirstInvoiceTotal([fee(9200, 'quarterly')], startsAt, startsAt, 1)).toBe(2900);
+  });
+
+  it('charges a start that has passed up to the first billing date after it is saved', () => {
+    // From 15 November, billed on the 1st, saved 3 December: 16 of
+    // November's 30 days, and all of December.
+    const startsAt = new Date('2026-11-15T00:00:00Z');
+    const saved = new Date('2026-12-03T10:00:00Z');
+    expect(contractFirstInvoiceTotal([fee(3000)], startsAt, saved, 1)).toBe(4600);
+    expect(firstPeriodEnd(startsAt, 1, 1, saved).toISOString()).toBe('2027-01-01T00:00:00.000Z');
+    // Billed on its start day, saved before the 15th: one whole month.
+    expect(contractFirstInvoiceTotal([fee(3000)], startsAt, saved)).toBe(3000);
+    // Saved after the 15th: two.
+    expect(contractFirstInvoiceTotal([fee(3000)], startsAt, new Date('2026-12-16T00:00:00Z'))).toBe(
+      6000
     );
   });
 
-  it('prorates each fee in advance by its own first period, and leaves out fees in arrears', () => {
+  it('charges each fee in advance by its own first period, and leaves out fees in arrears', () => {
     const startsAt = new Date('2026-11-01T00:00:00Z');
-    // Set up at noon on the start day: half a day into each period.
-    const noon = new Date('2026-11-01T12:00:00Z');
     const fees = [
       { chargeType: 'OneTime' as const, amount: 100 },
-      // 30 days in November.
-      { chargeType: 'Recurring' as const, amount: 3000, billingTiming: 'InAdvance' as const },
-      // 365 days from 1 November 2026.
-      {
-        chargeType: 'Recurring' as const,
-        amount: 3650,
-        interval: 'annual' as const,
-        billingTiming: 'InAdvance' as const,
-      },
-      { chargeType: 'Recurring' as const, amount: 9999, billingTiming: 'InArrears' as const },
+      { ...fee(3000), billingTiming: 'InAdvance' as const },
+      { ...fee(3650, 'annual'), billingTiming: 'InAdvance' as const },
+      { ...fee(9999), billingTiming: 'InArrears' as const },
     ];
-    expect(proratedFirstInvoiceTotal(fees, startsAt, noon)).toBe(100 + 2950 + 3645);
-    expect(firstPeriodShare(startsAt, noon, 12)).toBeCloseTo(364.5 / 365);
+    expect(contractFirstInvoiceTotal(fees, startsAt, new Date('2026-11-01T12:00:00Z'))).toBe(
+      100 + 3000 + 3650
+    );
   });
 
-  it('charges a full month when the account starts on it at midnight', () => {
-    const startsAt = new Date('2026-12-01T00:00:00Z');
-    expect(firstMonthShare(startsAt, new Date('2026-11-20T10:00:00Z'))).toBe(1);
+  it('rounds to the cent once, at the end', () => {
+    // 15 November to 1 January on the 1st: 16/30 of 100 and 100.
+    const startsAt = new Date('2026-11-15T00:00:00Z');
+    expect(firstPeriodCharge(100, startsAt, new Date('2027-01-01T00:00:00Z'), 1, 1)).toBe(153.33);
+    // A day of its own works the same way: 15 to 20 November is 5 of the
+    // 31 days from 20 October, then 20 November to 20 December is whole.
+    expect(firstPeriodCharge(3000, startsAt, new Date('2026-12-20T00:00:00Z'), 1, 20)).toBe(
+      3483.87
+    );
   });
 
   it('ends the first period on the last day of a shorter month', () => {
@@ -568,7 +627,9 @@ describe('draft contracts', () => {
   it('publishes a new contract only with a start date billing accepts', () => {
     expect(draftPublishProblem(draft('2026-12-01T00:00:00Z'), null, now)).toBeNull();
     expect(draftPublishProblem(draft(), null, now)).toBe('no-start');
-    expect(draftPublishProblem(draft('2026-11-01T00:00:00Z'), null, now)).toBe('start-passed');
+    // Up to 31 days back is fine: it's charged from its start.
+    expect(draftPublishProblem(draft('2026-11-01T00:00:00Z'), null, now)).toBeNull();
+    expect(draftPublishProblem(draft('2026-10-01T00:00:00Z'), null, now)).toBe('start-passed');
     expect(draftPublishProblem(draft('2028-01-01T00:00:00Z'), null, now)).toBe('start-too-far');
     // An entitlement without a contract gets one the same way.
     expect(draftPublishProblem(draft('2026-12-01T00:00:00Z'), entitlement(undefined), now)).toBe(
@@ -682,7 +743,35 @@ describe('billing on the invoice day', () => {
       { chargeType: 'Recurring' as const, amount: 300, quantity: 1, interval: 'monthly' as const },
     ];
     // 16 of November's 30 days of the monthly fee, and all of the one-time one.
-    expect(proratedFirstInvoiceTotal(fees, startsAt, startsAt, 1)).toBe(2660);
-    expect(proratedFirstInvoiceTotal(fees, startsAt, startsAt)).toBe(2800);
+    expect(contractFirstInvoiceTotal(fees, startsAt, startsAt, 1)).toBe(2660);
+    expect(contractFirstInvoiceTotal(fees, startsAt, startsAt)).toBe(2800);
+  });
+
+  it('counts renewals from the first billing date on a day of its own', () => {
+    expect(day(feeEndsAt(startsAt, 'monthly', 12, 20))).toBe('2027-11-20');
+    expect(day(nextBillingDate(startsAt, 20, 3))).toBe('2027-01-20');
+  });
+});
+
+describe('draft billing days', () => {
+  const withAnnotations = (annotations: Record<string, string>) =>
+    ({ metadata: { name: 'draft', annotations } }) as ComMiloapisBillingV1Alpha1Offer;
+
+  it("reads a draft's day of its own, and falls back to the start day without a valid one", () => {
+    expect(
+      getDraftBillingDay(
+        withAnnotations({
+          [CONTRACT_BILLING_DAY_ANNOTATION]: 'DayOfMonth',
+          [CONTRACT_BILLING_DAY_OF_MONTH_ANNOTATION]: '12',
+        })
+      )
+    ).toEqual({ billingDay: 'DayOfMonth', billingDayOfMonth: 12 });
+    expect(
+      getDraftBillingDay(withAnnotations({ [CONTRACT_BILLING_DAY_ANNOTATION]: 'DayOfMonth' }))
+    ).toEqual({ billingDay: 'StartDate' });
+    expect(
+      getDraftBillingDay(withAnnotations({ [CONTRACT_BILLING_DAY_ANNOTATION]: 'InvoiceDay' }))
+    ).toEqual({ billingDay: 'InvoiceDay' });
+    expect(getDraftBillingDay(null)).toEqual({ billingDay: 'StartDate' });
   });
 });

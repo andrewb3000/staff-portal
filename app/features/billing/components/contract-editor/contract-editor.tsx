@@ -5,10 +5,12 @@ import {
   getContractState,
   accountInvoiceDay,
   contractInvoiceDay,
+  earliestContractStart,
   getDraftBillingDay,
   getDraftStartsAt,
   localDateForUtcDay,
   parsePeriods,
+  MAX_CONTRACT_BACKDATE_DAYS,
   MAX_CONTRACT_LEAD_DAYS,
   parseAmount,
   startOfUtcDay,
@@ -318,12 +320,16 @@ function ContractEditorForm({
     () => buildContractSchema(isSetup, allowOneTime, now, submitIntent.isDraft, pricedPerContract),
     [isSetup, allowOneTime, now, submitIntent, pricedPerContract]
   );
+  const draftBillingDay = getDraftBillingDay(isSetup ? draft : null);
   const defaultValues: ContractFormValues = {
     fees: defaultFees,
     usage: usageRows.map(toUsageRowValues),
     listFees: listFeeRows.map(toListFeeRowValues),
     startsAt: draftStartsAt ? localDateForUtcDay(draftStartsAt) : undefined,
-    billingDay: isSetup ? getDraftBillingDay(draft) : 'StartDate',
+    billingDay: draftBillingDay.billingDay,
+    billingDayOfMonth: draftBillingDay.billingDayOfMonth
+      ? String(draftBillingDay.billingDayOfMonth)
+      : '',
   };
   const invoiceDay = accountInvoiceDay(account.spec?.paymentTerms);
 
@@ -374,6 +380,11 @@ function ContractEditorForm({
     const startsAt = values.startsAt
       ? toRfc3339(contractStartFromDate(values.startsAt))
       : undefined;
+    // Its own day of the month only goes with DayOfMonth.
+    const billingDayOfMonth =
+      values.billingDay === 'DayOfMonth'
+        ? Number.parseInt(values.billingDayOfMonth, 10)
+        : undefined;
     try {
       if (submitIntent.isDraft()) {
         // A fee change takes effect when it's published, so only a new
@@ -382,6 +393,7 @@ function ContractEditorForm({
           offer,
           startsAt: isSetup ? startsAt : undefined,
           billingDay: isSetup ? values.billingDay : undefined,
+          billingDayOfMonth: isSetup ? billingDayOfMonth : undefined,
         });
         toast.success(t`Draft saved. Nothing is billed until it's published.`);
       } else if (isSetup) {
@@ -389,6 +401,7 @@ function ContractEditorForm({
           entitlementName,
           startsAt: startsAt as string,
           billingDay: values.billingDay,
+          billingDayOfMonth,
           offer,
           draftName,
         });
@@ -454,7 +467,7 @@ function ContractEditorForm({
                   <div className="flex flex-col gap-4">
                     <Form.Field
                       name="startsAt"
-                      description={t`Charges start on this day, in UTC. Today or later.`}
+                      description={t`Charges start on this day, in UTC: up to ${MAX_CONTRACT_BACKDATE_DAYS} days back, or up to a year ahead. A start that has passed is charged from that day on the first invoice.`}
                       required>
                       <ContractStartPicker now={now} />
                     </Form.Field>
@@ -468,9 +481,7 @@ function ContractEditorForm({
                   feeOptions={feeOptions}
                   contractStartsAt={contract?.startsAt}
                   invoiceDay={
-                    isSetup
-                      ? invoiceDay
-                      : contractInvoiceDay(contract?.billingDay, account.spec?.paymentTerms)
+                    isSetup ? invoiceDay : contractInvoiceDay(contract, account.spec?.paymentTerms)
                   }
                   netDays={getEffectiveNetDays(account)}>
                   <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
@@ -535,7 +546,7 @@ const withKeptRefs = (plan: UsagePlan, kept: UsagePlan['refs']): UsagePlan =>
   kept.length > 0 ? { ...plan, refs: [...plan.refs, ...kept] } : plan;
 
 /**
- * A single day, today (UTC) to a year ahead. Form.DatePicker picks a range
+ * A single day, 31 days back (UTC) to a year ahead. Form.DatePicker picks a range
  * and stores a string, so this wires the single-date picker into the field.
  */
 function ContractStartPicker({ now }: { now: Date }) {
@@ -553,7 +564,7 @@ function ContractStartPicker({ now }: { now: Date }) {
       placeholder={t`Pick a date`}
       modal
       commit="immediate"
-      minDate={localDateForUtcDay(today)}
+      minDate={localDateForUtcDay(earliestContractStart(now))}
       maxDate={localDateForUtcDay(
         new Date(today.getTime() + (MAX_CONTRACT_LEAD_DAYS - 1) * 24 * 60 * 60 * 1000)
       )}
