@@ -1,4 +1,4 @@
-import { useUserDetailData } from '../../shared';
+import { useUserDetailData } from '../shared';
 import type { Route } from './+types/audit-logs';
 import {
   createActivityClientConfig,
@@ -17,8 +17,8 @@ export const handle = {
 export const meta: Route.MetaFunction = () => metaObject(t`Audit Logs`);
 
 export default function Page() {
-  const data = useUserDetailData();
-  const userId = data.metadata?.name ?? '';
+  const { user } = useUserDetailData();
+  const userId = user.metadata?.name ?? '';
   const client = useMemo(
     () => new ActivityApiClient(createActivityClientConfig(getUserControlPlanePath(userId))),
     [userId]

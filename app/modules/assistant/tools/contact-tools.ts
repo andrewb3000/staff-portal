@@ -1,4 +1,5 @@
 import { datumGet, datumPost } from './api-helpers';
+import { contactPageHref } from '@/features/contact/lib/contact-routing';
 import { contactRoutes } from '@/utils/config/routes.config';
 import { tool } from 'ai';
 import { z } from 'zod';
@@ -39,7 +40,7 @@ export function createContactTools({ accessToken }: ContactToolDeps) {
                 email: c.spec?.email,
                 givenName: c.spec?.givenName,
                 familyName: c.spec?.familyName,
-                url: contactRoutes.detail(c.metadata?.namespace, c.metadata?.name),
+                url: contactPageHref(c),
               }))
             : [],
           email,

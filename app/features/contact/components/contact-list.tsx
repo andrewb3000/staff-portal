@@ -1,3 +1,6 @@
+import { contactPageHref } from '../lib/contact-routing';
+import { isPlatformUser } from '../lib/contact-user-link';
+import { ContactTypeBadge } from './contact-type-badge';
 import { BadgeState } from '@/components/badge';
 import { DateTime } from '@/components/date';
 import { DialogConfirm } from '@/components/dialog';
@@ -5,7 +8,6 @@ import { DisplayName } from '@/components/display';
 import { ListTable, ListColumnHeader } from '@/features/milo';
 import { contactDeleteMutation } from '@/resources/request/client';
 import { ACTION_ICONS } from '@/utils/config/icons.config';
-import { contactRoutes } from '@/utils/config/routes.config';
 import { createColumnHelper } from '@/utils/table';
 import { ActionItem, DataTable } from '@datum-cloud/datum-ui/data-table';
 import { toast } from '@datum-cloud/datum-ui/toast';
@@ -19,6 +21,10 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
 const columnHelper = createColumnHelper<ComMiloapisNotificationV1Alpha1Contact>();
+
+/** The Type column's value and filter key: a contact linked to a User is a platform user. */
+const contactType = (row: ComMiloapisNotificationV1Alpha1Contact): 'platform-user' | 'prospect' =>
+  isPlatformUser(row) ? 'platform-user' : 'prospect';
 
 export interface ContactListProps {
   queryKeyPrefix: string | string[];
@@ -56,7 +62,7 @@ export function ContactList({
       label: t`Edit`,
       icon: <ACTION_ICONS.edit className="size-4" />,
       onClick: (row) => {
-        navigate(contactRoutes.detail(row.metadata?.namespace ?? '', row.metadata?.name ?? ''));
+        navigate(contactPageHref(row));
       },
     },
     {
@@ -76,20 +82,21 @@ export function ContactList({
       {
         id: 'name',
         header: ({ column }) => <ListColumnHeader column={column} title={t`Name`} />,
-        cell: ({ getValue, row }) => {
-          const contactName = row.original.metadata?.name ?? '';
-          return (
-            <DisplayName
-              displayName={getValue()}
-              to={contactRoutes.detail(row.original.metadata?.namespace ?? '', contactName)}
-            />
-          );
-        },
+        // Platform users open on the user page; prospects on the contact page.
+        cell: ({ getValue, row }) => (
+          <DisplayName displayName={getValue()} to={contactPageHref(row.original)} />
+        ),
       }
     ),
     columnHelper.accessor('spec.email', {
       header: ({ column }) => <ListColumnHeader column={column} title={t`Email`} />,
       cell: ({ getValue }) => getValue(),
+    }),
+    columnHelper.accessor(contactType, {
+      id: 'type',
+      header: ({ column }) => <ListColumnHeader column={column} title={t`Type`} />,
+      meta: { cellClassName: 'w-px whitespace-nowrap' },
+      cell: ({ row }) => <ContactTypeBadge contact={row.original} />,
     }),
     columnHelper.accessor('status', {
       header: ({ column }) => <ListColumnHeader column={column} title={t`Status`} />,
@@ -165,6 +172,19 @@ export function ContactList({
               '',
           },
           { id: 'email', label: t`Email`, type: 'text', accessor: 'spec.email' },
+          {
+            id: 'type',
+            label: t`Type`,
+            type: 'enum',
+            accessor: contactType,
+            options: [
+              {
+                value: 'platform-user',
+                label: <ContactTypeBadge type="platform-user" />,
+              },
+              { value: 'prospect', label: <ContactTypeBadge type="prospect" /> },
+            ],
+          },
           {
             id: 'status',
             label: t`Status`,

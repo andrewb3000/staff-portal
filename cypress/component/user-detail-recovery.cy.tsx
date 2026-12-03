@@ -1,7 +1,7 @@
 import { emailVerificationState, UserIdentityCard, UserRecoveryLinksDialog } from '@/features/user';
 import { httpClient } from '@/modules/axios/axios.client';
 import { AppProvider } from '@/providers/app.provider';
-import UserDetailPage from '@/routes/customer/user/detail/index';
+import UserAccountRiskPage from '@/routes/customer/user/detail/account-risk';
 import { RHFAdapter } from '@datum-cloud/datum-ui/form/adapters/rhf';
 import { i18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
@@ -329,7 +329,7 @@ describe('Account recovery on the user detail page', () => {
       cy.intercept('GET', '**/platformaccesses*', proxyList([]));
       cy.intercept('POST', '**/graphql*', { statusCode: 200, body: { data: { sessions: [] } } });
 
-      // The page reads its user from useRouteLoaderData('user-detail'), so the route has
+      // The Account & Risk tab reads its user from useRouteLoaderData('user-detail'), so the route has
       // to carry that id — which is why this builds its own data router rather than using
       // the shared RemixStub.
       client.setConfig({ axios: httpClient });
@@ -343,8 +343,14 @@ describe('Account recovery on the user detail page', () => {
               {
                 id: 'user-detail',
                 index: true,
-                loader: () => userWith(emailVerification),
-                element: <UserDetailPage />,
+                // Same shape as the user page layout's loader.
+                loader: () => ({
+                  user: userWith(emailVerification),
+                  primaryContact: null,
+                  extraContacts: [],
+                  contactsError: false,
+                }),
+                element: <UserAccountRiskPage />,
               },
             ],
           },

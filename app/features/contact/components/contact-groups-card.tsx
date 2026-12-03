@@ -18,11 +18,15 @@ import { toast } from '@datum-cloud/datum-ui/toast';
 import { Text } from '@datum-cloud/datum-ui/typography';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useQueryClient } from '@tanstack/react-query';
+import { Link2Off } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
 type Props = {
-  contactName: string;
+  /** The contact's name, or empty when the person has no linked contact. */
+  contactName?: string;
+  /** The contact's namespace, for adding it to a group. */
+  contactNamespace?: string;
   className?: string;
 };
 
@@ -31,7 +35,7 @@ type Props = {
  * Add via the group picker, remove per row with confirmation (#761). The full
  * table stays on the Contact groups tab.
  */
-export function ContactGroupsCard({ contactName, className }: Props) {
+export function ContactGroupsCard({ contactName = '', contactNamespace, className }: Props) {
   const { t } = useLingui();
   const queryClient = useQueryClient();
   const query = useContactGroupMembershipListQuery(contactName);
@@ -45,9 +49,25 @@ export function ContactGroupsCard({ contactName, className }: Props) {
   return (
     <SectionCard
       title={<Trans>Contact groups</Trans>}
-      action={<AddToGroupDialog contactName={contactName} variant="card" />}
+      action={
+        contactName ? (
+          <AddToGroupDialog
+            contactName={contactName}
+            contactNamespace={contactNamespace}
+            variant="card"
+          />
+        ) : undefined
+      }
       className={className}>
-      {query.isLoading ? (
+      {!contactName ? (
+        <EmptyState
+          icon={Link2Off}
+          title={<Trans>No linked contact</Trans>}
+          description={
+            <Trans>Contact groups belong to a contact, and none is linked to this user.</Trans>
+          }
+        />
+      ) : query.isLoading ? (
         <div className="flex flex-col gap-2" aria-busy="true">
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-6 w-full" />

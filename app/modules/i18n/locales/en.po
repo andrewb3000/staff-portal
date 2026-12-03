@@ -677,6 +677,10 @@ msgstr "{unread, plural, one {# project's audit log couldn't be read.} other {# 
 msgid "{unread, plural, one {# project's events couldn't be read, so this list may be incomplete.} other {# projects' events couldn't be read, so this list may be incomplete.}}"
 msgstr "{unread, plural, one {# project's events couldn't be read, so this list may be incomplete.} other {# projects' events couldn't be read, so this list may be incomplete.}}"
 
+#: app/features/contact/components/timeline/timeline-item.tsx:212
+msgid "{verb} {target}"
+msgstr "{verb} {target}"
+
 #: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:269
 msgid "{what}: {amount}"
 msgstr "{what}: {amount}"
@@ -812,7 +816,7 @@ msgstr "61+ days overdue"
 msgid "A charge can't be changed, so to correct one, remove it and add another."
 msgstr "A charge can't be changed, so to correct one, remove it and add another."
 
-#: app/features/contact/components/contact-form.tsx:143
+#: app/features/contact/components/contact-form.tsx:144
 msgid "A contact with this email already exists."
 msgstr "A contact with this email already exists."
 
@@ -871,6 +875,7 @@ msgid "A whole number of days, from {MIN_DAYS_UNTIL_DUE} to {MAX_DAYS_UNTIL_DUE}
 msgstr "A whole number of days, from {MIN_DAYS_UNTIL_DUE} to {MAX_DAYS_UNTIL_DUE}."
 
 #: app/features/contact/components/contact-about-card.tsx:22
+#: app/routes/customer/user/detail/overview.tsx:35
 msgid "About"
 msgstr "About"
 
@@ -894,17 +899,22 @@ msgstr "Access denied — IAM role pending."
 msgid "Access revoked"
 msgstr "Access revoked"
 
-#: app/routes/customer/user/detail/index.tsx:224
+#: app/routes/customer/user/detail/account-risk.tsx:228
 #: app/routes/customer/user/index.tsx:153
 #: app/routes/customer/user/index.tsx:304
 msgid "Access State"
 msgstr "Access State"
 
 #: app/features/contact/components/timeline/timeline-filters.tsx:18
+#: app/features/contact/components/timeline/timeline-item.tsx:222
 #: app/features/organization/components/org-account-card.tsx:106
 #: app/features/project/components/project-billing-card.tsx:49
 msgid "Account"
 msgstr "Account"
+
+#: app/routes/customer/user/detail/account-risk.tsx:72
+msgid "Account & Risk"
+msgstr "Account & Risk"
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-attention-banner.tsx:392
 msgid "Account attention"
@@ -923,7 +933,7 @@ msgstr "Account ID Key"
 msgid "Account Identities"
 msgstr "Account Identities"
 
-#: app/routes/customer/user/detail/index.tsx:352
+#: app/routes/customer/user/detail/account-risk.tsx:356
 msgid "Account Management"
 msgstr "Account Management"
 
@@ -951,6 +961,7 @@ msgstr "Action"
 #: app/features/activity/components/activity-list.tsx:454
 #: app/features/activity/components/activity-list.tsx:520
 #: app/features/billing/components/billing-account-dashboard/billing-account-charges-card.tsx:239
+#: app/features/contact/components/timeline/timeline-filters.tsx:84
 msgid "Actions"
 msgstr "Actions"
 
@@ -984,7 +995,6 @@ msgstr "active since <0/>"
 #: app/routes/customer/billing-account/detail/activity.tsx:26
 #: app/routes/customer/organization/detail/activity/layout.tsx:5
 #: app/routes/customer/project/detail/activity/layout.tsx:5
-#: app/routes/customer/user/detail/activity/layout.tsx:5
 #: app/routes/marketing/contact/detail/activity.tsx:25
 #: app/routes/operation/activity/layout.tsx:12
 #: app/routes/operation/activity/layout.tsx:69
@@ -992,14 +1002,14 @@ msgid "Activity"
 msgstr "Activity"
 
 #: app/features/contact/components/add-to-group-dialog.tsx:93
+#: app/features/contact/components/contact-groups-table.tsx:149
+#: app/features/contact/components/contact-groups-table.tsx:171
+#: app/features/contact/components/contact-notes-table.tsx:157
 #: app/routes/admin/group/detail/member.tsx:152
 #: app/routes/admin/group/detail/member.tsx:175
 #: app/routes/marketing/contact-group/detail/member.tsx:335
 #: app/routes/marketing/contact-group/detail/member.tsx:361
 #: app/routes/marketing/contact-group/index.tsx:205
-#: app/routes/marketing/contact/detail/group.tsx:149
-#: app/routes/marketing/contact/detail/group.tsx:171
-#: app/routes/marketing/contact/detail/notes.tsx:157
 #: app/routes/marketing/contact/index.tsx:32
 msgid "Add"
 msgstr "Add"
@@ -1022,8 +1032,8 @@ msgstr "Add a fee, or tick something on the price list."
 msgid "Add a note"
 msgstr "Add a note"
 
+#: app/features/contact/components/contact-notes-table.tsx:165
 #: app/features/contact/components/timeline/note-composer.tsx:47
-#: app/routes/marketing/contact/detail/notes.tsx:165
 msgid "Add a note about this contact… (visible to staff only)"
 msgstr "Add a note about this contact… (visible to staff only)"
 
@@ -1060,9 +1070,9 @@ msgstr "Add Group"
 msgid "Add Member"
 msgstr "Add Member"
 
+#: app/features/contact/components/contact-notes-table.tsx:149
+#: app/features/contact/components/contact-notes-table.tsx:156
 #: app/features/contact/components/timeline/note-composer.tsx:56
-#: app/routes/marketing/contact/detail/notes.tsx:149
-#: app/routes/marketing/contact/detail/notes.tsx:156
 msgid "Add note"
 msgstr "Add note"
 
@@ -1087,7 +1097,7 @@ msgid "Add the first note below to start tracking context."
 msgstr "Add the first note below to start tracking context."
 
 #: app/features/contact/components/add-to-group-dialog.tsx:92
-#: app/routes/marketing/contact/detail/group.tsx:170
+#: app/features/contact/components/contact-groups-table.tsx:170
 msgid "Add to Contact Group"
 msgstr "Add to Contact Group"
 
@@ -1103,8 +1113,8 @@ msgstr "Add Trigger"
 msgid "Added"
 msgstr "Added"
 
+#: app/features/contact/components/contact-notes-table.tsx:100
 #: app/features/notes/components/notes-card.tsx:134
-#: app/routes/marketing/contact/detail/notes.tsx:100
 msgid "Added by"
 msgstr "Added by"
 
@@ -1117,7 +1127,7 @@ msgid "Added by staff, shared"
 msgstr "Added by staff, shared"
 
 #. placeholder {0}: event.group
-#: app/features/contact/components/timeline/timeline-item.tsx:75
+#: app/features/contact/components/timeline/timeline-item.tsx:125
 msgid "Added to contact group “{0}”"
 msgstr "Added to contact group “{0}”"
 
@@ -1262,6 +1272,10 @@ msgstr "Already invoiced"
 msgid "Also kept as it is, because it isn't on the price list: {0}."
 msgstr "Also kept as it is, because it isn't on the price list: {0}."
 
+#: app/features/user/components/user-linked-contact-card.tsx:91
+msgid "Also linked to this user:"
+msgstr "Also linked to this user:"
+
 #: app/features/billing/components/default-offer-card.tsx:100
 msgid "Also move accounts currently on \"{currentDefault}\" to this Offer"
 msgstr "Also move accounts currently on \"{currentDefault}\" to this Offer"
@@ -1364,7 +1378,7 @@ msgstr "Application declined"
 msgid "Application Load Balancer"
 msgstr "Application Load Balancer"
 
-#: app/components/app-search/search-results.tsx:309
+#: app/components/app-search/search-results.tsx:310
 msgid "Application Load Balancers"
 msgstr "Application Load Balancers"
 
@@ -1431,7 +1445,7 @@ msgid "Are you sure you want to delete {0} contact groups? This action cannot be
 msgstr "Are you sure you want to delete {0} contact groups? This action cannot be undone."
 
 #. placeholder {0}: selectedContact?.metadata?.name ?? ''
-#: app/features/contact/components/contact-list.tsx:133
+#: app/features/contact/components/contact-list.tsx:140
 msgid "Are you sure you want to delete contact \"{0}\"? This action cannot be undone."
 msgstr "Are you sure you want to delete contact \"{0}\"? This action cannot be undone."
 
@@ -1483,22 +1497,22 @@ msgstr "Are you sure you want to delete the fraud policy \"{0}\"? This will disa
 msgid "Are you sure you want to delete this fraud evaluation? This action cannot be undone."
 msgstr "Are you sure you want to delete this fraud evaluation? This action cannot be undone."
 
-#: app/routes/marketing/contact/detail/notes.tsx:189
+#: app/features/contact/components/contact-notes-table.tsx:189
 msgid "Are you sure you want to delete this note? This action cannot be undone."
 msgstr "Are you sure you want to delete this note? This action cannot be undone."
 
 #. placeholder {0}: data.spec?.givenName ?? ''
 #. placeholder {1}: data.spec?.familyName ?? ''
-#: app/routes/customer/user/detail/index.tsx:512
+#: app/routes/customer/user/detail/account-risk.tsx:516
 msgid "Are you sure you want to delete user \"{0} {1}\"? This action cannot be undone."
 msgstr "Are you sure you want to delete user \"{0} {1}\"? This action cannot be undone."
 
-#: app/features/contact/components/contact-groups-card.tsx:100
+#: app/features/contact/components/contact-groups-card.tsx:120
 msgid "Are you sure you want to remove this contact from \"{removingName}\"? This action cannot be undone."
 msgstr "Are you sure you want to remove this contact from \"{removingName}\"? This action cannot be undone."
 
 #. placeholder {0}: selectedGroup?.contactGroup?.spec?.displayName ?? ''
-#: app/routes/marketing/contact/detail/group.tsx:157
+#: app/features/contact/components/contact-groups-table.tsx:157
 msgid "Are you sure you want to remove this contact from the contact group \"{0}\"? This action cannot be undone."
 msgstr "Are you sure you want to remove this contact from the contact group \"{0}\"? This action cannot be undone."
 
@@ -1520,12 +1534,12 @@ msgstr "Assign a billing account to this project to track usage."
 msgid "Assigned nameservers"
 msgstr "Assigned nameservers"
 
-#: app/features/contact/components/contact-form.tsx:222
+#: app/features/contact/components/contact-form.tsx:223
 #: app/routes/marketing/contact-group/detail/member.tsx:103
 msgid "Associate with User"
 msgstr "Associate with User"
 
-#: app/features/contact/components/contact-form.tsx:166
+#: app/features/contact/components/contact-form.tsx:167
 msgid "Associated with User: "
 msgstr "Associated with User: "
 
@@ -1537,8 +1551,8 @@ msgstr "Audit logs"
 #: app/routes/customer/organization/detail/activity/audit-logs.tsx:17
 #: app/routes/customer/project/detail/activity/audit-logs.tsx:14
 #: app/routes/customer/project/detail/activity/audit-logs.tsx:17
-#: app/routes/customer/user/detail/activity/audit-logs.tsx:14
-#: app/routes/customer/user/detail/activity/audit-logs.tsx:17
+#: app/routes/customer/user/detail/audit-logs.tsx:14
+#: app/routes/customer/user/detail/audit-logs.tsx:17
 #: app/routes/operation/activity/audit-logs.tsx:11
 #: app/routes/operation/activity/audit-logs.tsx:14
 #: app/routes/operation/activity/layout.tsx:27
@@ -1736,6 +1750,10 @@ msgstr "Business name is too long (256 characters max)"
 msgid "by"
 msgstr "by"
 
+#: app/features/contact/components/timeline/timeline-item.tsx:146
+msgid "By {actor}"
+msgstr "By {actor}"
+
 #: app/features/billing/components/charges/add-charge-dialog.tsx:1119
 msgid "By payment terms"
 msgstr "By payment terms"
@@ -1743,6 +1761,14 @@ msgstr "By payment terms"
 #: app/features/billing/components/charges/add-charge-dialog.tsx:1119
 msgid "By payment terms (Net {netDays})"
 msgstr "By payment terms (Net {netDays})"
+
+#: app/features/contact/components/timeline/timeline-item.tsx:144
+msgid "By staff ({actor})"
+msgstr "By staff ({actor})"
+
+#: app/features/contact/components/timeline/timeline-item.tsx:142
+msgid "By the system ({actor})"
+msgstr "By the system ({actor})"
 
 #. placeholder {0}: formatUtcDayTime(until)
 #: app/features/billing/lib/charges.ts:1004
@@ -1777,9 +1803,14 @@ msgstr "Can't go below {floor} here"
 #: app/features/billing/components/payment-terms.tsx:498
 #: app/features/contact-group/components/contact-group-form.tsx:97
 #: app/features/contact/components/add-to-group-dialog.tsx:94
-#: app/features/contact/components/contact-form.tsx:249
-#: app/features/contact/components/contact-groups-card.tsx:102
-#: app/features/contact/components/contact-list.tsx:135
+#: app/features/contact/components/contact-form.tsx:250
+#: app/features/contact/components/contact-groups-card.tsx:122
+#: app/features/contact/components/contact-groups-table.tsx:159
+#: app/features/contact/components/contact-groups-table.tsx:172
+#: app/features/contact/components/contact-list.tsx:142
+#: app/features/contact/components/contact-notes-table.tsx:158
+#: app/features/contact/components/contact-notes-table.tsx:176
+#: app/features/contact/components/contact-notes-table.tsx:191
 #: app/features/feature-flags/components/feature-flag-list.tsx:230
 #: app/features/fraud/policy/policy-form.tsx:314
 #: app/features/group/group-dialogs.tsx:71
@@ -1807,17 +1838,12 @@ msgstr "Can't go below {floor} here"
 #: app/routes/customer/fraud/providers/detail.tsx:189
 #: app/routes/customer/fraud/providers/index.tsx:127
 #: app/routes/customer/organization/detail/member.tsx:84
-#: app/routes/customer/user/detail/index.tsx:418
+#: app/routes/customer/user/detail/account-risk.tsx:422
 #: app/routes/customer/user/index.tsx:206
 #: app/routes/marketing/contact-group/detail/member.tsx:345
 #: app/routes/marketing/contact-group/detail/member.tsx:362
 #: app/routes/marketing/contact-group/index.tsx:115
 #: app/routes/marketing/contact-group/index.tsx:134
-#: app/routes/marketing/contact/detail/group.tsx:159
-#: app/routes/marketing/contact/detail/group.tsx:172
-#: app/routes/marketing/contact/detail/notes.tsx:158
-#: app/routes/marketing/contact/detail/notes.tsx:176
-#: app/routes/marketing/contact/detail/notes.tsx:191
 #: app/routes/profile/session.tsx:105
 msgid "Cancel"
 msgstr "Cancel"
@@ -2141,7 +2167,7 @@ msgstr "Configuration"
 msgid "Configuring DNS"
 msgstr "Configuring DNS"
 
-#: app/routes/customer/user/detail/index.tsx:426
+#: app/routes/customer/user/detail/account-risk.tsx:430
 msgid "Confirm"
 msgstr "Confirm"
 
@@ -2177,7 +2203,7 @@ msgstr "Consumers"
 msgid "Contact"
 msgstr "Contact"
 
-#: app/features/contact/components/timeline/timeline-item.tsx:84
+#: app/features/contact/components/timeline/timeline-item.tsx:239
 msgid "Contact created"
 msgstr "Contact created"
 
@@ -2185,11 +2211,11 @@ msgstr "Contact created"
 msgid "Contact created and added to the contact group"
 msgstr "Contact created and added to the contact group"
 
-#: app/features/contact/components/contact-form.tsx:111
+#: app/features/contact/components/contact-form.tsx:112
 msgid "Contact created successfully"
 msgstr "Contact created successfully"
 
-#: app/features/contact/components/contact-list.tsx:142
+#: app/features/contact/components/contact-list.tsx:149
 msgid "Contact deleted successfully"
 msgstr "Contact deleted successfully"
 
@@ -2205,7 +2231,7 @@ msgid "Contact email"
 msgstr "Contact email"
 
 #: app/features/contact/components/add-to-group-dialog.tsx:75
-#: app/routes/marketing/contact/detail/group.tsx:139
+#: app/features/contact/components/contact-groups-table.tsx:139
 msgid "Contact group added successfully"
 msgstr "Contact group added successfully"
 
@@ -2223,7 +2249,7 @@ msgid "Contact Group Information"
 msgstr "Contact Group Information"
 
 #: app/features/contact/components/add-to-group-dialog.tsx:61
-#: app/routes/marketing/contact/detail/group.tsx:125
+#: app/features/contact/components/contact-groups-table.tsx:125
 msgid "Contact group is required"
 msgstr "Contact group is required"
 
@@ -2231,22 +2257,29 @@ msgstr "Contact group is required"
 msgid "Contact group updated successfully"
 msgstr "Contact group updated successfully"
 
-#: app/features/contact/components/contact-groups-card.tsx:47
+#: app/features/contact/components/contact-groups-card.tsx:51
+#: app/features/contact/components/contact-overview-summary.tsx:132
 #: app/features/contact/components/timeline/timeline-filters.tsx:17
-#: app/routes/marketing/contact/detail/index.tsx:145
+#: app/features/user/components/user-linked-contact-card.tsx:68
+#: app/routes/customer/user/detail/overview.tsx:99
 msgid "Contact groups"
 msgstr "Contact groups"
 
+#: app/routes/customer/user/detail/contact-groups.tsx:9
 #: app/routes/marketing/breadcrumb-switchers.tsx:7
 #: app/routes/marketing/contact-group/index.tsx:29
 #: app/routes/marketing/contact-group/layout.tsx:8
-#: app/routes/marketing/contact/detail/group.tsx:28
+#: app/routes/marketing/contact/detail/group.tsx:7
 msgid "Contact Groups"
 msgstr "Contact Groups"
 
 #: app/routes/marketing/contact-group/create.tsx:10
 msgid "Contact Groups - Create"
 msgstr "Contact Groups - Create"
+
+#: app/features/contact/components/contact-groups-card.tsx:67
+msgid "Contact groups belong to a contact, and none is linked to this user."
+msgstr "Contact groups belong to a contact, and none is linked to this user."
 
 #: app/routes/marketing/contact/create.tsx:25
 msgid "Contact Information"
@@ -2257,12 +2290,11 @@ msgstr "Contact Information"
 msgid "Contact name"
 msgstr "Contact name"
 
-#: app/features/contact/components/contact-form.tsx:78
+#: app/features/contact/components/contact-form.tsx:79
 msgid "Contact updated successfully"
 msgstr "Contact updated successfully"
 
-#: app/components/app-search/search-results.tsx:337
-#: app/routes/customer/user/detail/contacts.tsx:9
+#: app/components/app-search/search-results.tsx:338
 #: app/routes/marketing/breadcrumb-switchers.tsx:6
 #: app/routes/marketing/contact/index.tsx:14
 #: app/routes/marketing/contact/layout.tsx:8
@@ -2312,7 +2344,7 @@ msgstr "Contract starts"
 msgid "Contract value"
 msgstr "Contract value"
 
-#: app/routes/customer/user/detail/index.tsx:369
+#: app/routes/customer/user/detail/account-risk.tsx:373
 msgid "Controls whether this user can sign in and access the platform. Suspending or rejecting requires a reason."
 msgstr "Controls whether this user can sign in and access the platform. Suspending or rejecting requires a reason."
 
@@ -2348,6 +2380,14 @@ msgstr "Could not load service pricings"
 msgid "Could not load test results"
 msgstr "Could not load test results"
 
+#: app/features/user/components/user-linked-contact-state.tsx:25
+msgid "Could not load the linked contact"
+msgstr "Could not load the linked contact"
+
+#: app/features/contact/components/timeline/contact-timeline.tsx:124
+msgid "Could not load the user's actions."
+msgstr "Could not load the user's actions."
+
 #: app/features/organization/components/org-usage-card.tsx:76
 #: app/features/project/components/project-usage-card.tsx:100
 msgid "Could not load usage"
@@ -2376,6 +2416,10 @@ msgstr "Couldn't load"
 #: app/features/billing/components/contract-editor/contract-editor.tsx:175
 msgid "Couldn't load {0}, so the contract can't be changed safely right now."
 msgstr "Couldn't load {0}, so the contract can't be changed safely right now."
+
+#: app/features/contact/components/timeline/timeline-item.tsx:164
+msgid "Couldn't load access history, so this shows the current state and when it was last set."
+msgstr "Couldn't load access history, so this shows the current state and when it was last set."
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-charges-card.tsx:462
 msgid "Couldn't load charges"
@@ -2506,7 +2550,7 @@ msgstr "Counts for resources in this project"
 #: app/features/activity/components/activity-list.tsx:369
 #: app/features/activity/components/activity-list.tsx:459
 #: app/features/contact-group/components/contact-group-form.tsx:103
-#: app/features/contact/components/contact-form.tsx:255
+#: app/features/contact/components/contact-form.tsx:256
 #: app/features/fraud/policy/policy-form.tsx:317
 #: app/features/group/group-dialogs.tsx:70
 #: app/features/quota/components/create-grant-dialog.tsx:96
@@ -2561,8 +2605,9 @@ msgstr "created"
 #: app/features/billing/components/billing-account-list.tsx:239
 #: app/features/billing/components/billing-account-list.tsx:317
 #: app/features/contact/components/contact-about-card.tsx:32
-#: app/features/contact/components/contact-list.tsx:111
-#: app/features/contact/components/contact-list.tsx:182
+#: app/features/contact/components/contact-list.tsx:118
+#: app/features/contact/components/contact-list.tsx:202
+#: app/features/contact/components/contact-notes-table.tsx:105
 #: app/features/dns/components/dns-zone-list.tsx:126
 #: app/features/domain/components/domain-list.tsx:108
 #: app/features/edge/components/detail/edge-general-card.tsx:50
@@ -2573,6 +2618,7 @@ msgstr "created"
 #: app/features/project/components/project-details-card.tsx:52
 #: app/features/quota/components/quota-grant-list.tsx:159
 #: app/features/user/components/user-identity-card.tsx:262
+#: app/features/user/components/user-linked-contact-card.tsx:78
 #: app/routes/admin/group/detail/index.tsx:62
 #: app/routes/admin/group/detail/member.tsx:127
 #: app/routes/admin/group/index.tsx:75
@@ -2592,12 +2638,12 @@ msgstr "created"
 #: app/routes/customer/project/index.tsx:242
 #: app/routes/customer/resource/index.tsx:359
 #: app/routes/customer/resource/index.tsx:416
-#: app/routes/customer/user/detail/index.tsx:228
+#: app/routes/customer/user/detail/account-risk.tsx:232
+#: app/routes/customer/user/detail/overview.tsx:43
 #: app/routes/customer/user/index.tsx:158
 #: app/routes/customer/user/index.tsx:327
 #: app/routes/marketing/contact-group/index.tsx:91
 #: app/routes/marketing/contact-group/index.tsx:258
-#: app/routes/marketing/contact/detail/notes.tsx:105
 #: app/routes/profile/session.tsx:72
 msgid "Created"
 msgstr "Created"
@@ -2746,7 +2792,7 @@ msgstr "Decided"
 #: app/features/fraud/detail/evaluation-sections.tsx:661
 #: app/routes/customer/fraud/index.tsx:148
 #: app/routes/customer/fraud/index.tsx:285
-#: app/routes/customer/user/detail/index.tsx:316
+#: app/routes/customer/user/detail/account-risk.tsx:320
 msgid "Decision"
 msgstr "Decision"
 
@@ -2805,8 +2851,12 @@ msgstr "Degraded"
 #: app/components/danger-zone-card/index.tsx:64
 #: app/features/activity/components/activity-list.tsx:372
 #: app/features/activity/components/activity-list.tsx:462
-#: app/features/contact/components/contact-list.tsx:63
-#: app/features/contact/components/contact-list.tsx:134
+#: app/features/contact/components/contact-groups-table.tsx:71
+#: app/features/contact/components/contact-groups-table.tsx:158
+#: app/features/contact/components/contact-list.tsx:69
+#: app/features/contact/components/contact-list.tsx:141
+#: app/features/contact/components/contact-notes-table.tsx:83
+#: app/features/contact/components/contact-notes-table.tsx:190
 #: app/features/fraud/policy/policy-detail.tsx:325
 #: app/features/quota/components/quota-grant-list.tsx:170
 #: app/features/quota/components/quota-grant-list.tsx:191
@@ -2824,10 +2874,6 @@ msgstr "Degraded"
 #: app/routes/marketing/contact-group/index.tsx:54
 #: app/routes/marketing/contact-group/index.tsx:114
 #: app/routes/marketing/contact-group/index.tsx:133
-#: app/routes/marketing/contact/detail/group.tsx:71
-#: app/routes/marketing/contact/detail/group.tsx:158
-#: app/routes/marketing/contact/detail/notes.tsx:83
-#: app/routes/marketing/contact/detail/notes.tsx:190
 #: app/routes/profile/session.tsx:40
 #: app/routes/profile/session.tsx:104
 msgid "Delete"
@@ -2864,7 +2910,7 @@ msgstr "Delete {itemType}"
 msgid "Delete Collection"
 msgstr "Delete Collection"
 
-#: app/features/contact/components/contact-list.tsx:132
+#: app/features/contact/components/contact-list.tsx:139
 msgid "Delete Contact"
 msgstr "Delete Contact"
 
@@ -2898,7 +2944,7 @@ msgstr "Delete Group"
 msgid "Delete Member"
 msgstr "Delete Member"
 
-#: app/routes/marketing/contact/detail/notes.tsx:188
+#: app/features/contact/components/contact-notes-table.tsx:188
 msgid "Delete note"
 msgstr "Delete note"
 
@@ -2925,8 +2971,8 @@ msgstr "Delete Provider"
 msgid "Delete Session"
 msgstr "Delete Session"
 
-#: app/routes/customer/user/detail/index.tsx:509
-#: app/routes/customer/user/detail/index.tsx:511
+#: app/routes/customer/user/detail/account-risk.tsx:513
+#: app/routes/customer/user/detail/account-risk.tsx:515
 msgid "Delete User"
 msgstr "Delete User"
 
@@ -2949,7 +2995,7 @@ msgid "Deletion started"
 msgstr "Deletion started"
 
 #: app/features/contact/components/contact-emails-card.tsx:48
-#: app/features/contact/components/timeline/timeline-item.tsx:59
+#: app/features/contact/components/timeline/timeline-item.tsx:98
 #: app/features/email/components/email-list.tsx:67
 msgid "Delivered"
 msgstr "Delivered"
@@ -3136,7 +3182,7 @@ msgstr "DNS Zone"
 msgid "DNS zones"
 msgstr "DNS zones"
 
-#: app/components/app-search/search-results.tsx:272
+#: app/components/app-search/search-results.tsx:273
 #: app/routes/customer/resource/dns/index.tsx:10
 #: app/routes/customer/resource/dns/layout.tsx:5
 msgid "DNS Zones"
@@ -3165,7 +3211,7 @@ msgstr "Domain First Seen"
 msgid "Domain verification is in progress. This may take a few minutes."
 msgstr "Domain verification is in progress. This may take a few minutes."
 
-#: app/components/app-search/search-results.tsx:235
+#: app/components/app-search/search-results.tsx:236
 #: app/features/organization/components/org-health-strip.tsx:59
 #: app/features/project/components/project-resources-card.tsx:74
 #: app/routes/customer/organization/detail/domain.tsx:9
@@ -3254,14 +3300,14 @@ msgstr "Each routing rule has its own pool, weighted within the rule."
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-draft-card.tsx:117
 #: app/features/billing/components/billing-account-dashboard/billing-account-details-cards.tsx:46
-#: app/features/contact/components/contact-list.tsx:56
+#: app/features/contact/components/contact-list.tsx:62
+#: app/features/contact/components/contact-notes-table.tsx:78
 #: app/features/contact/components/edit-contact-dialog.tsx:39
 #: app/features/fraud/policy/policy-detail.tsx:318
 #: app/routes/admin/group/detail/index.tsx:79
 #: app/routes/admin/offer/detail.tsx:299
 #: app/routes/customer/fraud/providers/index.tsx:42
 #: app/routes/marketing/contact-group/index.tsx:49
-#: app/routes/marketing/contact/detail/notes.tsx:78
 msgid "Edit"
 msgstr "Edit"
 
@@ -3299,7 +3345,7 @@ msgstr "Edit Fraud Provider"
 msgid "Edit Group"
 msgstr "Edit Group"
 
-#: app/routes/marketing/contact/detail/notes.tsx:174
+#: app/features/contact/components/contact-notes-table.tsx:174
 msgid "Edit note"
 msgstr "Edit note"
 
@@ -3312,7 +3358,7 @@ msgstr "Edit or add"
 msgid "Edit Quota"
 msgstr "Edit Quota"
 
-#: app/routes/marketing/contact/detail/index.tsx:80
+#: app/features/contact/components/contact-overview-summary.tsx:80
 msgid "editor of {editorCount}"
 msgstr "editor of {editorCount}"
 
@@ -3322,17 +3368,18 @@ msgstr "Education or research"
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-details-cards.tsx:64
 #: app/features/contact/components/contact-about-card.tsx:30
-#: app/features/contact/components/contact-form.tsx:136
-#: app/features/contact/components/contact-list.tsx:91
-#: app/features/contact/components/contact-list.tsx:167
-#: app/features/contact/components/timeline/timeline-item.tsx:51
+#: app/features/contact/components/contact-form.tsx:137
+#: app/features/contact/components/contact-list.tsx:92
+#: app/features/contact/components/contact-list.tsx:174
+#: app/features/contact/components/timeline/timeline-item.tsx:80
 #: app/features/organization/components/org-account-card.tsx:154
 #: app/features/organization/components/org-contact-card.tsx:52
 #: app/features/organization/components/org-members-preview-card.tsx:57
 #: app/routes/customer/fraud/index.tsx:124
 #: app/routes/customer/fraud/index.tsx:265
 #: app/routes/customer/organization/detail/member.tsx:120
-#: app/routes/customer/user/detail/index.tsx:220
+#: app/routes/customer/user/detail/account-risk.tsx:224
+#: app/routes/customer/user/detail/overview.tsx:41
 #: app/routes/customer/user/index.tsx:134
 #: app/routes/customer/user/index.tsx:244
 #: app/routes/customer/user/index.tsx:301
@@ -3341,10 +3388,10 @@ msgid "Email"
 msgstr "Email"
 
 #: app/features/contact/components/contact-emails-card.tsx:56
+#: app/features/contact/components/contact-overview-summary.tsx:137
 #: app/routes/customer/project/detail/email-activity.tsx:8
 #: app/routes/customer/user/detail/email-activity.tsx:9
 #: app/routes/marketing/contact/detail/emails.tsx:9
-#: app/routes/marketing/contact/detail/index.tsx:150
 #: app/routes/operation/email-activity/layout.tsx:5
 msgid "Email Activity"
 msgstr "Email Activity"
@@ -3357,7 +3404,7 @@ msgstr "Email addresses for GitHub identities should be updated through GitHub"
 msgid "Email delivery"
 msgstr "Email delivery"
 
-#: app/routes/customer/user/detail/index.tsx:278
+#: app/routes/customer/user/detail/account-risk.tsx:282
 msgid "Email Domain"
 msgstr "Email Domain"
 
@@ -3373,11 +3420,11 @@ msgstr "Email HTML preview"
 msgid "Email is required"
 msgstr "Email is required"
 
-#: app/routes/customer/user/detail/index.tsx:476
+#: app/routes/customer/user/detail/account-risk.tsx:480
 msgid "Email not verified — ask the user to sign up again to get a fresh verification link"
 msgstr "Email not verified — ask the user to sign up again to get a fresh verification link"
 
-#: app/features/contact/components/timeline/timeline-item.tsx:52
+#: app/features/contact/components/timeline/timeline-item.tsx:83
 msgid "Email sent · “{subject}”"
 msgstr "Email sent · “{subject}”"
 
@@ -3385,7 +3432,7 @@ msgstr "Email sent · “{subject}”"
 msgid "Emails"
 msgstr "Emails"
 
-#: app/routes/customer/user/detail/index.tsx:461
+#: app/routes/customer/user/detail/account-risk.tsx:465
 msgid "Emails a one-time passkey setup link to the verified address on file. It expires in about an hour and cannot be recalled."
 msgstr "Emails a one-time passkey setup link to the verified address on file. It expires in about an hour and cannot be recalled."
 
@@ -3481,7 +3528,7 @@ msgstr "Enter a price"
 msgid "Enter a price per unit, such as 250.00."
 msgstr "Enter a price per unit, such as 250.00."
 
-#: app/routes/customer/user/detail/index.tsx:406
+#: app/routes/customer/user/detail/account-risk.tsx:410
 msgid "Enter a reason (at least {REASON_MIN_LENGTH} characters)..."
 msgstr "Enter a reason (at least {REASON_MIN_LENGTH} characters)..."
 
@@ -3518,7 +3565,7 @@ msgstr "Enter note content..."
 msgid "Enter reason for rejection..."
 msgstr "Enter reason for rejection..."
 
-#: app/features/contact/components/contact-form.tsx:231
+#: app/features/contact/components/contact-form.tsx:232
 #: app/routes/marketing/contact-group/detail/member.tsx:114
 msgid "Enter the full email to search..."
 msgstr "Enter the full email to search..."
@@ -3531,7 +3578,7 @@ msgstr "Enter the registration number"
 msgid "Enter the word <0>{confirmationText}</0> to perform this action."
 msgstr "Enter the word <0>{confirmationText}</0> to perform this action."
 
-#: app/components/app-search/search-results.tsx:164
+#: app/components/app-search/search-results.tsx:165
 msgid "Entities"
 msgstr "Entities"
 
@@ -3557,12 +3604,12 @@ msgstr "Estimated from the contract's fees, before tax and any offer-wide discou
 msgid "Estimated monthly spend"
 msgstr "Estimated monthly spend"
 
+#: app/features/contact/components/contact-overview-summary.tsx:154
 #: app/features/fraud/detail/evaluation-sections.tsx:430
 #: app/features/fraud/detail/evaluation-sections.tsx:629
 #: app/features/fraud/detail/evaluation-sections.tsx:751
 #: app/routes/customer/fraud/index.tsx:171
 #: app/routes/customer/fraud/index.tsx:306
-#: app/routes/marketing/contact/detail/index.tsx:170
 msgid "Evaluated"
 msgstr "Evaluated"
 
@@ -3675,6 +3722,11 @@ msgstr "Export Policy"
 msgid "Failed"
 msgstr "Failed"
 
+#. placeholder {0}: event.code
+#: app/features/contact/components/timeline/timeline-item.tsx:227
+msgid "Failed ({0})"
+msgstr "Failed ({0})"
+
 #: app/routes/customer/organization/detail/member.tsx:94
 msgid "Failed to cancel invitation"
 msgstr "Failed to cancel invitation"
@@ -3699,7 +3751,7 @@ msgstr "Failed to load consumers."
 msgid "Failed to load DNS record status"
 msgstr "Failed to load DNS record status"
 
-#: app/routes/customer/user/detail/index.tsx:299
+#: app/routes/customer/user/detail/account-risk.tsx:303
 msgid "Failed to load fraud evaluations."
 msgstr "Failed to load fraud evaluations."
 
@@ -3710,6 +3762,10 @@ msgstr "Failed to load service catalog."
 #: app/routes/admin/service-catalog/service-details.tsx:80
 msgid "Failed to load service configurations."
 msgstr "Failed to load service configurations."
+
+#: app/features/user/components/user-sessions-card.tsx:57
+msgid "Failed to load sessions."
+msgstr "Failed to load sessions."
 
 #: app/features/domain/components/domain-status-probe.tsx:60
 msgid "Failed to load status"
@@ -3756,6 +3812,10 @@ msgstr "Failed to update timezone"
 msgid "Failed: {0}"
 msgstr "Failed: {0}"
 
+#: app/features/contact/components/timeline/timeline-item.tsx:208
+msgid "Failed: {verb} {target}"
+msgstr "Failed: {verb} {target}"
+
 #: app/features/chainsaw-tests/components/chainsaw-tests-widget.tsx:150
 msgid "Failing"
 msgstr "Failing"
@@ -3781,7 +3841,6 @@ msgstr "Feature Flags"
 
 #: app/routes/customer/organization/detail/activity/index.tsx:8
 #: app/routes/customer/project/detail/activity/index.tsx:14
-#: app/routes/customer/user/detail/activity/index.tsx:23
 #: app/routes/operation/activity/feed.tsx:28
 #: app/routes/operation/activity/feed.tsx:31
 #: app/routes/operation/activity/layout.tsx:25
@@ -3846,17 +3905,18 @@ msgid "First invoice: {total}."
 msgstr "First invoice: {total}."
 
 #: app/features/contact/components/contact-about-card.tsx:28
+#: app/routes/customer/user/detail/overview.tsx:39
 #: app/routes/marketing/contact-group/detail/member.tsx:95
 msgid "First name"
 msgstr "First name"
 
-#: app/features/contact/components/contact-form.tsx:130
+#: app/features/contact/components/contact-form.tsx:131
 #: app/features/profile/components/profile-form.tsx:46
 #: app/routes/customer/user/index.tsx:238
 msgid "First Name"
 msgstr "First Name"
 
-#: app/features/contact/components/contact-form.tsx:50
+#: app/features/contact/components/contact-form.tsx:51
 #: app/features/profile/components/profile-form.tsx:15
 #: app/routes/customer/user/index.tsx:180
 msgid "First name is required"
@@ -3931,15 +3991,19 @@ msgstr "Force HTTPS"
 msgid "Fraud & Abuse"
 msgstr "Fraud & Abuse"
 
-#: app/routes/customer/user/detail/index.tsx:289
+#: app/routes/customer/user/detail/account-risk.tsx:293
 msgid "Fraud Assessment"
 msgstr "Fraud Assessment"
 
 #: app/features/billing/components/application-review.tsx:343
+#: app/features/contact/components/contact-overview-summary.tsx:140
 #: app/features/contact/components/contact-platform-account-card.tsx:84
-#: app/routes/marketing/contact/detail/index.tsx:156
 msgid "Fraud check"
 msgstr "Fraud check"
+
+#: app/features/contact/components/timeline/timeline-item.tsx:182
+msgid "Fraud check · score {score}"
+msgstr "Fraud check · score {score}"
 
 #: app/routes/customer/user/index.tsx:316
 msgid "Fraud Decision"
@@ -3983,7 +4047,7 @@ msgstr "From"
 msgid "From {MIN_DAYS_UNTIL_DUE} to {MAX_DAYS_UNTIL_DUE} days after it's sent"
 msgstr "From {MIN_DAYS_UNTIL_DUE} to {MAX_DAYS_UNTIL_DUE} days after it's sent"
 
-#: app/routes/customer/user/detail/index.tsx:212
+#: app/routes/customer/user/detail/account-risk.tsx:216
 msgid "Full Name"
 msgstr "Full Name"
 
@@ -4194,7 +4258,7 @@ msgstr "HTML"
 #: app/routes/admin/group/detail/index.tsx:46
 #: app/routes/admin/offer/create.tsx:128
 #: app/routes/admin/offer/detail.tsx:281
-#: app/routes/customer/user/detail/index.tsx:203
+#: app/routes/customer/user/detail/account-risk.tsx:207
 msgid "ID"
 msgstr "ID"
 
@@ -4314,7 +4378,7 @@ msgstr "Internal ID"
 msgid "Internal notes"
 msgstr "Internal notes"
 
-#: app/features/contact/components/contact-form.tsx:52
+#: app/features/contact/components/contact-form.tsx:53
 #: app/routes/customer/user/index.tsx:182
 msgid "Invalid email address"
 msgstr "Invalid email address"
@@ -4440,7 +4504,7 @@ msgstr "Invoicing now, due in {0} days"
 msgid "IP"
 msgstr "IP"
 
-#: app/routes/customer/user/detail/index.tsx:254
+#: app/routes/customer/user/detail/account-risk.tsx:258
 msgid "IP & Network"
 msgstr "IP & Network"
 
@@ -4535,19 +4599,19 @@ msgstr "Its lines not added yet are deleted. The ones already added stay on the 
 msgid "Its lines not added yet are deleted. The ones already added wait for them, so remove those from the charges list too."
 msgstr "Its lines not added yet are deleted. The ones already added wait for them, so remove those from the charges list too."
 
+#: app/features/contact/components/contact-groups-table.tsx:111
 #: app/routes/customer/user/detail/organization.tsx:53
-#: app/routes/marketing/contact/detail/group.tsx:111
 msgid "Joined"
 msgstr "Joined"
 
 #. placeholder {0}: event.org
-#: app/features/contact/components/timeline/timeline-item.tsx:71
+#: app/features/contact/components/timeline/timeline-item.tsx:121
 msgid "Joined {0}"
 msgstr "Joined {0}"
 
 #. placeholder {0}: event.org
 #. placeholder {1}: event.role
-#: app/features/contact/components/timeline/timeline-item.tsx:67
+#: app/features/contact/components/timeline/timeline-item.tsx:117
 msgid "Joined {0} as {1}"
 msgstr "Joined {0} as {1}"
 
@@ -4609,7 +4673,7 @@ msgstr "Last 3 days · tests expected to pass every run"
 msgid "Last 7d"
 msgstr "Last 7d"
 
-#: app/routes/customer/user/detail/index.tsx:322
+#: app/routes/customer/user/detail/account-risk.tsx:326
 msgid "Last Evaluated"
 msgstr "Last Evaluated"
 
@@ -4618,17 +4682,18 @@ msgid "Last event"
 msgstr "Last event"
 
 #: app/features/contact/components/contact-about-card.tsx:29
+#: app/routes/customer/user/detail/overview.tsx:40
 #: app/routes/marketing/contact-group/detail/member.tsx:98
 msgid "Last name"
 msgstr "Last name"
 
-#: app/features/contact/components/contact-form.tsx:133
+#: app/features/contact/components/contact-form.tsx:134
 #: app/features/profile/components/profile-form.tsx:49
 #: app/routes/customer/user/index.tsx:241
 msgid "Last Name"
 msgstr "Last Name"
 
-#: app/features/contact/components/contact-form.tsx:51
+#: app/features/contact/components/contact-form.tsx:52
 #: app/features/profile/components/profile-form.tsx:16
 #: app/routes/customer/user/index.tsx:181
 msgid "Last name is required"
@@ -4651,7 +4716,7 @@ msgstr "Last updated"
 msgid "Latest"
 msgstr "Latest"
 
-#: app/routes/customer/user/detail/index.tsx:292
+#: app/routes/customer/user/detail/account-risk.tsx:296
 msgid "Latest fraud evaluation for this user"
 msgstr "Latest fraud evaluation for this user"
 
@@ -4734,6 +4799,10 @@ msgstr "Line {number} · added"
 msgid "Linked"
 msgstr "Linked"
 
+#: app/features/user/components/user-linked-contact-card.tsx:51
+msgid "Linked contact"
+msgstr "Linked contact"
+
 #: app/features/billing/components/billing-account-dashboard/billing-account-projects-card.tsx:182
 #: app/features/billing/components/billing-account-list.tsx:229
 #: app/features/billing/components/billing-account-list.tsx:305
@@ -4789,6 +4858,10 @@ msgstr "Load balancers"
 msgid "Load Balancing"
 msgstr "Load Balancing"
 
+#: app/features/contact/components/timeline/contact-timeline.tsx:141
+msgid "Load older actions"
+msgstr "Load older actions"
+
 #: app/features/billing/components/org-billing-accounts-card.tsx:91
 msgid "Loading billing accounts..."
 msgstr "Loading billing accounts..."
@@ -4801,7 +4874,7 @@ msgstr "Loading contact details…"
 msgid "Loading details…"
 msgstr "Loading details…"
 
-#: app/features/contact/components/contact-form.tsx:183
+#: app/features/contact/components/contact-form.tsx:184
 msgid "Loading mail lists..."
 msgstr "Loading mail lists..."
 
@@ -4822,12 +4895,16 @@ msgstr "Loading provider..."
 msgid "Loading status..."
 msgstr "Loading status..."
 
+#: app/features/contact/components/timeline/contact-timeline.tsx:122
+msgid "Loading the user's actions…"
+msgstr "Loading the user's actions…"
+
 #: app/features/user/components/user-recovery-links-dialog.tsx:58
 #: app/routes/auth/callback.tsx:77
 #: app/routes/auth/login.tsx:41
 #: app/routes/auth/reauth.tsx:25
-#: app/routes/customer/user/detail/index.tsx:295
-#: app/routes/customer/user/detail/index.tsx:359
+#: app/routes/customer/user/detail/account-risk.tsx:299
+#: app/routes/customer/user/detail/account-risk.tsx:363
 msgid "Loading..."
 msgstr "Loading..."
 
@@ -4845,7 +4922,7 @@ msgstr "Local Time"
 #: app/features/fraud/detail/maxmind-rows.tsx:178
 #: app/features/organization/components/org-account-card.tsx:163
 #: app/features/organization/components/org-needs-attention.tsx:151
-#: app/routes/customer/user/detail/index.tsx:266
+#: app/routes/customer/user/detail/account-risk.tsx:270
 msgid "Location"
 msgstr "Location"
 
@@ -4873,7 +4950,7 @@ msgstr "Log out of GitHub"
 msgid "Low"
 msgstr "Low"
 
-#: app/features/contact/components/contact-form.tsx:186
+#: app/features/contact/components/contact-form.tsx:187
 msgid "Mail Lists"
 msgstr "Mail Lists"
 
@@ -4902,7 +4979,7 @@ msgstr "Manage organizations"
 msgid "Manage projects"
 msgstr "Manage projects"
 
-#: app/routes/customer/user/detail/index.tsx:355
+#: app/routes/customer/user/detail/account-risk.tsx:359
 msgid "Manage this user's platform access state"
 msgstr "Manage this user's platform access state"
 
@@ -5039,8 +5116,9 @@ msgstr "My Profile"
 #: app/features/billing/components/billing-account-list.tsx:259
 #: app/features/billing/components/contract-editor/contract-fee-list.tsx:92
 #: app/features/billing/components/org-billing-accounts-card.tsx:50
-#: app/features/contact/components/contact-list.tsx:78
-#: app/features/contact/components/contact-list.tsx:160
+#: app/features/contact/components/contact-groups-table.tsx:83
+#: app/features/contact/components/contact-list.tsx:84
+#: app/features/contact/components/contact-list.tsx:167
 #: app/features/fraud/policy/policy-form.tsx:149
 #: app/features/organization/components/org-members-preview-card.tsx:40
 #: app/features/organization/components/org-needs-attention.tsx:293
@@ -5073,7 +5151,6 @@ msgstr "My Profile"
 #: app/routes/marketing/contact-group/detail/member.tsx:181
 #: app/routes/marketing/contact-group/index.tsx:64
 #: app/routes/marketing/contact-group/index.tsx:229
-#: app/routes/marketing/contact/detail/group.tsx:83
 msgid "Name"
 msgstr "Name"
 
@@ -5097,7 +5174,7 @@ msgstr "Nameservers"
 msgid "Namespace"
 msgstr "Namespace"
 
-#: app/components/app-search/search-results.tsx:117
+#: app/components/app-search/search-results.tsx:118
 msgid "Navigation"
 msgstr "Navigation"
 
@@ -5219,7 +5296,7 @@ msgstr "New terms would overlap these. To approve, withdraw them or give them an
 msgid "New users"
 msgstr "New users"
 
-#: app/features/contact/components/timeline/timeline-filters.tsx:60
+#: app/features/contact/components/timeline/timeline-filters.tsx:94
 msgid "Newest first ↓"
 msgstr "Newest first ↓"
 
@@ -5270,6 +5347,10 @@ msgstr "No active configuration."
 msgid "No active offer"
 msgstr "No active offer"
 
+#: app/features/user/components/user-sessions-card.tsx:60
+msgid "No active sessions"
+msgstr "No active sessions"
+
 #: app/features/user/components/user-identity-card.tsx:239
 #: app/routes/profile/session.tsx:126
 msgid "No active sessions."
@@ -5279,7 +5360,7 @@ msgstr "No active sessions."
 msgid "No activity"
 msgstr "No activity"
 
-#: app/features/contact/components/timeline/contact-timeline.tsx:107
+#: app/features/contact/components/timeline/contact-timeline.tsx:152
 msgid "No activity yet"
 msgstr "No activity yet"
 
@@ -5362,12 +5443,12 @@ msgstr "No consumers found."
 msgid "No contact details on file. Onboarding may be waiting on this step."
 msgstr "No contact details on file. Onboarding may be waiting on this step."
 
-#: app/features/contact/components/contact-groups-card.tsx:59
+#: app/features/contact/components/contact-groups-card.tsx:79
 msgid "No contact groups"
 msgstr "No contact groups"
 
+#: app/features/contact/components/contact-groups-table.tsx:195
 #: app/routes/marketing/contact-group/index.tsx:225
-#: app/routes/marketing/contact/detail/group.tsx:195
 msgid "No contact groups found."
 msgstr "No contact groups found."
 
@@ -5375,7 +5456,7 @@ msgstr "No contact groups found."
 msgid "No contacts found with this email. You can create a new contact below."
 msgstr "No contacts found with this email. You can create a new contact below."
 
-#: app/features/contact/components/contact-list.tsx:156
+#: app/features/contact/components/contact-list.tsx:163
 #: app/routes/marketing/contact-group/detail/member.tsx:77
 msgid "No contacts found."
 msgstr "No contacts found."
@@ -5453,7 +5534,7 @@ msgstr "No feature flags registered."
 msgid "No fees yet."
 msgstr "No fees yet."
 
-#: app/routes/customer/user/detail/index.tsx:341
+#: app/routes/customer/user/detail/account-risk.tsx:345
 msgid "No fraud evaluations found for this user."
 msgstr "No fraud evaluations found for this user."
 
@@ -5505,6 +5586,11 @@ msgstr "No invoices match your search"
 msgid "No invoices yet"
 msgstr "No invoices yet"
 
+#: app/features/contact/components/contact-groups-card.tsx:65
+#: app/features/user/components/user-linked-contact-state.tsx:38
+msgid "No linked contact"
+msgstr "No linked contact"
+
 #: app/features/billing/components/billing-account-dashboard/billing-account-projects-card.tsx:190
 #: app/features/billing/components/billing-account-dashboard/billing-account-projects-card.tsx:204
 msgid "No linked projects"
@@ -5540,7 +5626,7 @@ msgstr "No nameservers found."
 msgid "No new organizations in 30 days"
 msgstr "No new organizations in 30 days"
 
-#: app/routes/marketing/contact/detail/notes.tsx:211
+#: app/features/contact/components/contact-notes-table.tsx:211
 msgid "No notes found."
 msgstr "No notes found."
 
@@ -5605,7 +5691,7 @@ msgstr "No pending approval requests."
 msgid "No pending approvals, fraud reviews, or quota limits need attention."
 msgstr "No pending approvals, fraud reviews, or quota limits need attention."
 
-#: app/routes/customer/user/detail/index.tsx:448
+#: app/routes/customer/user/detail/account-risk.tsx:452
 msgid "No platform access record exists for this user yet."
 msgstr "No platform access record exists for this user yet."
 
@@ -5663,6 +5749,10 @@ msgstr "No quota limits declared."
 msgid "No quotas"
 msgstr "No quotas"
 
+#: app/features/contact/components/timeline/timeline-item.tsx:169
+msgid "No recorded changes were found in the audit log, so this shows the current state and when it was last set."
+msgstr "No recorded changes were found in the audit log, so this shows the current state and when it was last set."
+
 #: app/features/user/components/user-recovery-links-dialog.tsx:62
 msgid "No recovery links have been sent to this user."
 msgstr "No recovery links have been sent to this user."
@@ -5676,7 +5766,7 @@ msgstr "No resources"
 msgid "No resources found."
 msgstr "No resources found."
 
-#: app/components/app-search/search-results.tsx:152
+#: app/components/app-search/search-results.tsx:153
 msgid "No results found."
 msgstr "No results found."
 
@@ -5859,11 +5949,11 @@ msgid "Not yet due"
 msgstr "Not yet due"
 
 #: app/features/billing/components/charges/add-charge-dialog.tsx:1279
+#: app/features/contact/components/contact-notes-table.tsx:93
+#: app/features/contact/components/contact-notes-table.tsx:162
+#: app/features/contact/components/contact-notes-table.tsx:180
 #: app/features/notes/components/notes-card.tsx:140
 #: app/features/service-catalog/hooks/useApprovalDialog.tsx:53
-#: app/routes/marketing/contact/detail/notes.tsx:93
-#: app/routes/marketing/contact/detail/notes.tsx:162
-#: app/routes/marketing/contact/detail/notes.tsx:180
 msgid "Note"
 msgstr "Note"
 
@@ -5872,16 +5962,16 @@ msgstr "Note"
 msgid "Note added"
 msgstr "Note added"
 
-#: app/routes/marketing/contact/detail/notes.tsx:129
+#: app/features/contact/components/contact-notes-table.tsx:129
 msgid "Note added successfully"
 msgstr "Note added successfully"
 
 #. placeholder {0}: event.creator || t`someone`
-#: app/features/contact/components/timeline/timeline-item.tsx:41
+#: app/features/contact/components/timeline/timeline-item.tsx:70
 msgid "Note by {0}"
 msgstr "Note by {0}"
 
-#: app/routes/marketing/contact/detail/notes.tsx:123
+#: app/features/contact/components/contact-notes-table.tsx:123
 msgid "Note cannot be empty"
 msgstr "Note cannot be empty"
 
@@ -5889,7 +5979,7 @@ msgstr "Note cannot be empty"
 msgid "Note deleted"
 msgstr "Note deleted"
 
-#: app/routes/marketing/contact/detail/notes.tsx:199
+#: app/features/contact/components/contact-notes-table.tsx:199
 msgid "Note deleted successfully"
 msgstr "Note deleted successfully"
 
@@ -5897,14 +5987,15 @@ msgstr "Note deleted successfully"
 msgid "Note for staff"
 msgstr "Note for staff"
 
-#: app/routes/marketing/contact/detail/notes.tsx:139
+#: app/features/contact/components/contact-notes-table.tsx:139
 msgid "Note updated successfully"
 msgstr "Note updated successfully"
 
 #: app/features/contact/components/timeline/timeline-filters.tsx:14
 #: app/features/notes/components/notes-card.tsx:111
 #: app/features/project/components/project-suspension-card.tsx:200
-#: app/routes/marketing/contact/detail/notes.tsx:28
+#: app/routes/customer/user/detail/notes.tsx:9
+#: app/routes/marketing/contact/detail/notes.tsx:7
 msgid "Notes"
 msgstr "Notes"
 
@@ -5912,7 +6003,19 @@ msgstr "Notes"
 msgid "Notes (operator-facing)"
 msgstr "Notes (operator-facing)"
 
-#: app/features/contact/components/timeline/contact-timeline.tsx:109
+#: app/features/user/components/user-linked-contact-state.tsx:40
+msgid "Notes and contact groups belong to a contact, and none is linked to this user."
+msgstr "Notes and contact groups belong to a contact, and none is linked to this user."
+
+#: app/features/user/components/user-linked-contact-state.tsx:27
+msgid "Notes and contact groups belong to the user's contact, and the contacts could not be listed. Reload the page to try again."
+msgstr "Notes and contact groups belong to the user's contact, and the contacts could not be listed. Reload the page to try again."
+
+#: app/features/user/components/user-linked-contact-card.tsx:106
+msgid "Notes and groups on those contacts are not shown here; open a contact to see them."
+msgstr "Notes and groups on those contacts are not shown here; open a contact to see them."
+
+#: app/features/contact/components/timeline/contact-timeline.tsx:154
 msgid "Notes, emails, and account history for this contact will appear here."
 msgstr "Notes, emails, and account history for this contact will appear here."
 
@@ -6014,11 +6117,16 @@ msgstr "Offers"
 msgid "Offers bundle prices that already exist as ServicePricings. Prices are ServicePricing manifests in each service's repo; once Flux applies them, refresh to select them here."
 msgstr "Offers bundle prices that already exist as ServicePricings. Prices are ServicePricing manifests in each service's repo; once Flux applies them, refresh to select them here."
 
+#. placeholder {0}: event.code
+#: app/features/contact/components/timeline/timeline-item.tsx:227
+msgid "OK ({0})"
+msgstr "OK ({0})"
+
 #: app/features/organization/components/org-health-strip.tsx:215
 msgid "Oldest <0/> · newest <1/>"
 msgstr "Oldest <0/> · newest <1/>"
 
-#: app/features/contact/components/timeline/timeline-filters.tsx:60
+#: app/features/contact/components/timeline/timeline-filters.tsx:94
 msgid "Oldest first ↑"
 msgstr "Oldest first ↑"
 
@@ -6060,7 +6168,7 @@ msgstr "Onboarding steps and status"
 msgid "Once"
 msgstr "Once"
 
-#: app/features/contact/components/contact-form.tsx:237
+#: app/features/contact/components/contact-form.tsx:238
 msgid "Once a contact is associated with a user, this association cannot be removed or changed later."
 msgstr "Once a contact is associated with a user, this association cannot be removed or changed later."
 
@@ -6200,16 +6308,16 @@ msgstr "Organization type"
 msgid "organizations"
 msgstr "organizations"
 
-#: app/components/app-search/search-results.tsx:170
+#: app/components/app-search/search-results.tsx:171
 #: app/components/app-search/use-app-search.ts:43
 #: app/features/contact/components/contact-organizations-card.tsx:31
+#: app/features/contact/components/contact-overview-summary.tsx:124
 #: app/features/contact/components/timeline/timeline-filters.tsx:16
 #: app/routes/customer/breadcrumb-switchers.tsx:14
 #: app/routes/customer/organization/index.tsx:30
 #: app/routes/customer/organization/layout.tsx:8
 #: app/routes/customer/project/detail/layout.tsx:122
 #: app/routes/customer/user/detail/organization.tsx:18
-#: app/routes/marketing/contact/detail/index.tsx:138
 msgid "Organizations"
 msgstr "Organizations"
 
@@ -6247,6 +6355,7 @@ msgstr "Overrides the general discount. Leave empty to inherit it."
 
 #: app/routes/admin/group/detail/index.tsx:27
 #: app/routes/admin/offer/detail.tsx:418
+#: app/routes/customer/user/detail/overview.tsx:21
 msgid "Overview"
 msgstr "Overview"
 
@@ -6259,7 +6368,7 @@ msgstr "Owed from earlier invoices"
 msgid "Owner"
 msgstr "Owner"
 
-#: app/routes/marketing/contact/detail/index.tsx:79
+#: app/features/contact/components/contact-overview-summary.tsx:79
 msgid "Owner of {ownerCount}"
 msgstr "Owner of {ownerCount}"
 
@@ -6291,9 +6400,21 @@ msgstr "Passing"
 msgid "Passive Health Checks"
 msgstr "Passive Health Checks"
 
-#: app/routes/customer/user/detail/index.tsx:458
+#: app/routes/customer/user/detail/account-risk.tsx:462
 msgid "Passkey Recovery"
 msgstr "Passkey Recovery"
+
+#: app/features/contact/components/timeline/timeline-item.tsx:87
+msgid "Passkey recovery link requested by the user"
+msgstr "Passkey recovery link requested by the user"
+
+#: app/features/contact/components/timeline/timeline-item.tsx:89
+msgid "Passkey recovery link sent"
+msgstr "Passkey recovery link sent"
+
+#: app/features/contact/components/timeline/timeline-item.tsx:85
+msgid "Passkey recovery link sent by support"
+msgstr "Passkey recovery link sent by support"
 
 #: app/features/user/components/user-recovery-links-dialog.tsx:48
 msgid "Passkey Recovery Links"
@@ -6467,7 +6588,7 @@ msgstr "Permanently delete this organization and all associated data"
 msgid "Permanently delete this project and all associated data"
 msgstr "Permanently delete this project and all associated data"
 
-#: app/routes/customer/user/detail/index.tsx:510
+#: app/routes/customer/user/detail/account-risk.tsx:514
 msgid "Permanently delete this user and all associated data"
 msgstr "Permanently delete this user and all associated data"
 
@@ -6545,15 +6666,23 @@ msgstr "Plan"
 msgid "Platform"
 msgstr "Platform"
 
-#: app/routes/marketing/contact/detail/index.tsx:116
+#: app/features/contact/components/contact-overview-summary.tsx:102
 msgid "Platform access"
 msgstr "Platform access"
 
-#: app/features/contact/components/timeline/timeline-item.tsx:78
-msgid "Platform access approved"
-msgstr "Platform access approved"
+#: app/features/contact/components/timeline/timeline-item.tsx:133
+msgid "Platform access changed from {previous} to {state}"
+msgstr "Platform access changed from {previous} to {state}"
 
-#: app/routes/customer/user/detail/index.tsx:366
+#: app/features/contact/components/timeline/timeline-item.tsx:131
+msgid "Platform access is {state}"
+msgstr "Platform access is {state}"
+
+#: app/features/contact/components/timeline/timeline-item.tsx:137
+msgid "Platform access set to {state}"
+msgstr "Platform access set to {state}"
+
+#: app/routes/customer/user/detail/account-risk.tsx:370
 msgid "Platform Access State"
 msgstr "Platform Access State"
 
@@ -6578,7 +6707,7 @@ msgstr "Platform default"
 msgid "Platform health"
 msgstr "Platform health"
 
-#: app/features/contact/components/contact-type-badge.tsx:26
+#: app/features/contact/components/contact-type-badge.tsx:28
 msgid "Platform user"
 msgstr "Platform user"
 
@@ -6764,7 +6893,7 @@ msgstr "Project deleted"
 msgid "Project suspended"
 msgstr "Project suspended"
 
-#: app/components/app-search/search-results.tsx:186
+#: app/components/app-search/search-results.tsx:187
 #: app/components/app-search/use-app-search.ts:49
 #: app/features/organization/components/org-details-card.tsx:71
 #: app/features/organization/components/org-projects-card.tsx:142
@@ -6776,7 +6905,7 @@ msgstr "Project suspended"
 msgid "Projects"
 msgstr "Projects"
 
-#: app/features/contact/components/contact-type-badge.tsx:40
+#: app/features/contact/components/contact-type-badge.tsx:42
 msgid "Prospect"
 msgstr "Prospect"
 
@@ -6987,7 +7116,7 @@ msgstr "Ready"
 #: app/features/project/components/project-suspension-card.tsx:90
 #: app/features/service-catalog/components/conditions-card.tsx:39
 #: app/features/user/components/user-recovery-link-dialog.tsx:68
-#: app/routes/customer/user/detail/index.tsx:438
+#: app/routes/customer/user/detail/account-risk.tsx:442
 msgid "Reason"
 msgstr "Reason"
 
@@ -7001,13 +7130,20 @@ msgstr "Reason (internal)"
 msgid "Reason for rejection"
 msgstr "Reason for rejection"
 
-#: app/routes/customer/user/detail/index.tsx:401
+#: app/routes/customer/user/detail/account-risk.tsx:405
 msgid "Reason for setting access to {pendingState}"
 msgstr "Reason for setting access to {pendingState}"
 
 #: app/features/user/components/user-recovery-link-dialog.tsx:45
 msgid "Reason must be at least {REASON_MIN_LENGTH} characters"
 msgstr "Reason must be at least {REASON_MIN_LENGTH} characters"
+
+#. placeholder {0}: event.reason
+#. placeholder {0}: recovery.reason
+#: app/features/contact/components/timeline/timeline-item.tsx:108
+#: app/features/contact/components/timeline/timeline-item.tsx:158
+msgid "Reason: {0}"
+msgstr "Reason: {0}"
 
 #: app/features/billing/components/payment-terms.tsx:512
 msgid "Receives invoices as well as the billing contact."
@@ -7068,7 +7204,7 @@ msgid "Reject User"
 msgstr "Reject User"
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-charges-card.tsx:248
-#: app/features/contact/components/contact-groups-card.tsx:101
+#: app/features/contact/components/contact-groups-card.tsx:121
 msgid "Remove"
 msgstr "Remove"
 
@@ -7093,12 +7229,12 @@ msgid "Remove filter"
 msgstr "Remove filter"
 
 #. placeholder {0}: displayName || groupName
-#: app/features/contact/components/contact-groups-card.tsx:87
+#: app/features/contact/components/contact-groups-card.tsx:107
 msgid "Remove from {0}"
 msgstr "Remove from {0}"
 
-#: app/features/contact/components/contact-groups-card.tsx:99
-#: app/routes/marketing/contact/detail/group.tsx:156
+#: app/features/contact/components/contact-groups-card.tsx:119
+#: app/features/contact/components/contact-groups-table.tsx:156
 msgid "Remove from Contact Group"
 msgstr "Remove from Contact Group"
 
@@ -7111,8 +7247,8 @@ msgstr "Remove line {number}"
 msgid "Remove tax ID {0}"
 msgstr "Remove tax ID {0}"
 
-#: app/features/contact/components/contact-groups-card.tsx:110
-#: app/routes/marketing/contact/detail/group.tsx:164
+#: app/features/contact/components/contact-groups-card.tsx:130
+#: app/features/contact/components/contact-groups-table.tsx:164
 msgid "Removed from contact group successfully"
 msgstr "Removed from contact group successfully"
 
@@ -7167,6 +7303,7 @@ msgstr "Reset"
 #: app/features/quota/components/create-grant-dialog.tsx:101
 #: app/features/quota/components/quota-bucket-list.tsx:109
 #: app/features/quota/components/quota-grant-list.tsx:92
+#: app/routes/customer/user/detail/overview.tsx:50
 msgid "Resource"
 msgstr "Resource"
 
@@ -7193,7 +7330,7 @@ msgstr "Resource Type:"
 msgid "Resource:"
 msgstr "Resource:"
 
-#: app/components/app-search/search-results.tsx:231
+#: app/components/app-search/search-results.tsx:232
 #: app/features/project/components/project-resources-card.tsx:58
 #: app/routes/customer/breadcrumb-switchers.tsx:16
 #: app/routes/customer/resource/index.tsx:29
@@ -7293,10 +7430,10 @@ msgstr "Same as this point last cycle"
 
 #: app/features/billing/components/billing-contact/edit-contact-dialog.tsx:141
 #: app/features/billing/components/payment-terms.tsx:212
+#: app/features/contact/components/contact-notes-table.tsx:175
 #: app/features/group/group-dialogs.tsx:125
 #: app/features/profile/components/profile-form.tsx:58
 #: app/routes/admin/offer/detail.tsx:491
-#: app/routes/marketing/contact/detail/notes.tsx:175
 msgid "Save"
 msgstr "Save"
 
@@ -7352,7 +7489,7 @@ msgstr "Scheduled"
 #: app/features/fraud/detail/evaluation-sections.tsx:647
 #: app/routes/customer/fraud/index.tsx:142
 #: app/routes/customer/fraud/index.tsx:282
-#: app/routes/customer/user/detail/index.tsx:306
+#: app/routes/customer/user/detail/account-risk.tsx:310
 msgid "Score"
 msgstr "Score"
 
@@ -7419,13 +7556,13 @@ msgid "Search by project, organization, or ID..."
 msgstr "Search by project, organization, or ID..."
 
 #: app/features/contact/components/add-to-group-dialog.tsx:102
+#: app/features/contact/components/contact-groups-table.tsx:180
+#: app/features/contact/components/contact-groups-table.tsx:194
 #: app/routes/marketing/contact-group/index.tsx:224
-#: app/routes/marketing/contact/detail/group.tsx:180
-#: app/routes/marketing/contact/detail/group.tsx:194
 msgid "Search contact groups..."
 msgstr "Search contact groups..."
 
-#: app/features/contact/components/contact-list.tsx:155
+#: app/features/contact/components/contact-list.tsx:162
 msgid "Search contacts..."
 msgstr "Search contacts..."
 
@@ -7466,7 +7603,7 @@ msgstr "Search groups..."
 msgid "Search invoices"
 msgstr "Search invoices"
 
-#: app/components/app-search/search-results.tsx:150
+#: app/components/app-search/search-results.tsx:151
 msgid "Search is temporarily unavailable. Please try again."
 msgstr "Search is temporarily unavailable. Please try again."
 
@@ -7480,7 +7617,7 @@ msgstr "Search members..."
 msgid "Search nameservers..."
 msgstr "Search nameservers..."
 
-#: app/routes/marketing/contact/detail/notes.tsx:210
+#: app/features/contact/components/contact-notes-table.tsx:210
 msgid "Search notes..."
 msgstr "Search notes..."
 
@@ -7574,7 +7711,7 @@ msgstr "Search..."
 msgid "Search…"
 msgstr "Search…"
 
-#: app/components/app-search/search-results.tsx:142
+#: app/components/app-search/search-results.tsx:143
 #: app/features/milo/components/page/rule-filter.tsx:493
 msgid "Searching..."
 msgstr "Searching..."
@@ -7602,7 +7739,7 @@ msgstr "Secret Namespace"
 msgid "Secrets"
 msgstr "Secrets"
 
-#: app/components/app-search/search-results.tsx:330
+#: app/components/app-search/search-results.tsx:331
 msgid "See all Application Load Balancers"
 msgstr "See all Application Load Balancers"
 
@@ -7610,11 +7747,11 @@ msgstr "See all Application Load Balancers"
 msgid "See all contacts"
 msgstr "See all contacts"
 
-#: app/components/app-search/search-results.tsx:303
+#: app/components/app-search/search-results.tsx:304
 msgid "See all DNS zones"
 msgstr "See all DNS zones"
 
-#: app/components/app-search/search-results.tsx:266
+#: app/components/app-search/search-results.tsx:267
 msgid "See all domains"
 msgstr "See all domains"
 
@@ -7647,7 +7784,7 @@ msgid "Select at least one ServicePricing"
 msgstr "Select at least one ServicePricing"
 
 #: app/features/contact/components/add-to-group-dialog.tsx:101
-#: app/routes/marketing/contact/detail/group.tsx:179
+#: app/features/contact/components/contact-groups-table.tsx:179
 msgid "Select contact group..."
 msgstr "Select contact group..."
 
@@ -7655,7 +7792,7 @@ msgstr "Select contact group..."
 msgid "Select service pricings to set per-service discounts."
 msgstr "Select service pricings to set per-service discounts."
 
-#: app/routes/customer/user/detail/index.tsx:384
+#: app/routes/customer/user/detail/account-risk.tsx:388
 msgid "Select state"
 msgstr "Select state"
 
@@ -7689,7 +7826,7 @@ msgid "Send link"
 msgstr "Send link"
 
 #: app/features/user/components/user-recovery-link-dialog.tsx:56
-#: app/routes/customer/user/detail/index.tsx:486
+#: app/routes/customer/user/detail/account-risk.tsx:490
 msgid "Send passkey recovery link"
 msgstr "Send passkey recovery link"
 
@@ -7700,6 +7837,8 @@ msgid "Sent"
 msgstr "Sent"
 
 #. placeholder {0}: email.metadata?.annotations?.[RECOVERY_REQUESTER_ANNOTATION] ?? '—'
+#. placeholder {0}: recovery.requester
+#: app/features/contact/components/timeline/timeline-item.tsx:103
 #: app/features/user/components/user-recovery-links-dialog.tsx:77
 msgid "Sent by {0}"
 msgstr "Sent by {0}"
@@ -7750,6 +7889,15 @@ msgstr "Session ID"
 #: app/features/user/components/user-identity-card.tsx:94
 msgid "Session revoked"
 msgstr "Session revoked"
+
+#: app/features/user/components/user-sessions-card.tsx:40
+msgid "Sessions"
+msgstr "Sessions"
+
+#. placeholder {0}: sessions.length
+#: app/features/user/components/user-sessions-card.tsx:40
+msgid "Sessions ({0})"
+msgstr "Sessions ({0})"
 
 #: app/features/billing/components/default-offer-card.tsx:75
 msgid "Set \"{offerName}\" as the platform default Offer? New billing accounts and existing accounts with no BillingEntitlement are entitled automatically."
@@ -7829,9 +7977,14 @@ msgstr "Show filters"
 msgid "Show more"
 msgstr "Show more"
 
-#: app/features/contact/components/timeline/contact-timeline.tsx:137
+#: app/features/contact/components/timeline/contact-timeline.tsx:182
 msgid "Show older activity"
 msgstr "Show older activity"
+
+#. placeholder {0}: actions.windowsLoaded * 30
+#: app/features/contact/components/timeline/contact-timeline.tsx:128
+msgid "Showing changes the user made in the last {0} days, including failed attempts."
+msgstr "Showing changes the user made in the last {0} days, including failed attempts."
 
 #. placeholder {0}: sent.length
 #: app/features/user/components/user-recovery-links-dialog.tsx:68
@@ -7842,11 +7995,11 @@ msgstr "Showing the most recent {0}; older links exist."
 msgid "Shown on the customer's invoice. Don't include SKUs."
 msgstr "Shown on the customer's invoice. Don't include SKUs."
 
-#: app/routes/marketing/contact/detail/index.tsx:130
+#: app/features/contact/components/contact-overview-summary.tsx:116
 msgid "Signed up"
 msgstr "Signed up"
 
-#: app/features/contact/components/timeline/timeline-item.tsx:82
+#: app/features/contact/components/timeline/timeline-item.tsx:237
 msgid "Signed up · contact created"
 msgstr "Signed up · contact created"
 
@@ -7893,7 +8046,7 @@ msgstr "Some checks couldn't see every invoice"
 msgid "Some data couldn't be loaded"
 msgstr "Some data couldn't be loaded"
 
-#: app/features/contact/components/timeline/timeline-item.tsx:41
+#: app/features/contact/components/timeline/timeline-item.tsx:70
 msgid "someone"
 msgstr "someone"
 
@@ -8036,8 +8189,9 @@ msgstr "State or region is too long (128 characters max)"
 #: app/features/billing/components/billing-account-list.tsx:216
 #: app/features/billing/components/billing-account-list.tsx:291
 #: app/features/billing/components/org-billing-accounts-card.tsx:63
-#: app/features/contact/components/contact-list.tsx:95
-#: app/features/contact/components/contact-list.tsx:170
+#: app/features/contact/components/contact-groups-table.tsx:99
+#: app/features/contact/components/contact-list.tsx:102
+#: app/features/contact/components/contact-list.tsx:190
 #: app/features/dns/components/dns-zone-list.tsx:85
 #: app/features/dns/components/dns-zone-status.tsx:64
 #: app/features/domain/components/domain-list.tsx:96
@@ -8073,7 +8227,6 @@ msgstr "State or region is too long (128 characters max)"
 #: app/routes/marketing/contact-group/detail/member.tsx:207
 #: app/routes/marketing/contact-group/index.tsx:75
 #: app/routes/marketing/contact-group/index.tsx:246
-#: app/routes/marketing/contact/detail/group.tsx:99
 msgid "Status"
 msgstr "Status"
 
@@ -8097,7 +8250,7 @@ msgstr "Stripe didn't make a draft."
 msgid "Subject"
 msgstr "Subject"
 
-#: app/features/contact/components/contact-form.tsx:65
+#: app/features/contact/components/contact-form.tsx:66
 #: app/routes/marketing/contact-group/detail/member.tsx:272
 msgid "Subject is required when user association is enabled"
 msgstr "Subject is required when user association is enabled"
@@ -8480,6 +8633,11 @@ msgstr "The start date is too far ahead. Edit the draft to pick another."
 msgid "The start date's day each month"
 msgstr "The start date's day each month"
 
+#. placeholder {0}: actions.windowsLoaded * 30
+#: app/features/contact/components/timeline/contact-timeline.tsx:126
+msgid "The user made no changes in the last {0} days."
+msgstr "The user made no changes in the last {0} days."
+
 #: app/features/billing/components/application-review.tsx:405
 msgid "Their situation"
 msgstr "Their situation"
@@ -8525,11 +8683,15 @@ msgstr "This billing period"
 msgid "This can only be raised. None of it was added by staff."
 msgstr "This can only be raised. None of it was added by staff."
 
+#: app/features/contact/components/contact-user-banner.tsx:26
+msgid "This contact belongs to <0>{name}</0>. The user page shows their primary contact; the notes and contact groups here are this contact's own."
+msgstr "This contact belongs to <0>{name}</0>. The user page shows their primary contact; the notes and contact groups here are this contact's own."
+
 #: app/routes/marketing/contact/detail/activity.tsx:91
 msgid "This contact is not linked to a platform user, so there is no activity to show."
 msgstr "This contact is not linked to a platform user, so there is no activity to show."
 
-#: app/features/contact/components/contact-groups-card.tsx:60
+#: app/features/contact/components/contact-groups-card.tsx:80
 msgid "This contact isn't in any groups yet."
 msgstr "This contact isn't in any groups yet."
 
@@ -8541,7 +8703,7 @@ msgstr "This contact isn't linked to a platform user, so organization membership
 msgid "this cycle"
 msgstr "this cycle"
 
-#: app/features/contact/components/contact-form.tsx:152
+#: app/features/contact/components/contact-form.tsx:153
 msgid "This email is already used by <0>{displayName}</0>."
 msgstr "This email is already used by <0>{displayName}</0>."
 
@@ -8647,7 +8809,7 @@ msgid "To"
 msgstr "To"
 
 #: app/features/billing/components/charges/add-charge-dialog.tsx:1339
-#: app/features/contact/components/timeline/contact-timeline.tsx:120
+#: app/features/contact/components/timeline/contact-timeline.tsx:165
 msgid "Today"
 msgstr "Today"
 
@@ -8680,6 +8842,11 @@ msgstr "Trigger"
 msgid "Trigger {0}"
 msgstr "Trigger {0}"
 
+#. placeholder {0}: event.trigger
+#: app/features/contact/components/timeline/timeline-item.tsx:188
+msgid "Trigger: {0}"
+msgstr "Trigger: {0}"
+
 #: app/features/fraud/policy/policy-detail.tsx:343
 #: app/features/fraud/policy/policy-form.tsx:169
 msgid "Triggers"
@@ -8699,6 +8866,8 @@ msgstr "TTL"
 
 #: app/features/billing/components/billing-contact/edit-contact-dialog.tsx:243
 #: app/features/billing/components/offer-included-pricing-list.tsx:146
+#: app/features/contact/components/contact-list.tsx:97
+#: app/features/contact/components/contact-list.tsx:177
 #: app/features/dns/components/dns-zone-status.tsx:56
 #: app/features/edge/components/detail/edge-backends-card.tsx:55
 #: app/features/fraud/policy/policy-form.tsx:199
@@ -8726,7 +8895,7 @@ msgstr "Type at least 2 characters to search all organizations."
 msgid "Type at least 2 characters to search all projects."
 msgstr "Type at least 2 characters to search all projects."
 
-#: app/components/app-search/search-results.tsx:135
+#: app/components/app-search/search-results.tsx:136
 msgid "Type at least 3 characters to search."
 msgstr "Type at least 3 characters to search."
 
@@ -8771,6 +8940,7 @@ msgid "Unknown"
 msgstr "Unknown"
 
 #: app/features/user/components/user-identity-card.tsx:88
+#: app/features/user/components/user-sessions-card.tsx:71
 msgid "Unknown IP"
 msgstr "Unknown IP"
 
@@ -8824,7 +8994,7 @@ msgstr "Upcoming invoices"
 #: app/features/activity/components/activity-list.tsx:370
 #: app/features/activity/components/activity-list.tsx:460
 #: app/features/contact-group/components/contact-group-form.tsx:103
-#: app/features/contact/components/contact-form.tsx:255
+#: app/features/contact/components/contact-form.tsx:256
 #: app/features/fraud/policy/policy-form.tsx:317
 #: app/features/quota/components/quota-bucket-list.tsx:210
 #: app/routes/customer/fraud/providers/detail.tsx:174
@@ -8927,12 +9097,12 @@ msgstr "Use the jurisdiction_scheme form, like gb_vat"
 #: app/features/fraud/detail/evaluation-sections.tsx:686
 #: app/routes/customer/fraud/index.tsx:110
 #: app/routes/customer/fraud/index.tsx:262
-#: app/routes/customer/user/detail/index.tsx:196
+#: app/routes/customer/user/detail/account-risk.tsx:200
 #: app/routes/marketing/contact-group/detail/member.tsx:107
 msgid "User"
 msgstr "User"
 
-#: app/routes/customer/user/detail/index.tsx:117
+#: app/routes/customer/user/detail/account-risk.tsx:121
 msgid "User deleted successfully"
 msgstr "User deleted successfully"
 
@@ -8944,7 +9114,7 @@ msgstr "User invited successfully"
 msgid "User Type"
 msgstr "User Type"
 
-#: app/components/app-search/search-results.tsx:202
+#: app/components/app-search/search-results.tsx:203
 #: app/components/app-search/use-app-search.ts:37
 #: app/routes/customer/breadcrumb-switchers.tsx:13
 #: app/routes/customer/user/index.tsx:36
@@ -8993,6 +9163,7 @@ msgstr "View activity logs"
 #: app/features/organization/components/org-usage-card.tsx:70
 #: app/features/project/components/project-quotas-card.tsx:66
 #: app/features/project/components/project-usage-card.tsx:93
+#: app/features/user/components/user-sessions-card.tsx:45
 msgid "View all"
 msgstr "View all"
 
@@ -9000,7 +9171,11 @@ msgstr "View all"
 msgid "View contact groups"
 msgstr "View contact groups"
 
-#: app/routes/customer/user/detail/index.tsx:336
+#: app/features/contact/components/timeline/timeline-item.tsx:197
+msgid "View evaluation"
+msgstr "View evaluation"
+
+#: app/routes/customer/user/detail/account-risk.tsx:340
 msgid "View Evaluation"
 msgstr "View Evaluation"
 
@@ -9009,7 +9184,7 @@ msgstr "View Evaluation"
 msgid "View in Cloud Portal"
 msgstr "View in Cloud Portal"
 
-#: app/routes/customer/user/detail/index.tsx:185
+#: app/routes/customer/user/detail/account-risk.tsx:189
 msgid "View in Sentry"
 msgstr "View in Sentry"
 
@@ -9029,7 +9204,7 @@ msgstr "View organization"
 msgid "View Raw Results"
 msgstr "View Raw Results"
 
-#: app/routes/customer/user/detail/index.tsx:473
+#: app/routes/customer/user/detail/account-risk.tsx:477
 msgid "View sent links"
 msgstr "View sent links"
 
@@ -9038,9 +9213,9 @@ msgid "View the terms on the billing account"
 msgstr "View the terms on the billing account"
 
 #: app/features/contact-group/components/contact-group-form.tsx:85
+#: app/features/contact/components/contact-groups-table.tsx:94
 #: app/routes/marketing/contact-group/index.tsx:71
 #: app/routes/marketing/contact-group/index.tsx:235
-#: app/routes/marketing/contact/detail/group.tsx:94
 msgid "Visibility"
 msgstr "Visibility"
 
@@ -9085,7 +9260,7 @@ msgstr "Waiting for the other lines on its invoice"
 msgid "Waiting on"
 msgstr "Waiting on"
 
-#: app/features/contact/components/contact-form.tsx:236
+#: app/features/contact/components/contact-form.tsx:237
 msgid "Warning"
 msgstr "Warning"
 

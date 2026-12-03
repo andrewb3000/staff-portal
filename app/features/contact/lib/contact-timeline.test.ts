@@ -110,14 +110,72 @@ describe('buildTimelineEvents', () => {
     expect(ref).toMatchObject({ type: 'group', group: 'vips' });
   });
 
-  it('adds the access event only when linked and Approved', () => {
-    const base = {
-      platformAccessState: 'Approved',
-      platformAccessTimestamp: '2026-01-02T00:00:00Z',
+  it('shows access changes from the audit log, only when linked', () => {
+    const accessChanges = [
+      {
+        auditID: 'a1',
+        verb: 'patch',
+        user: { username: 'staff@datum.net' },
+        responseObject: { spec: { state: 'Approved' } },
+        requestReceivedTimestamp: '2026-01-02T00:00:00Z',
+      },
+    ];
+    const [change] = buildTimelineEvents({ accessChanges, linked: true });
+    expect(change).toMatchObject({
+      type: 'access',
+      state: 'Approved',
+      previous: undefined,
+      current: false,
+      timestamp: '2026-01-02T00:00:00Z',
+    });
+    expect(buildTimelineEvents({ accessChanges, linked: false })).toHaveLength(0);
+  });
+
+  it('falls back to the current access state when the audit log has no change', () => {
+    const platformAccess = {
+      metadata: { creationTimestamp: '2026-01-01T00:00:00Z' },
+      spec: { state: 'Approved' },
     };
-    expect(buildTimelineEvents({ ...base, linked: true })).toHaveLength(1);
-    expect(buildTimelineEvents({ ...base, linked: false })).toHaveLength(0);
-    expect(buildTimelineEvents({ linked: true, platformAccessState: 'Pending' })).toHaveLength(0);
+    const [current] = buildTimelineEvents({ platformAccess, linked: true });
+    expect(current).toMatchObject({
+      type: 'access',
+      state: 'Approved',
+      current: true,
+      historyError: false,
+    });
+    expect(buildTimelineEvents({ linked: true })).toHaveLength(0);
+  });
+
+  it('says the access history failed to load instead of claiming no changes', () => {
+    const platformAccess = { spec: { state: 'Approved' } };
+    const [current] = buildTimelineEvents({
+      platformAccess,
+      accessChangesError: true,
+      linked: true,
+    });
+    expect(current).toMatchObject({ type: 'access', current: true, historyError: true });
+  });
+
+  it('labels a passkey recovery email from its labels and annotations', () => {
+    const [email] = buildTimelineEvents({
+      emails: [
+        {
+          metadata: {
+            name: 'e1',
+            namespace: 'ns',
+            labels: { 'identity.miloapis.com/recovery-requested-by': 'support' },
+            annotations: {
+              'identity.miloapis.com/recovery-requester': 'ada@datum.net',
+              'identity.miloapis.com/recovery-reason': 'Lost device',
+            },
+          },
+        },
+      ],
+    });
+    expect(email).toMatchObject({
+      type: 'email',
+      recovery: { requestedBy: 'support', requester: 'ada@datum.net', reason: 'Lost device' },
+    });
   });
 
   it('adds a signup event carrying the linked flag', () => {
@@ -136,7 +194,11 @@ describe('buildTimelineEvents', () => {
       ],
       groups: [{ metadata: { name: 'g1' }, spec: { contactGroupRef: { name: 'grp' } } }],
       linked: true,
-      platformAccessState: 'Approved',
+      platformAccess: { spec: { state: 'Approved' } },
+      fraudEvaluations: [
+        { metadata: { name: 'f' }, status: { lastEvaluationTime: '2026-01-01T00:00:00Z' } },
+      ],
+      actions: [{ auditID: 'x', verb: 'create', requestReceivedTimestamp: '2026-01-03T00:00:00Z' }],
       signupTimestamp: '2026-01-01T00:00:00Z',
     });
     expect(events.map((e) => e.type)).toEqual([
@@ -145,6 +207,8 @@ describe('buildTimelineEvents', () => {
       'org',
       'group',
       'access',
+      'fraud',
+      'action',
       'signup',
     ]);
   });

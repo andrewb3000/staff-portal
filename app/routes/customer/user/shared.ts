@@ -14,9 +14,10 @@ export function useUserDetailData() {
 // Helper function to extract user metadata for meta functions
 export function getUserDetailMetadata(matches: any[]) {
   const data = extractDataFromMatches<UserDetailLoaderData>(matches, 'user-detail');
+  const user = data?.user;
   return {
-    user: data,
-    userName: data ? `${data?.spec?.givenName ?? ''} ${data?.spec?.familyName ?? ''}` : '',
-    userEmail: data?.spec?.email || '',
+    user,
+    userName: user ? `${user.spec?.givenName ?? ''} ${user.spec?.familyName ?? ''}` : '',
+    userEmail: user?.spec?.email || '',
   };
 }

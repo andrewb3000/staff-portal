@@ -305,3 +305,43 @@ export const recentChangesQuery = async (
   });
   return response.data.data?.status?.results ?? [];
 };
+
+/** One page of audit events from an AuditLogQuery, newest first. */
+export interface AuditEventPage {
+  events: IoK8sApiserverPkgApisAuditV1Event[];
+  /** Cursor for the rest of the same window, when the limit cut it short. */
+  continue?: string;
+}
+
+/**
+ * Runs one AuditLogQuery and returns its events. `controlPlanePath` scopes the
+ * query (a user's control plane limits it to what that user did); without it
+ * the query is platform-wide.
+ */
+export const auditEventPageQuery = async (params: {
+  controlPlanePath?: string;
+  startTime: string;
+  endTime: string;
+  filter: string;
+  limit?: number;
+  cursor?: string;
+}): Promise<AuditEventPage> => {
+  const response = await createActivityMiloapisComV1Alpha1AuditLogQuery({
+    baseURL: `${PROXY_URL}${params.controlPlanePath ?? ''}`,
+    body: {
+      apiVersion: 'activity.miloapis.com/v1alpha1',
+      kind: 'AuditLogQuery',
+      metadata: { name: `query-${Date.now()}` },
+      spec: {
+        startTime: params.startTime,
+        endTime: params.endTime,
+        filter: params.filter,
+        limit: params.limit ?? 100,
+        ...(params.cursor && { continue: params.cursor }),
+      },
+    },
+    headers: { 'Content-Type': 'application/json' },
+  });
+  const status = response.data?.data?.status;
+  return { events: status?.results ?? [], continue: status?.continue || undefined };
+};
