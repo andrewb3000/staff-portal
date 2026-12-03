@@ -160,10 +160,17 @@ export function TimelineItem({ event }: { event: TimelineEvent }) {
             ) : null}
             {event.current ? (
               <Text size="xs" textColor="muted">
-                <Trans>
-                  No recorded changes were found in the audit log, so this shows the current state
-                  and when it was last set.
-                </Trans>
+                {event.historyError ? (
+                  <Trans>
+                    Couldn&apos;t load access history, so this shows the current state and when it
+                    was last set.
+                  </Trans>
+                ) : (
+                  <Trans>
+                    No recorded changes were found in the audit log, so this shows the current state
+                    and when it was last set.
+                  </Trans>
+                )}
               </Text>
             ) : null}
           </div>

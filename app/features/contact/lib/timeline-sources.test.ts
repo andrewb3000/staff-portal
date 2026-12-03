@@ -193,6 +193,14 @@ describe('userActionEvents', () => {
         auditID: 'd',
         objectRef: { apiGroup: 'networking.datumapis.com', resource: 'networks' },
       }),
+      call({
+        auditID: 'e',
+        objectRef: { apiGroup: 'authorization.k8s.io', resource: 'selfsubjectaccessreviews' },
+      }),
+      call({
+        auditID: 'f',
+        objectRef: { apiGroup: 'authorization.k8s.io', resource: 'subjectaccessreviews' },
+      }),
     ]);
     expect(events.map((e) => e.id)).toEqual(['action/d']);
   });
@@ -203,7 +211,7 @@ describe('USER_ACTIONS_FILTER', () => {
     expect(USER_ACTIONS_FILTER).toBe(
       "verb in ['create', 'update', 'patch', 'delete'] && " +
         "!objectRef.resource.endsWith('queries') && " +
-        "!(objectRef.apiGroup in ['o11y.miloapis.com'])"
+        "!(objectRef.apiGroup in ['o11y.miloapis.com', 'authorization.k8s.io'])"
     );
   });
 });
@@ -235,10 +243,10 @@ describe('accessChangeEvents', () => {
     expect(accessChangeEvents([])).toEqual([]);
   });
 
-  it('pairs consecutive events into old and new state, starting from Pending', () => {
+  it('pairs consecutive events into old and new state, starting from Pending at the create', () => {
     const events = accessChangeEvents([
       write('c', '2026-01-03T00:00:00Z', { state: 'Approved' }, 'ada@datum.net'),
-      write('a', '2026-01-01T00:00:00Z', { state: 'Pending' }),
+      { ...write('a', '2026-01-01T00:00:00Z', { state: 'Pending' }), verb: 'create' },
       write('b', '2026-01-02T00:00:00Z', { state: 'Suspended', reason: 'Fraud review' }),
     ]);
     expect(events).toEqual([
@@ -265,6 +273,24 @@ describe('accessChangeEvents', () => {
         current: false,
       },
     ]);
+  });
+
+  it('leaves the first previous state unset when the history is cut off before the create', () => {
+    const events = accessChangeEvents([
+      write('b', '2026-06-02T00:00:00Z', { state: 'Denied' }, 'ada@datum.net'),
+      write('a', '2026-06-01T00:00:00Z', { state: 'Approved' }),
+    ]);
+    expect(events.map(({ id, state, previous }) => ({ id, state, previous }))).toEqual([
+      { id: 'access/a', state: 'Approved', previous: undefined },
+      { id: 'access/b', state: 'Denied', previous: 'Approved' },
+    ]);
+  });
+
+  it('never claims a change from Pending without the create', () => {
+    const [event] = accessChangeEvents([
+      write('a', '2026-06-01T00:00:00Z', { state: 'Denied' }, 'ada@datum.net'),
+    ]);
+    expect(event).toMatchObject({ state: 'Denied', previous: undefined });
   });
 
   it('drops writes that leave the state unchanged', () => {
@@ -362,6 +388,14 @@ describe('currentAccessEvent', () => {
       actor: 'datum-staff-portal',
       actorKind: 'staff',
       current: true,
+      historyError: false,
+    });
+  });
+
+  it('marks the fallback when the audit log could not be read', () => {
+    expect(currentAccessEvent({ spec: { state: 'Approved' } }, true)).toMatchObject({
+      current: true,
+      historyError: true,
     });
   });
 

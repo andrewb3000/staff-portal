@@ -120,13 +120,14 @@ const auditTime = (event: TimelineAuditEvent): string =>
 /** Verbs that change something; reads are left out of the timeline. */
 export const ACTION_VERBS = ['create', 'update', 'patch', 'delete'] as const;
 
-/** CEL filter for the user's write calls (the user control-plane path fixes the actor). */
 /**
- * API groups whose creates only read data (metrics queries), on top of every
- * `…queries` resource (audit-log, activity, usage and search queries): the
- * portals create one per page view, so they would bury real changes.
+ * API groups whose creates only read data, on top of every `…queries` resource
+ * (audit-log, activity, usage and search queries): metrics queries, and access
+ * reviews such as `selfsubjectaccessreviews`, which cloud-portal creates as the
+ * user on page loads. The portals create these per page view, so they would bury
+ * real changes.
  */
-export const READ_ONLY_API_GROUPS = ['o11y.miloapis.com'] as const;
+export const READ_ONLY_API_GROUPS = ['o11y.miloapis.com', 'authorization.k8s.io'] as const;
 
 /**
  * CEL filter for the user's write calls (the user control-plane path fixes the
@@ -214,13 +215,17 @@ const byOldest = (a: TimelineAuditEvent, b: TimelineAuditEvent): number =>
 /**
  * Access-state changes from audit events on the user's PlatformAccess. The
  * events carry only the new state, so the old one comes from the event before
- * it, starting from Pending. Writes that leave the state as it was (a reason
- * edit, a controller update) are not changes and are dropped. A create that
- * starts in another state (auto-approval) shows as set, not changed.
+ * it. The history starts from Pending only when its oldest event is the create;
+ * a history cut off by the query window doesn't know the state before its first
+ * event, so that one shows as set, not changed. Writes that leave the state as
+ * it was (a reason edit, a controller update) are not changes and are dropped.
+ * A create that starts in another state (auto-approval) shows as set, too.
  */
 export function accessChangeEvents(events: readonly TimelineAuditEvent[]): EventOf<'access'>[] {
   const sorted = [...events].sort(byOldest);
-  return sorted.reduce<{ previous: string; out: EventOf<'access'>[] }>(
+  const initial: string | undefined =
+    sorted[0]?.verb === 'create' ? INITIAL_ACCESS_STATE : undefined;
+  return sorted.reduce<{ previous: string | undefined; out: EventOf<'access'>[] }>(
     (acc, event, index) => {
       const response = specOf(event.responseObject);
       const request = specOf(event.requestObject);
@@ -249,7 +254,7 @@ export function accessChangeEvents(events: readonly TimelineAuditEvent[]): Event
         ],
       };
     },
-    { previous: INITIAL_ACCESS_STATE, out: [] }
+    { previous: initial, out: [] }
   ).out;
 }
 
@@ -272,10 +277,12 @@ export interface TimelinePlatformAccess {
 /**
  * Fallback when the audit log has no access changes: the current state, timed
  * by the last write to `spec.state` (or the creation time). Marked `current`,
- * since it is the state now and not a recorded change.
+ * since it is the state now and not a recorded change. `historyError` marks that
+ * the audit log couldn't be read, so the view doesn't claim it found no changes.
  */
 export function currentAccessEvent(
-  platformAccess?: TimelinePlatformAccess
+  platformAccess?: TimelinePlatformAccess,
+  historyError = false
 ): EventOf<'access'> | undefined {
   const state = platformAccess?.spec?.state;
   if (!state) return undefined;
@@ -292,6 +299,7 @@ export function currentAccessEvent(
     actor: lastWrite?.manager,
     actorKind: lastWrite?.manager === 'datum-staff-portal' ? 'staff' : 'unknown',
     current: true,
+    historyError,
   };
 }
 

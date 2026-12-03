@@ -11,6 +11,7 @@ export * from './components/add-to-group-dialog';
 export * from './components/contact-overview-summary';
 export * from './components/contact-summary-strip';
 export * from './components/contact-type-badge';
+export * from './components/contact-user-banner';
 export * from './components/edit-contact-dialog';
 export * from './components/timeline/contact-timeline';
 export * from './components/timeline/note-composer';

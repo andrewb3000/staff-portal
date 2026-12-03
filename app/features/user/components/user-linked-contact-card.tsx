@@ -4,10 +4,13 @@ import { DescriptionList } from '@/components/description-list';
 import { SectionCard } from '@/features/milo';
 import { useContactGroupMembershipListQuery } from '@/resources/request/client';
 import { STATUS_ICONS } from '@/utils/config/icons.config';
+import { contactRoutes } from '@/utils/config/routes.config';
 import { Skeleton } from '@datum-cloud/datum-ui/skeleton';
 import { Text } from '@datum-cloud/datum-ui/typography';
 import { Trans } from '@lingui/react/macro';
 import type { ComMiloapisNotificationV1Alpha1Contact } from '@openapi/notification.miloapis.com/v1alpha1';
+import { Fragment } from 'react';
+import { Link } from 'react-router';
 
 type Contact = ComMiloapisNotificationV1Alpha1Contact;
 
@@ -22,7 +25,7 @@ const contactDisplayName = (contact: Contact): string =>
 type Props = {
   /** The contact the page reads and writes notes and groups through. */
   primaryContact: Contact | null;
-  /** Other contacts linked to the same user, which the page does not use. */
+  /** Other contacts linked to the same user, which the page does not use; each links to its own page. */
   extraContacts: Contact[];
   /** True when listing the contacts failed. */
   contactsError: boolean;
@@ -32,8 +35,8 @@ type Props = {
 /**
  * "Linked contact" card for the user page's side column: the notification
  * contact that notes and contact groups go through, with its group count and
- * created date. Warns when more than one contact is linked to the user, naming
- * the ones the page leaves out.
+ * created date. Warns when more than one contact is linked to the user, linking
+ * to the contact page of each one the page leaves out.
  */
 export function UserLinkedContactCard({
   primaryContact,
@@ -85,9 +88,23 @@ export function UserLinkedContactCard({
             <div className="border-warning/30 bg-warning/10 flex gap-2 rounded-md border p-2">
               <WarningIcon className="text-warning mt-0.5 size-3.5 shrink-0" />
               <Text size="xs">
+                <Trans>Also linked to this user:</Trans>{' '}
+                {extraContacts.map((contact, index) => (
+                  <Fragment key={contactRef(contact)}>
+                    {index > 0 && ', '}
+                    <Link
+                      to={contactRoutes.detail(
+                        contact.metadata?.namespace ?? '',
+                        contact.metadata?.name ?? ''
+                      )}
+                      className="underline">
+                      {contactRef(contact)}
+                    </Link>
+                  </Fragment>
+                ))}
+                .{' '}
                 <Trans>
-                  Also linked to this user: {extraContacts.map(contactRef).join(', ')}. Notes and
-                  groups on those contacts are not shown here.
+                  Notes and groups on those contacts are not shown here; open a contact to see them.
                 </Trans>
               </Text>
             </div>

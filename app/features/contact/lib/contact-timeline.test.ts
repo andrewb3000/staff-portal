@@ -124,7 +124,7 @@ describe('buildTimelineEvents', () => {
     expect(change).toMatchObject({
       type: 'access',
       state: 'Approved',
-      previous: 'Pending',
+      previous: undefined,
       current: false,
       timestamp: '2026-01-02T00:00:00Z',
     });
@@ -137,8 +137,23 @@ describe('buildTimelineEvents', () => {
       spec: { state: 'Approved' },
     };
     const [current] = buildTimelineEvents({ platformAccess, linked: true });
-    expect(current).toMatchObject({ type: 'access', state: 'Approved', current: true });
+    expect(current).toMatchObject({
+      type: 'access',
+      state: 'Approved',
+      current: true,
+      historyError: false,
+    });
     expect(buildTimelineEvents({ linked: true })).toHaveLength(0);
+  });
+
+  it('says the access history failed to load instead of claiming no changes', () => {
+    const platformAccess = { spec: { state: 'Approved' } };
+    const [current] = buildTimelineEvents({
+      platformAccess,
+      accessChangesError: true,
+      linked: true,
+    });
+    expect(current).toMatchObject({ type: 'access', current: true, historyError: true });
   });
 
   it('labels a passkey recovery email from its labels and annotations', () => {

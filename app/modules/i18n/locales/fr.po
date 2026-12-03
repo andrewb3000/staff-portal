@@ -666,7 +666,7 @@ msgstr ""
 msgid "{unread, plural, one {# project's events couldn't be read, so this list may be incomplete.} other {# projects' events couldn't be read, so this list may be incomplete.}}"
 msgstr ""
 
-#: app/features/contact/components/timeline/timeline-item.tsx:205
+#: app/features/contact/components/timeline/timeline-item.tsx:212
 msgid "{verb} {target}"
 msgstr ""
 
@@ -891,7 +891,7 @@ msgid "Access State"
 msgstr ""
 
 #: app/features/contact/components/timeline/timeline-filters.tsx:18
-#: app/features/contact/components/timeline/timeline-item.tsx:215
+#: app/features/contact/components/timeline/timeline-item.tsx:222
 #: app/features/organization/components/org-account-card.tsx:106
 #: app/features/project/components/project-billing-card.tsx:49
 msgid "Account"
@@ -1257,9 +1257,8 @@ msgstr ""
 msgid "Also kept as it is, because it isn't on the price list: {0}."
 msgstr ""
 
-#. placeholder {0}: extraContacts.map(contactRef).join(', ')
-#: app/features/user/components/user-linked-contact-card.tsx:88
-msgid "Also linked to this user: {0}. Notes and groups on those contacts are not shown here."
+#: app/features/user/components/user-linked-contact-card.tsx:91
+msgid "Also linked to this user:"
 msgstr ""
 
 #: app/features/billing/components/default-offer-card.tsx:100
@@ -2181,7 +2180,7 @@ msgstr ""
 msgid "Contact"
 msgstr ""
 
-#: app/features/contact/components/timeline/timeline-item.tsx:232
+#: app/features/contact/components/timeline/timeline-item.tsx:239
 msgid "Contact created"
 msgstr ""
 
@@ -2238,7 +2237,7 @@ msgstr ""
 #: app/features/contact/components/contact-groups-card.tsx:51
 #: app/features/contact/components/contact-overview-summary.tsx:132
 #: app/features/contact/components/timeline/timeline-filters.tsx:17
-#: app/features/user/components/user-linked-contact-card.tsx:65
+#: app/features/user/components/user-linked-contact-card.tsx:68
 #: app/routes/customer/user/detail/overview.tsx:99
 msgid "Contact groups"
 msgstr ""
@@ -2393,6 +2392,10 @@ msgstr ""
 #. placeholder {0}: failed.map((failure) => failure.label).join(', ')
 #: app/features/billing/components/contract-editor/contract-editor.tsx:173
 msgid "Couldn't load {0}, so the contract can't be changed safely right now."
+msgstr ""
+
+#: app/features/contact/components/timeline/timeline-item.tsx:164
+msgid "Couldn't load access history, so this shows the current state and when it was last set."
 msgstr ""
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-charges-card.tsx:458
@@ -2592,7 +2595,7 @@ msgstr ""
 #: app/features/project/components/project-details-card.tsx:52
 #: app/features/quota/components/quota-grant-list.tsx:159
 #: app/features/user/components/user-identity-card.tsx:262
-#: app/features/user/components/user-linked-contact-card.tsx:75
+#: app/features/user/components/user-linked-contact-card.tsx:78
 #: app/routes/admin/group/detail/index.tsx:62
 #: app/routes/admin/group/detail/member.tsx:127
 #: app/routes/admin/group/index.tsx:75
@@ -3692,7 +3695,7 @@ msgid "Failed"
 msgstr ""
 
 #. placeholder {0}: event.code
-#: app/features/contact/components/timeline/timeline-item.tsx:220
+#: app/features/contact/components/timeline/timeline-item.tsx:227
 msgid "Failed ({0})"
 msgstr ""
 
@@ -3781,7 +3784,7 @@ msgstr ""
 msgid "Failed: {0}"
 msgstr ""
 
-#: app/features/contact/components/timeline/timeline-item.tsx:201
+#: app/features/contact/components/timeline/timeline-item.tsx:208
 msgid "Failed: {verb} {target}"
 msgstr ""
 
@@ -3970,7 +3973,7 @@ msgstr ""
 msgid "Fraud check"
 msgstr ""
 
-#: app/features/contact/components/timeline/timeline-item.tsx:175
+#: app/features/contact/components/timeline/timeline-item.tsx:182
 msgid "Fraud check · score {score}"
 msgstr ""
 
@@ -4734,7 +4737,7 @@ msgstr ""
 msgid "Linked"
 msgstr ""
 
-#: app/features/user/components/user-linked-contact-card.tsx:48
+#: app/features/user/components/user-linked-contact-card.tsx:51
 msgid "Linked contact"
 msgstr ""
 
@@ -5684,7 +5687,7 @@ msgstr ""
 msgid "No quotas"
 msgstr ""
 
-#: app/features/contact/components/timeline/timeline-item.tsx:163
+#: app/features/contact/components/timeline/timeline-item.tsx:169
 msgid "No recorded changes were found in the audit log, so this shows the current state and when it was last set."
 msgstr ""
 
@@ -5944,6 +5947,10 @@ msgstr ""
 msgid "Notes and contact groups belong to the user's contact, and the contacts could not be listed. Reload the page to try again."
 msgstr ""
 
+#: app/features/user/components/user-linked-contact-card.tsx:106
+msgid "Notes and groups on those contacts are not shown here; open a contact to see them."
+msgstr ""
+
 #: app/features/contact/components/timeline/contact-timeline.tsx:154
 msgid "Notes, emails, and account history for this contact will appear here."
 msgstr ""
@@ -6047,7 +6054,7 @@ msgid "Offers bundle prices that already exist as ServicePricings. Prices are Se
 msgstr ""
 
 #. placeholder {0}: event.code
-#: app/features/contact/components/timeline/timeline-item.tsx:220
+#: app/features/contact/components/timeline/timeline-item.tsx:227
 msgid "OK ({0})"
 msgstr ""
 
@@ -7924,7 +7931,7 @@ msgstr ""
 msgid "Signed up"
 msgstr ""
 
-#: app/features/contact/components/timeline/timeline-item.tsx:230
+#: app/features/contact/components/timeline/timeline-item.tsx:237
 msgid "Signed up · contact created"
 msgstr ""
 
@@ -8601,6 +8608,10 @@ msgstr ""
 msgid "This can only be raised. None of it was added by staff."
 msgstr ""
 
+#: app/features/contact/components/contact-user-banner.tsx:26
+msgid "This contact belongs to <0>{name}</0>. The user page shows their primary contact; the notes and contact groups here are this contact's own."
+msgstr ""
+
 #: app/routes/marketing/contact/detail/activity.tsx:91
 msgid "This contact is not linked to a platform user, so there is no activity to show."
 msgstr ""
@@ -8757,7 +8768,7 @@ msgid "Trigger {0}"
 msgstr ""
 
 #. placeholder {0}: event.trigger
-#: app/features/contact/components/timeline/timeline-item.tsx:181
+#: app/features/contact/components/timeline/timeline-item.tsx:188
 msgid "Trigger: {0}"
 msgstr ""
 
@@ -9081,7 +9092,7 @@ msgstr ""
 msgid "View contact groups"
 msgstr ""
 
-#: app/features/contact/components/timeline/timeline-item.tsx:190
+#: app/features/contact/components/timeline/timeline-item.tsx:197
 msgid "View evaluation"
 msgstr ""
 

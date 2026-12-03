@@ -111,6 +111,7 @@ export function useContactTimelineEvents(
         // so it doesn't show and then give way to the recorded changes.
         platformAccess: accessChangesQuery.isLoading ? undefined : (platformAccess ?? undefined),
         accessChanges: accessChangesQuery.data,
+        accessChangesError: accessChangesQuery.isError,
         fraudEvaluations: fraudQuery.data?.items,
         actions: actionEvents,
         signupTimestamp: user?.metadata?.creationTimestamp ?? contact?.metadata?.creationTimestamp,
@@ -125,6 +126,7 @@ export function useContactTimelineEvents(
       platformAccess,
       accessChangesQuery.data,
       accessChangesQuery.isLoading,
+      accessChangesQuery.isError,
       fraudQuery.data,
       actionEvents,
       user,

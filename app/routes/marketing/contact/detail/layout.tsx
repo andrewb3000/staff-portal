@@ -1,13 +1,25 @@
 import type { Route } from './+types/layout';
-import { ContactTypeBadge, contactUserRedirect, isPlatformUser } from '@/features/contact';
+import {
+  ContactTypeBadge,
+  ContactUserBanner,
+  contactUserRedirect,
+  isPlatformUser,
+  linkedContactRole,
+} from '@/features/contact';
 import { DetailShell, type EntityNav } from '@/features/milo';
 import { authenticator } from '@/modules/auth';
-import { contactDetailQuery, userDetailQuery } from '@/resources/request/server';
+import {
+  contactDetailQuery,
+  userDetailQuery,
+  userLinkedContactsQuery,
+} from '@/resources/request/server';
 import { ContactDetailLoaderData } from '@/routes/marketing/contact/shared';
 import { ENTITY_ICONS, TAB_ICONS } from '@/utils/config/icons.config';
 import { contactRoutes } from '@/utils/config/routes.config';
+import { logger } from '@/utils/logger';
 import { Avatar, AvatarFallback } from '@datum-cloud/datum-ui/avatar';
 import { ComMiloapisIamV1Alpha1User } from '@openapi/iam.miloapis.com/v1alpha1';
+import type { ComMiloapisNotificationV1Alpha1Contact } from '@openapi/notification.miloapis.com/v1alpha1';
 import { redirect, useLoaderData } from 'react-router';
 
 export const handle = {
@@ -87,18 +99,34 @@ export const loader = async ({ params, request }: Route.LoaderArgs) => {
     params?.namespace ?? ''
   );
 
-  // A platform user's contact lives on the user page now: send each tab to its
-  // match there before anything renders. Prospects carry on to the contact page.
-  const userPage = contactUserRedirect(contact, new URL(request.url).pathname);
+  const token = session?.accessToken ?? '';
+  const userId = isPlatformUser(contact) ? (contact?.spec?.subject?.name ?? '') : '';
+
+  // The user's other linked contacts decide which one is primary. A failed list
+  // leaves only Milo's own contact for the user known as primary (see linkedContactRole).
+  const linkedContacts: ComMiloapisNotificationV1Alpha1Contact[] | null = userId
+    ? await userLinkedContactsQuery(token, userId).catch((error: unknown) => {
+        logger.warn('Could not list the contacts linked to a user', { userId, error });
+        return null;
+      })
+    : null;
+
+  // The user's primary contact lives on the user page: send each tab to its match
+  // there before anything renders. Prospects and the user's other contacts carry
+  // on to the contact page, which works on that contact's own notes and groups.
+  const userPage = contactUserRedirect(contact, new URL(request.url).pathname, linkedContacts);
   if (userPage) throw redirect(userPage);
 
-  let user: ComMiloapisIamV1Alpha1User | undefined;
-  if (contact?.spec?.subject?.name && contact?.spec?.subject?.kind === 'User') {
-    user = await userDetailQuery(session?.accessToken ?? '', contact?.spec?.subject?.name ?? '');
-  }
+  const user: ComMiloapisIamV1Alpha1User | undefined = userId
+    ? await userDetailQuery(token, userId)
+    : undefined;
 
-  return { contact, user };
+  return { contact, user, role: linkedContactRole(contact, linkedContacts) };
 };
+
+const userNameOf = (user?: ComMiloapisIamV1Alpha1User): string =>
+  [user?.spec?.givenName, user?.spec?.familyName].filter(Boolean).join(' ') ||
+  (user?.spec?.email ?? '');
 
 export default function Layout() {
   const data = useLoaderData<typeof loader>();
@@ -129,6 +157,14 @@ export default function Layout() {
         </span>
       }
       subtitle={data?.contact?.spec?.email}
+      banner={
+        data?.role === 'secondary' ? (
+          <ContactUserBanner
+            userId={data.contact?.spec?.subject?.name ?? ''}
+            userName={userNameOf(data.user)}
+          />
+        ) : undefined
+      }
     />
   );
 }

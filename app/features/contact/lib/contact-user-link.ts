@@ -24,7 +24,8 @@ export interface LinkedContacts<
   extraContacts: T[];
 }
 
-const isUserContact =
+/** True for Milo's own contact for the user, `milo-system/user-<userId>`. */
+export const isUserContact =
   (userId: string) =>
   (contact: ComMiloapisNotificationV1Alpha1Contact): boolean =>
     contact.metadata?.namespace === USER_CONTACT_NAMESPACE &&

@@ -51,6 +51,8 @@ export type TimelineEvent =
       actorKind: 'staff' | 'system' | 'unknown';
       /** True for the fallback: the current state, not a recorded change. */
       current: boolean;
+      /** On the fallback: true when the audit log couldn't be read, not empty. */
+      historyError?: boolean;
     })
   | (BaseEvent & { type: 'signup'; linked: boolean })
   | (BaseEvent & {
@@ -122,6 +124,8 @@ export interface BuildTimelineInput {
    * state change (or is omitted), the current state from `platformAccess` is shown.
    */
   accessChanges?: TimelineAuditEvent[];
+  /** True when reading `accessChanges` failed; the fallback then says so. */
+  accessChangesError?: boolean;
   fraudEvaluations?: TimelineFraudEvaluation[];
   /** Audit events for the user's own calls. */
   actions?: TimelineAuditEvent[];
@@ -148,6 +152,7 @@ export function buildTimelineEvents(input: BuildTimelineInput): TimelineEvent[] 
     recipientEmail = '',
     platformAccess,
     accessChanges = [],
+    accessChangesError = false,
     fraudEvaluations = [],
     actions = [],
     signupTimestamp,
@@ -208,7 +213,9 @@ export function buildTimelineEvents(input: BuildTimelineInput): TimelineEvent[] 
 
   if (linked) {
     const changes = accessChangeEvents(accessChanges);
-    const current = changes.length ? undefined : currentAccessEvent(platformAccess);
+    const current = changes.length
+      ? undefined
+      : currentAccessEvent(platformAccess, accessChangesError);
     out.push(...changes, ...(current ? [current] : []));
     out.push(...fraudEvaluationEvents(fraudEvaluations), ...userActionEvents(actions));
   }
