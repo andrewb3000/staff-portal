@@ -636,14 +636,19 @@ export function summarizeCharge(charge: Charge, invoices: readonly Invoice[] = [
     catalogItem: spec.servicePricingRef?.name ?? null,
     quantity: spec.quantity,
     unitAmount: spec.unitAmount ?? null,
+    // What the price is per ("hr"); for staff, never printed on the invoice.
+    pricingUnit: spec.pricingUnit || null,
     discountPercent: spec.discountPercent ?? null,
-    // What's billed, after the discount and before tax.
+    // What's billed, after the discount and before tax, rounded to the cent.
     amount: charge.status?.amountDue ?? (computed.ok ? centsText(computed.amountDue) : null),
     currency: spec.currency ?? 'USD',
     servicePeriod: spec.servicePeriod ?? null,
     state: CHARGE_STATE[status.kind],
     // When it's invoiced, for a charge on the next invoice.
     invoiceAt: status.kind === 'next' ? (status.invoiceAt ?? null) : null,
+    // An invoice-now charge's own due date, in days after its invoice is
+    // sent; null when it's due by the account's payment terms.
+    daysUntilDue: spec.daysUntilDue ?? null,
     // Staff can remove a charge until the provider puts it on its invoice;
     // after that a mistake is corrected with a credit note.
     removable: isChargeRemovable(charge),
@@ -682,6 +687,8 @@ export function summarizeChargeDraft(draft: ChargeDraft, chargeNames: ReadonlySe
     savedAt: draft.metadata?.creationTimestamp ?? null,
     // When its charges would be invoiced once sent: NextInvoice or Now.
     invoiceTiming: draft.spec.invoice ?? 'NextInvoice',
+    // Days after the invoice is sent that it's due; null for the account's terms.
+    daysUntilDue: draft.spec.daysUntilDue ?? null,
     lineCount: lines.length,
     // Before tax; null while a line is left to its catalog item's price.
     total: total === null ? null : centsText(total),
@@ -692,6 +699,7 @@ export function summarizeChargeDraft(draft: ChargeDraft, chargeNames: ReadonlySe
       description: line.description || line.servicePricingRef?.name || '',
       quantity: line.quantity,
       unitAmount: line.unitAmount ?? null,
+      pricingUnit: line.pricingUnit || null,
       discountPercent: line.discountPercent ?? null,
       servicePeriod: line.servicePeriod ?? null,
       // Staff-only context; never repeat it to the customer.

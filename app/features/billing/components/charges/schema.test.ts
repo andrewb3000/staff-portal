@@ -38,17 +38,55 @@ describe('buildChargeSchema', () => {
     });
   });
 
-  it('takes quantities and prices with up to two decimal places', () => {
+  it('takes quantities with up to two decimal places', () => {
     expect(errors({ quantity: '0' })).toHaveProperty('quantity');
     expect(errors({ quantity: '1.255' })).toHaveProperty('quantity');
-    expect(errors({ unitAmount: '1.999' })).toHaveProperty('unitAmount');
-    expect(errors({ unitAmount: '0' })).toEqual({});
   });
 
-  it('refuses an amount or discount that isn’t whole cents', () => {
-    expect(errors({ quantity: '3.33', unitAmount: '0.15' })).toEqual({
-      quantity: "The quantity times the price isn't whole cents. Change the quantity or the price.",
+  it('takes prices of zero or more with up to twelve decimal places', () => {
+    expect(errors({ quantity: '192', unitAmount: '26.480729' })).toEqual({});
+    expect(errors({ unitAmount: '0.000000000001' })).toEqual({});
+    expect(errors({ unitAmount: '0' })).toEqual({});
+    const refused = {
+      unitAmount: 'A price of zero or more, with up to 12 decimal places, such as 26.480729.',
+    };
+    expect(errors({ unitAmount: '0.0000000000001' })).toEqual(refused);
+    expect(errors({ unitAmount: '-1' })).toEqual(refused);
+    expect(errors({ unitAmount: '1,50' })).toEqual(refused);
+  });
+
+  it('rounds the amount to the cent rather than refusing it', () => {
+    expect(errors({ quantity: '3.33', unitAmount: '0.15' })).toEqual({});
+  });
+
+  it('refuses a product of exactly half a cent, in billing’s words', () => {
+    expect(errors({ quantity: '3', unitAmount: '1.835' })).toEqual({
+      unitAmount:
+        '3 × 1.835 comes to 5.505, exactly half a cent, which Stripe may round either way; change the quantity or the price.',
     });
+    expect(errors({ quantity: '1.00', unitAmount: '0.0050' })).toEqual({
+      unitAmount:
+        '1 × 0.005 comes to 0.005, exactly half a cent, which Stripe may round either way; change the quantity or the price.',
+    });
+  });
+
+  it('takes a unit of up to 32 characters', () => {
+    expect(errors({ pricingUnit: 'hr' })).toEqual({});
+    expect(errors({ pricingUnit: 'x'.repeat(33) })).toEqual({
+      pricingUnit: 'Keep the unit to 32 characters.',
+    });
+  });
+
+  it('checks the days until due only when they’re chosen for invoice now', () => {
+    expect(errors({ invoice: 'Now', dueBy: 'days', daysUntilDue: '15' })).toEqual({});
+    const refused = { daysUntilDue: 'A whole number of days, from 1 to 365.' };
+    expect(errors({ invoice: 'Now', dueBy: 'days', daysUntilDue: '' })).toEqual(refused);
+    expect(errors({ invoice: 'Now', dueBy: 'days', daysUntilDue: '366' })).toEqual(refused);
+    expect(errors({ invoice: 'Now', dueBy: 'terms', daysUntilDue: 'x' })).toEqual({});
+    expect(errors({ invoice: 'NextInvoice', dueBy: 'days', daysUntilDue: '' })).toEqual({});
+  });
+
+  it('refuses a discount that isn’t whole cents of the rounded amount', () => {
     expect(errors({ quantity: '1', unitAmount: '3.35', discountPercent: '10' })).toEqual({
       discountPercent: "The discount isn't whole cents of the amount. Change the discount.",
     });

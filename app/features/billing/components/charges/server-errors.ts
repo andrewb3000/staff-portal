@@ -21,6 +21,7 @@ const FIELD_BY_PATH: Record<string, keyof ChargeFormValues> = {
   'spec.description': 'description',
   'spec.quantity': 'quantity',
   'spec.unitAmount': 'unitAmount',
+  'spec.pricingUnit': 'pricingUnit',
   'spec.tax': 'taxCode',
   'spec.tax.code': 'taxCode',
   'spec.tax.taxable': 'taxCode',
@@ -29,6 +30,7 @@ const FIELD_BY_PATH: Record<string, keyof ChargeFormValues> = {
   'spec.servicePeriod': 'periodStart',
   'spec.servicePeriod.start': 'periodStart',
   'spec.servicePeriod.end': 'periodEnd',
+  'spec.daysUntilDue': 'daysUntilDue',
 };
 
 const PERIOD_FIELDS = new Set<keyof ChargeFormValues>(['periodStart', 'periodEnd']);

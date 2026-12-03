@@ -287,7 +287,11 @@ function ChargeDraftRow({
           {total !== null ? <> · {formatChargeMoney(total)}</> : null}
           {' · '}
           {draft.spec.invoice === 'Now' ? (
-            <Trans>invoiced on its own</Trans>
+            draft.spec.daysUntilDue !== undefined ? (
+              <Trans>invoiced on its own, due in {draft.spec.daysUntilDue} days</Trans>
+            ) : (
+              <Trans>invoiced on its own</Trans>
+            )
           ) : (
             <Trans>on the next invoice</Trans>
           )}

@@ -1,12 +1,13 @@
 import {
   CATALOG_ITEM_PREFIX,
   catalogPricingName,
+  formatUnitPrice,
   pricingUnitAmount,
+  pricingUnitForCharge,
   type ChargeFormValues,
   type ChargeItemOptions,
 } from '../../lib/charges';
 import type { ListFeeOption } from '../../lib/contract-list-fees';
-import { formatMoney } from '../../utils';
 import { feeChargeText } from '../contract-fee-text';
 import { PricingInfo } from '../pricing-info';
 import { Autocomplete, type AutocompleteGroup } from '@datum-cloud/datum-ui/autocomplete';
@@ -23,9 +24,12 @@ interface ItemOption {
   fee: ListFeeOption;
 }
 
-/** A catalog item's price, e.g. "$300.00 once per port" or "$50.00 / month". */
+/**
+ * A catalog item's price, with every decimal place it has, e.g. "$300.00
+ * once per port", "$0.004167 / month per GB".
+ */
 const itemPriceText = (fee: ListFeeOption) => {
-  const price = feeChargeText(formatMoney(Number.parseFloat(fee.amount), 'USD'), fee);
+  const price = feeChargeText(formatUnitPrice(fee.amount), fee);
   return fee.pricingUnit ? t`${price} per ${fee.pricingUnit}` : price;
 };
 
@@ -45,7 +49,7 @@ const toOption = (fee: ListFeeOption): ItemOption => ({
  * prices and the catalog's one-time and recurring pricings, by name, SKU or
  * tax code. A name that isn't in the catalog can be added as a custom item.
  *
- * Picking a catalog item fills in its description, price and tax, which
+ * Picking a catalog item fills in its description, price, unit and tax, which
  * staff can still change. The SKU shows here, for staff, and never on the
  * invoice, as does what the item is for. Render it inside the item's
  * Form.Field, and PickedItemInfo after it.
@@ -101,6 +105,7 @@ export function ChargeItemPicker({
       const notTaxable = fee.tax?.taxable === false;
       set('description', fee.label);
       set('unitAmount', pricingUnitAmount(fee.amount));
+      set('pricingUnit', pricingUnitForCharge(fee.pricingUnit));
       set('taxCode', notTaxable ? '' : (fee.tax?.code ?? ''));
       set('notTaxable', notTaxable);
       if (fee.tax?.code || notTaxable) onCatalogTax();
@@ -111,6 +116,7 @@ export function ChargeItemPicker({
     // catalog item picked before filled in.
     if (catalogPricingName(previous)) {
       set('unitAmount', '');
+      set('pricingUnit', '');
       set('taxCode', '');
       set('notTaxable', false);
     }

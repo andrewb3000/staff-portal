@@ -1,4 +1,5 @@
 import { useAccountInvoices } from '../../hooks';
+import { formatUnitPrice, parseUnitPrice } from '../../lib/charges';
 import {
   CONTRACT_CURRENCY,
   contractBillingDay,
@@ -706,6 +707,16 @@ export function CarriedBalance({
   );
 }
 
+/**
+ * A preview line's unit price, with every decimal place a charge's price
+ * can have ("$26.480729"). One with more, such as a usage rate, is shown
+ * to the cent as before.
+ */
+const previewUnitPrice = (unitAmount: string, currency: string) =>
+  parseUnitPrice(unitAmount) !== null
+    ? formatUnitPrice(unitAmount, currency)
+    : formatMoney(Number.parseFloat(unitAmount), currency);
+
 function PreviewResult({ request }: { request: InvoiceRequest }) {
   const status = request.status;
   const completed = status?.conditions?.find((condition) => condition.type === 'Completed');
@@ -733,7 +744,7 @@ function PreviewResult({ request }: { request: InvoiceRequest }) {
               </Text>
               {line.quantity && line.unitAmount ? (
                 <Text size="xs" textColor="muted" className="tabular-nums">
-                  {line.quantity} × {formatMoney(Number.parseFloat(line.unitAmount), currency)}
+                  {line.quantity} × {previewUnitPrice(line.unitAmount, currency)}
                 </Text>
               ) : null}
               {line.period ? (
