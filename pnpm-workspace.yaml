@@ -61,7 +61,8 @@ overrides:
   '@hono/node-server': 'catalog:'
   qs: ^6.17.1
   '@babel/core': ^7.29.13
-  dompurify@<3.4.17: ^3.4.17
+  # GHSA-qm7q-q8h9-jg8q, through isomorphic-dompurify.
+  dompurify@<3.4.18: ~3.4.18
   katex: ^0.19.1
   rimraf: ^6.1.4
   # GHSA-48c2-rrv3-qjmp, through cosmiconfig@7 (babel-plugin-macros).
