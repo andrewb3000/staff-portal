@@ -24,8 +24,8 @@ export const meta: Route.MetaFunction = ({ matches }) => {
 };
 
 export default function Page() {
-  const data = useUserDetailData();
-  const userId = data.metadata?.name ?? '';
+  const { user } = useUserDetailData();
+  const userId = user.metadata?.name ?? '';
 
   const tableQuery = useUserOrganizationListQuery(userId);
 

@@ -1,6 +1,6 @@
 import { dayKey, dayLabel, isTodayKey, type TimelineEvent } from '../../lib/contact-timeline';
 import { NoteComposer } from './note-composer';
-import { TIMELINE_FILTERS, TimelineFilters } from './timeline-filters';
+import { ACTION_EVENT_TYPES, TIMELINE_FILTERS, TimelineFilters } from './timeline-filters';
 import { TimelineItem } from './timeline-item';
 import { useContactTimelineEvents } from './use-timeline-events';
 import { EmptyState } from '@/components/empty-state';
@@ -36,9 +36,10 @@ function TimelineSkeleton() {
 }
 
 type Props = {
+  /** The person's notification contact; notes and groups need it. Omit when none is linked. */
   contact?: ComMiloapisNotificationV1Alpha1Contact;
   user?: ComMiloapisIamV1Alpha1User;
-  /** Whether the contact is linked to a platform user (gates user-only sources). */
+  /** Whether the person has a platform account (gates user-only sources). */
   linked: boolean;
   className?: string;
 };
@@ -51,24 +52,36 @@ type Props = {
  */
 export function ContactTimeline({ contact, user, linked, className }: Props) {
   const { t } = useLingui();
-  const { events, isLoading, noteSubject } = useContactTimelineEvents(contact, user, linked);
+  // The user's own calls are noisy and cost an audit-log query, so they stay off
+  // until asked for.
+  const [showActions, setShowActions] = React.useState(false);
+  const hasUser = linked && Boolean(user?.metadata?.name);
+  const { events, isLoading, noteSubject, actions } = useContactTimelineEvents(
+    contact,
+    user,
+    linked,
+    { showActions: hasUser && showActions }
+  );
   const [activeFilter, setActiveFilter] = React.useState('all');
   const [sortDir, setSortDir] = React.useState<'desc' | 'asc'>('desc');
 
   const visible = React.useMemo(() => {
     const types = TIMELINE_FILTERS.find((f) => f.key === activeFilter)?.types;
-    const base = types ? events.filter((e) => types.includes(e.type)) : events;
+    const isAction = (e: TimelineEvent): boolean => ACTION_EVENT_TYPES.includes(e.type);
+    const base = events.filter((e) =>
+      isAction(e) ? showActions : !types || types.includes(e.type)
+    );
     return [...base].sort((a, b) =>
       sortDir === 'desc'
         ? b.timestamp.localeCompare(a.timestamp)
         : a.timestamp.localeCompare(b.timestamp)
     );
-  }, [events, activeFilter, sortDir]);
+  }, [events, activeFilter, showActions, sortDir]);
 
   // Cap the feed so a long history doesn't run off the page; reset on view change
   // (adjust-state-during-render — React's escape hatch, no effect needed).
   const [limit, setLimit] = React.useState(INITIAL_COUNT);
-  const viewKey = `${activeFilter}|${sortDir}`;
+  const viewKey = `${activeFilter}|${showActions}|${sortDir}`;
   const [prevViewKey, setPrevViewKey] = React.useState(viewKey);
   if (viewKey !== prevViewKey) {
     setPrevViewKey(viewKey);
@@ -91,13 +104,45 @@ export function ContactTimeline({ contact, user, linked, className }: Props) {
 
   return (
     <div className={cn('flex flex-col gap-4', className)}>
-      <NoteComposer subject={noteSubject} />
+      {/* Notes attach to the contact, so there is nothing to write against without one. */}
+      {noteSubject.name ? <NoteComposer subject={noteSubject} /> : null}
       <TimelineFilters
         active={activeFilter}
         onChange={setActiveFilter}
+        showActions={showActions}
+        onToggleActions={hasUser ? () => setShowActions((on) => !on) : undefined}
         sortDir={sortDir}
         onToggleSort={() => setSortDir((d) => (d === 'desc' ? 'asc' : 'desc'))}
       />
+
+      {hasUser && showActions ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Text size="xs" textColor="muted" className="min-w-0 flex-1">
+            {actions.isLoading ? (
+              <Trans>Loading the user&apos;s actions…</Trans>
+            ) : actions.isError ? (
+              <Trans>Could not load the user&apos;s actions.</Trans>
+            ) : actions.count === 0 ? (
+              <Trans>The user made no changes in the last {actions.windowsLoaded * 30} days.</Trans>
+            ) : (
+              <Trans>
+                Showing changes the user made in the last {actions.windowsLoaded * 30} days,
+                including failed attempts.
+              </Trans>
+            )}
+          </Text>
+          {actions.hasMore ? (
+            <Button
+              type="quaternary"
+              theme="borderless"
+              size="xs"
+              loading={actions.isLoadingMore}
+              onClick={actions.loadMore}>
+              <Trans>Load older actions</Trans>
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       {isLoading ? (
         <TimelineSkeleton />

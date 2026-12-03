@@ -16,13 +16,13 @@ export default [
 
         route(':userId', 'routes/customer/user/detail/layout.tsx', { id: 'user-detail' }, [
           index('routes/customer/user/detail/index.tsx'),
+          route('overview', 'routes/customer/user/detail/overview.tsx'),
+          route('account-risk', 'routes/customer/user/detail/account-risk.tsx'),
           route('organizations', 'routes/customer/user/detail/organization.tsx'),
-          route('contacts', 'routes/customer/user/detail/contacts.tsx'),
-          route('activity', 'routes/customer/user/detail/activity/layout.tsx', [
-            index('routes/customer/user/detail/activity/index.tsx'),
-            route('audit-logs', 'routes/customer/user/detail/activity/audit-logs.tsx'),
-          ]),
+          route('notes', 'routes/customer/user/detail/notes.tsx'),
+          route('contact-groups', 'routes/customer/user/detail/contact-groups.tsx'),
           route('email-activity', 'routes/customer/user/detail/email-activity.tsx'),
+          route('audit-logs', 'routes/customer/user/detail/audit-logs.tsx'),
         ]),
       ]),
 

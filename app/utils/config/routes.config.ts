@@ -7,14 +7,15 @@
 // Customers → Users
 export const userRoutes = {
   list: () => '/customers/users',
+  /** The user page's default tab (see `routes/customer/user/detail/index.tsx`). */
   detail: (userId: string) => `/customers/users/${userId}`,
-  activity: {
-    root: (userId: string) => `/customers/users/${userId}/activity`,
-    auditLogs: (userId: string) => `/customers/users/${userId}/activity/audit-logs`,
-  },
+  overview: (userId: string) => `/customers/users/${userId}/overview`,
+  accountRisk: (userId: string) => `/customers/users/${userId}/account-risk`,
   organization: (userId: string) => `/customers/users/${userId}/organizations`,
-  contacts: (userId: string) => `/customers/users/${userId}/contacts`,
+  notes: (userId: string) => `/customers/users/${userId}/notes`,
+  contactGroups: (userId: string) => `/customers/users/${userId}/contact-groups`,
   emailActivity: (userId: string) => `/customers/users/${userId}/email-activity`,
+  auditLogs: (userId: string) => `/customers/users/${userId}/audit-logs`,
 } as const;
 
 // Customers → Organizations

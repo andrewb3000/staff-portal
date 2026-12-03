@@ -7,6 +7,8 @@ import { CircleUserRound, UserPlus } from 'lucide-react';
 
 type Props = {
   contact?: ComMiloapisNotificationV1Alpha1Contact;
+  /** Shows this type instead of reading it from `contact` (e.g. as a filter option label). */
+  type?: 'platform-user' | 'prospect';
   className?: string;
 };
 
@@ -14,10 +16,10 @@ type Props = {
  * Badge for whether a contact is a linked platform user or a prospect.
  * "Platform user" reads as a positive/linked state (blue); "Prospect" is neutral (gray outline).
  */
-export function ContactTypeBadge({ contact, className }: Props) {
+export function ContactTypeBadge({ contact, type, className }: Props) {
   const { t } = useLingui();
 
-  if (isPlatformUser(contact)) {
+  if ((type ?? (isPlatformUser(contact) ? 'platform-user' : 'prospect')) === 'platform-user') {
     return (
       <BadgeState
         state="platform-user"

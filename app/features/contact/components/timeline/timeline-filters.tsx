@@ -15,42 +15,76 @@ export const TIMELINE_FILTERS: {
   { key: 'emails', label: <Trans>Emails</Trans>, types: ['email'] },
   { key: 'orgs', label: <Trans>Organizations</Trans>, types: ['org'] },
   { key: 'groups', label: <Trans>Contact groups</Trans>, types: ['group'] },
-  { key: 'account', label: <Trans>Account</Trans>, types: ['access', 'signup'] },
+  { key: 'account', label: <Trans>Account</Trans>, types: ['access', 'signup', 'fraud'] },
 ];
+
+/** Event types shown only while the Actions toggle is on, whatever chip is active. */
+export const ACTION_EVENT_TYPES: TimelineEventType[] = ['action'];
 
 type Props = {
   active: string;
   onChange: (key: string) => void;
+  /** The Actions toggle; omitted where there is no user whose actions to show. */
+  showActions?: boolean;
+  onToggleActions?: () => void;
   sortDir: 'desc' | 'asc';
   onToggleSort: () => void;
 };
 
-export function TimelineFilters({ active, onChange, sortDir, onToggleSort }: Props) {
+function Chip({
+  pressed,
+  onClick,
+  children,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={cn(
+        'flex items-center rounded-full px-2.5 py-0.5 transition-colors',
+        pressed ? 'bg-foreground' : 'bg-card hover:bg-accent border'
+      )}>
+      <Text
+        size="xs"
+        className={cn(
+          'leading-normal font-medium',
+          pressed ? 'text-background' : 'text-muted-foreground'
+        )}>
+        {children}
+      </Text>
+    </button>
+  );
+}
+
+export function TimelineFilters({
+  active,
+  onChange,
+  showActions,
+  onToggleActions,
+  sortDir,
+  onToggleSort,
+}: Props) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {TIMELINE_FILTERS.map((f) => {
-        const isActive = f.key === active;
-        return (
-          <button
-            key={f.key}
-            type="button"
-            aria-pressed={isActive}
-            onClick={() => onChange(f.key)}
-            className={cn(
-              'flex items-center rounded-full px-2.5 py-0.5 transition-colors',
-              isActive ? 'bg-foreground' : 'bg-card hover:bg-accent border'
-            )}>
-            <Text
-              size="xs"
-              className={cn(
-                'leading-normal font-medium',
-                isActive ? 'text-background' : 'text-muted-foreground'
-              )}>
-              {f.label}
-            </Text>
-          </button>
-        );
-      })}
+      {TIMELINE_FILTERS.map((f) => (
+        <Chip key={f.key} pressed={f.key === active} onClick={() => onChange(f.key)}>
+          {f.label}
+        </Chip>
+      ))}
+      {onToggleActions ? (
+        <>
+          <div className="bg-border h-4 w-px" aria-hidden />
+          {/* A toggle, not a view: it adds the user's own calls to whatever is shown. */}
+          <Chip pressed={!!showActions} onClick={onToggleActions}>
+            <Trans>Actions</Trans>
+          </Chip>
+        </>
+      ) : null}
       <div className="flex-1" />
       <button
         type="button"
