@@ -10,6 +10,7 @@ import {
   chargeDraftTotal,
   chargeFormValuesFromLine,
   chargeBillingDay,
+  chargeDaysUntilDue,
   chargeInvoiceGroup,
   chargeInvoiceGroupName,
   chargeItemOptions,
@@ -19,9 +20,12 @@ import {
   chargeRemovalText,
   chargeStatusText,
   chargeSummary,
+  chargeTimingFromDraft,
   currentBillingPeriod,
+  dueDayIn,
   emptyChargeFormValues,
   formatServicePeriod,
+  formatUnitPrice,
   getChargeStatus,
   invoiceNowOutcome,
   isBeforePeriod,
@@ -31,7 +35,13 @@ import {
   isoDayFromLocalDate,
   localDateFromIsoDay,
   nextBillingPeriod,
+  parseDaysUntilDue,
   parseHundredths,
+  parseUnitPrice,
+  pricingUnitAmount,
+  pricingUnitForCharge,
+  priceText,
+  sameUnitPrice,
   servicePeriodProblems,
   servicePeriodShapeProblems,
   sortChargesNewestFirst,
@@ -235,8 +245,76 @@ describe('amounts', () => {
     expect(chargeAmounts('2', '9.99', '100')).toMatchObject({ ok: true, amountDue: 0n });
   });
 
-  it('refuses amounts that aren’t whole cents, as billing does', () => {
-    expect(chargeAmounts('3.33', '0.15')).toEqual({ ok: false, problem: 'amount' });
+  it('parses unit prices with up to twelve decimal places, exactly', () => {
+    expect(parseUnitPrice('26.480729')).toBe(26_480_729_000_000n);
+    expect(parseUnitPrice('0.000000000001')).toBe(1n);
+    expect(parseUnitPrice('1,250.5')).toBe(1_250_500_000_000_000n);
+    expect(parseUnitPrice('999999999999.999999999999')).toBe(999_999_999_999_999_999_999_999n);
+    // Thirteen places, thirteen digits before the point, or not a price.
+    expect(parseUnitPrice('0.0000000000001')).toBeNull();
+    expect(parseUnitPrice('1000000000000')).toBeNull();
+    expect(parseUnitPrice('1,50')).toBeNull();
+    expect(parseUnitPrice('-1')).toBeNull();
+    expect(parseUnitPrice('')).toBeNull();
+  });
+
+  it('keeps a unit price as entered, padded to two places, never rounded', () => {
+    expect(priceText('26.480729')).toBe('26.480729');
+    expect(priceText('26.4807290')).toBe('26.480729');
+    expect(priceText('250')).toBe('250.00');
+    expect(priceText('1,250.5')).toBe('1250.50');
+    expect(priceText('0.000000000001')).toBe('0.000000000001');
+    expect(priceText(' abc ')).toBe('abc');
+    expect(pricingUnitAmount('300')).toBe('300.00');
+    expect(pricingUnitAmount('0.0041666')).toBe('0.0041666');
+    // More places than billing takes is left for billing to refuse.
+    expect(pricingUnitAmount('0.0000000000001')).toBe('0.0000000000001');
+    expect(sameUnitPrice('250', '250.00')).toBe(true);
+    expect(sameUnitPrice('26.48', '26.480729')).toBe(false);
+  });
+
+  it('shows a unit price with every decimal place it has', () => {
+    expect(formatUnitPrice('26.480729')).toBe('$26.480729');
+    expect(formatUnitPrice('1250')).toBe('$1,250.00');
+    expect(formatUnitPrice('0.5')).toBe('$0.50');
+    expect(formatUnitPrice('0.000000000001')).toBe('$0.000000000001');
+    expect(formatUnitPrice(undefined)).toBe('—');
+    expect(formatUnitPrice('1.0000000000001')).toBe('1.0000000000001 USD');
+  });
+
+  it('rounds the amount to the cent, half away from zero', () => {
+    // 5,084.299968
+    expect(chargeAmounts('192', '26.480729')).toMatchObject({ ok: true, amount: 508430n });
+    // 0.4995
+    expect(chargeAmounts('3.33', '0.15')).toMatchObject({ ok: true, amount: 50n });
+    // 0.004
+    expect(chargeAmounts('1', '0.004')).toMatchObject({ ok: true, amount: 0n });
+    // 0.005000000001
+    expect(chargeAmounts('1', '0.005000000001')).toMatchObject({ ok: true, amount: 1n });
+  });
+
+  it('refuses a product of exactly half a cent, which Stripe may round either way', () => {
+    expect(chargeAmounts('1', '0.005')).toEqual({
+      ok: false,
+      problem: 'half-cent',
+      exact: '0.005',
+    });
+    expect(chargeAmounts('3', '1.835')).toEqual({
+      ok: false,
+      problem: 'half-cent',
+      exact: '5.505',
+    });
+    expect(chargeAmounts('0.5', '0.01')).toMatchObject({ problem: 'half-cent', exact: '0.005' });
+  });
+
+  it('takes the discount on the rounded amount, which must come to whole cents', () => {
+    // 192 × 26.480729 rounds to 5,084.30; 10% of that is 508.43.
+    expect(chargeAmounts('192', '26.480729', '10')).toEqual({
+      ok: true,
+      amount: 508430n,
+      discount: 50843n,
+      amountDue: 457587n,
+    });
     expect(chargeAmounts('1', '3.35', '10')).toEqual({ ok: false, problem: 'discount' });
     expect(chargeAmounts('1', '3.30', '10')).toMatchObject({ ok: true, amountDue: 297n });
     expect(chargeAmounts('1', '100', '12.5')).toMatchObject({ ok: true, amountDue: 8750n });
@@ -313,6 +391,37 @@ describe('buildChargeSpec', () => {
     expect(spec).not.toHaveProperty('tax');
   });
 
+  it('sends the unit and a price with up to twelve places as entered', () => {
+    const spec = buildChargeSpec(
+      values({
+        item: 'GPU node',
+        description: 'GPU node',
+        quantity: '192',
+        unitAmount: '26.480729',
+        pricingUnit: ' hr ',
+      }),
+      'acme'
+    );
+    expect(spec).toMatchObject({ quantity: '192', unitAmount: '26.480729', pricingUnit: 'hr' });
+    // Left empty, billing fills in the catalog item's.
+    const noUnit = buildChargeSpec(
+      values({
+        item: 'pricing:install-v1',
+        description: 'Install',
+        unitAmount: '10',
+        pricingUnit: ' ',
+      }),
+      'acme'
+    );
+    expect(noUnit).not.toHaveProperty('pricingUnit');
+  });
+
+  it('takes a catalog unit billing would copy, and leaves one too long', () => {
+    expect(pricingUnitForCharge(' kWh ')).toBe('kWh');
+    expect(pricingUnitForCharge(undefined)).toBe('');
+    expect(pricingUnitForCharge('x'.repeat(33))).toBe('');
+  });
+
   it('marks a charge not taxable without a code', () => {
     const spec = buildChargeSpec(
       values({ item: 'Deposit', description: 'Deposit', unitAmount: '10', notTaxable: true }),
@@ -327,6 +436,78 @@ describe('buildChargeSpec', () => {
       'acme'
     );
     expect(spec.tax).toEqual({ taxable: true });
+  });
+});
+
+describe('due date', () => {
+  const onTerms = account({
+    status: { paymentArrangement: { name: 'terms', type: 'Invoice', invoice: { netDays: 30 } } },
+  });
+  const now: Pick<ChargeFormValues, 'invoice' | 'dueBy' | 'daysUntilDue'> = {
+    invoice: 'Now',
+    dueBy: 'days',
+    daysUntilDue: '15',
+  };
+
+  it('reads 1 to 365 whole days', () => {
+    expect(parseDaysUntilDue('15')).toBe(15);
+    expect(parseDaysUntilDue(' 365 ')).toBe(365);
+    expect(parseDaysUntilDue('1')).toBe(1);
+    expect(parseDaysUntilDue('0')).toBeNull();
+    expect(parseDaysUntilDue('366')).toBeNull();
+    expect(parseDaysUntilDue('7.5')).toBeNull();
+    expect(parseDaysUntilDue('')).toBeNull();
+  });
+
+  it('is sent only for invoice now, to an account on payment terms, when staff chose days', () => {
+    expect(chargeDaysUntilDue(now, onTerms)).toBe(15);
+    expect(chargeDaysUntilDue({ ...now, dueBy: 'terms' }, onTerms)).toBeUndefined();
+    expect(chargeDaysUntilDue({ ...now, invoice: 'NextInvoice' }, onTerms)).toBeUndefined();
+    // Paying by card: charged straight away, with no due date.
+    expect(chargeDaysUntilDue(now, account())).toBeUndefined();
+    expect(chargeDaysUntilDue({ ...now, daysUntilDue: '400' }, onTerms)).toBeUndefined();
+  });
+
+  it('puts it on each charge invoiced now, in its group, and never on the next invoice', () => {
+    const line = values({ item: 'GPU node', description: 'GPU node', unitAmount: '10' });
+    const group = { name: 'invoice-x7k2p', size: 2 };
+    expect(buildChargeSpec({ ...line, invoice: 'Now' }, 'acme', group, 15)).toMatchObject({
+      invoice: 'Now',
+      invoiceGroup: group,
+      daysUntilDue: 15,
+    });
+    expect(buildChargeSpec({ ...line, invoice: 'Now' }, 'acme')).not.toHaveProperty('daysUntilDue');
+    expect(buildChargeSpec(line, 'acme', undefined, 15)).not.toHaveProperty('daysUntilDue');
+  });
+
+  it('puts it on a draft invoiced now, not on its lines, and reads it back', () => {
+    const line = values({ item: 'GPU node', description: 'GPU node', unitAmount: '10' });
+    const spec = buildChargeDraftSpec([line, line], 'Now', 'acme', 15);
+    expect(spec.daysUntilDue).toBe(15);
+    for (const draftLine of spec.lines) expect(draftLine).not.toHaveProperty('daysUntilDue');
+    expect(chargeTimingFromDraft(spec)).toEqual({
+      invoice: 'Now',
+      dueBy: 'days',
+      daysUntilDue: '15',
+    });
+    const next = buildChargeDraftSpec([line], 'NextInvoice', 'acme', 15);
+    expect(next).not.toHaveProperty('daysUntilDue');
+    expect(chargeTimingFromDraft(next)).toEqual({
+      invoice: 'NextInvoice',
+      dueBy: 'terms',
+      daysUntilDue: '',
+    });
+    expect(chargeTimingFromDraft(undefined)).toMatchObject({ invoice: 'NextInvoice' });
+  });
+
+  it('works out the day an invoice sent today is due', () => {
+    expect(dueDayIn(15, at('2026-12-03T22:00:00Z'))).toBe('2026-12-18');
+  });
+
+  it('says the chosen days, in place of the net days, when invoicing now', () => {
+    expect(invoiceNowOutcome(onTerms, 45000n, undefined, 15)).toBe(
+      'Acme is sent an invoice for $450.00 plus tax, due in 15 days.'
+    );
   });
 });
 
@@ -371,7 +552,13 @@ describe('charge drafts', () => {
     periodStart: '2026-12-01',
     periodEnd: '2026-12-05',
   });
-  const catalog = values({ item: 'pricing:install-v1', description: 'Install', unitAmount: '300' });
+  const catalog = values({
+    item: 'pricing:install-v1',
+    description: 'Install',
+    quantity: '192',
+    unitAmount: '26.480729',
+    pricingUnit: 'hr',
+  });
 
   it('builds a draft from the lines, timing the draft and not each line', () => {
     const spec = buildChargeDraftSpec([custom, catalog], 'Now', 'acme');
@@ -391,15 +578,19 @@ describe('charge drafts', () => {
       tax: { taxable: false },
       servicePeriod: { start: '2026-12-01', end: '2026-12-05' },
     });
-    expect(spec.lines[1].servicePricingRef).toEqual({
-      name: 'install-v1',
-      namespace: 'milo-system',
+    expect(spec.lines[1]).toMatchObject({
+      servicePricingRef: { name: 'install-v1', namespace: 'milo-system' },
+      unitAmount: '26.480729',
+      pricingUnit: 'hr',
     });
+    expect(spec.lines[0]).not.toHaveProperty('pricingUnit');
   });
 
   it('brings a saved line back into the form as it was', () => {
     const spec = buildChargeDraftSpec([custom, catalog], 'Now', 'acme');
-    const back = spec.lines.map((line) => chargeFormValuesFromLine(line, 'Now'));
+    const back = spec.lines.map((line) =>
+      chargeFormValuesFromLine(line, chargeTimingFromDraft(spec))
+    );
     expect(back[0]).toMatchObject({
       item: 'Remote hands',
       unitAmount: '150.00',
@@ -409,14 +600,20 @@ describe('charge drafts', () => {
       periodEnd: '2026-12-05',
       invoice: 'Now',
     });
-    expect(back[1]).toMatchObject({ item: 'pricing:install-v1', notTaxable: false });
+    expect(back[1]).toMatchObject({
+      item: 'pricing:install-v1',
+      notTaxable: false,
+      unitAmount: '26.480729',
+      pricingUnit: 'hr',
+    });
     // And saved again, it's the same draft.
     expect(buildChargeDraftSpec(back, 'Now', 'acme')).toEqual(spec);
   });
 
   it('totals a draft before tax, or not while a line waits for its catalog price', () => {
     const spec = buildChargeDraftSpec([custom, catalog], 'Now', 'acme');
-    expect(chargeDraftTotal({ spec })).toBe(69375n);
+    // 393.75 and 5,084.30.
+    expect(chargeDraftTotal({ spec })).toBe(39375n + 508430n);
     const unpriced = {
       ...spec,
       lines: [{ servicePricingRef: { name: 'install-v1' }, quantity: '1' }],
@@ -483,10 +680,24 @@ describe('chargeSummary', () => {
       line: '',
       amount: '',
     });
-    expect(chargeSummary(values({ quantity: '3.33', unitAmount: '0.15' }), current)).toMatchObject({
-      line: '3.33 × $0.15',
+    expect(chargeSummary(values({ quantity: '3', unitAmount: '1.835' }), current)).toMatchObject({
+      line: '3 × $1.835',
       amount: '',
     });
+  });
+
+  it('shows the price as entered and the amount rounded to the cent, without the unit', () => {
+    expect(
+      chargeSummary(
+        values({
+          description: 'GPU node',
+          quantity: '192',
+          unitAmount: '26.480729',
+          pricingUnit: 'hr',
+        }),
+        current
+      )
+    ).toMatchObject({ line: '192 × $26.480729', amount: '$5,084.30' });
   });
 });
 
@@ -613,6 +824,13 @@ describe('charge status', () => {
         getChargeStatus(charge({ status: { phase: 'Scheduled' } }, { invoice: 'Now' }))
       )
     ).toBe('Invoicing now');
+    expect(
+      chargeStatusText(
+        getChargeStatus(
+          charge({ status: { phase: 'Scheduled' } }, { invoice: 'Now', daysUntilDue: 15 })
+        )
+      )
+    ).toBe('Invoicing now, due in 15 days');
   });
 
   it('names the invoice an invoiced charge is on', () => {
@@ -672,6 +890,11 @@ describe('charge status', () => {
     expect(chargeQuantityText(charge({}, { quantity: '3.50', unitAmount: '150' }).spec)).toBe(
       '3.5 × $150.00'
     );
+    expect(
+      chargeQuantityText(
+        charge({}, { quantity: '192', unitAmount: '26.480729', pricingUnit: 'hr' }).spec
+      )
+    ).toBe('192 hr × $26.480729');
   });
 
   it('lets a charge be removed only until it goes on its invoice', () => {

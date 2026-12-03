@@ -1,5 +1,10 @@
 import { chargeListForAccountQuery, createCharge } from './billing.api';
-import type { ChargeSpec } from '@/features/billing/lib/charges';
+import {
+  buildChargeSpec,
+  chargeDaysUntilDue,
+  emptyChargeFormValues,
+  type ChargeSpec,
+} from '@/features/billing/lib/charges';
 import {
   createBillingMiloapisComV1Alpha1NamespacedCharge,
   listBillingMiloapisComV1Alpha1NamespacedCharge,
@@ -8,6 +13,11 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/modules/axios/axios.client', () => ({ PROXY_URL: 'http://proxy' }));
+// Lingui's macros are compiled away in the app; tests run the source as is.
+vi.mock('@lingui/core/macro', () => ({
+  t: (strings: TemplateStringsArray, ...values: unknown[]) =>
+    String.raw({ raw: strings }, ...values),
+}));
 vi.mock('@openapi/billing.miloapis.com/v1alpha1', () => ({
   createBillingMiloapisComV1Alpha1NamespacedCharge: vi.fn(),
   listBillingMiloapisComV1Alpha1NamespacedCharge: vi.fn(),
@@ -67,6 +77,47 @@ describe('createCharge', () => {
           metadata: { name: 'install-x7k2p', namespace: NAMESPACE },
         }),
         skipErrorToast: true,
+      })
+    );
+  });
+
+  it('sends the unit, the price as entered and an invoice-now due date', async () => {
+    vi.mocked(createBillingMiloapisComV1Alpha1NamespacedCharge).mockResolvedValue({
+      data: { data: charge('gpu-node-x7k2p', 'acme-ops') },
+    } as never);
+    const values = {
+      ...emptyChargeFormValues(),
+      item: 'GPU node',
+      description: 'GPU node',
+      quantity: '192',
+      unitAmount: '26.480729',
+      pricingUnit: 'hr',
+      invoice: 'Now' as const,
+      dueBy: 'days' as const,
+      daysUntilDue: '15',
+    };
+    const onTerms = {
+      status: { paymentArrangement: { name: 'terms', type: 'Invoice' as const } },
+    };
+    const group = { name: 'invoice-x7k2p', size: 2 };
+    await createCharge(
+      ORG,
+      buildChargeSpec(values, 'acme-ops', group, chargeDaysUntilDue(values, onTerms)),
+      'gpu-node-x7k2p'
+    );
+
+    expect(createBillingMiloapisComV1Alpha1NamespacedCharge).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({
+          spec: expect.objectContaining({
+            quantity: '192',
+            unitAmount: '26.480729',
+            pricingUnit: 'hr',
+            invoice: 'Now',
+            invoiceGroup: group,
+            daysUntilDue: 15,
+          }),
+        }),
       })
     );
   });

@@ -7,35 +7,47 @@ import {
   chargeDraftSendAnnotations,
   catalogPricingName,
   chargeAmounts,
+  chargeDaysUntilDue,
   chargeFormValuesFromLine,
   chargeInvoiceGroup,
   chargeInvoiceGroupName,
   chargeItemOptions,
   chargeName,
   chargeSummary,
+  chargeTimingFromDraft,
+  chargeTimingValues,
   currentBillingPeriod,
+  dueDayIn,
   emptyChargeFormValues,
   formatChargeMoney,
   formatServicePeriod,
+  formatUnitPrice,
   formatUtcDay,
   invoiceNowOutcome,
   isBeforePeriod,
   isEmptyChargeForm,
+  isOnPaymentTerms,
   isoDay,
   MAX_CHARGE_NOTE,
+  MAX_CHARGE_PRICING_UNIT,
+  MAX_DAYS_UNTIL_DUE,
+  MIN_DAYS_UNTIL_DUE,
   nextBillingPeriod,
-  parseHundredths,
+  parseDaysUntilDue,
   pricingUnitAmount,
   readChargeDraftSend,
+  sameUnitPrice,
   type ChargeDraft,
   type ChargeFormValues,
   type ChargeInvoiceTiming,
+  type ChargeTimingValues,
   type ServicePeriod,
 } from '../../lib/charges';
 import { startOfUtcDay } from '../../lib/contract';
 import {
   DEFAULT_SERVICE_PRICING_NAMESPACE,
   getBillingAccountDisplayName,
+  getEffectiveNetDays,
   type BillingAccount,
 } from '../../utils';
 import { ShowSubmitErrors } from '../contract-editor/show-submit-errors';
@@ -66,8 +78,8 @@ import { cn } from '@datum-cloud/datum-ui/utils';
 import { plural, t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { Plus, TriangleAlert } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useWatch, type FieldErrors, type UseFormReturn } from 'react-hook-form';
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useFormState, useWatch, type FieldErrors, type UseFormReturn } from 'react-hook-form';
 
 /** The fields under "Item options", which open when one of them has an error. */
 const OPTION_FIELDS: (keyof ChargeFormValues)[] = [
@@ -87,10 +99,10 @@ interface ChargeLine {
   added: boolean;
 }
 
-/** What invoicing now confirms: the lines and when they're invoiced. */
+/** What invoicing now confirms: the lines, and when they're invoiced and due. */
 interface PendingSend {
   lines: ChargeLine[];
-  invoice: ChargeInvoiceTiming;
+  timing: ChargeTimingValues;
 }
 
 let nextLineId = 0;
@@ -191,14 +203,14 @@ function AddChargeForm({
   const currentPeriod = useMemo(() => currentBillingPeriod(account, now), [account, now]);
   const options = useMemo(() => chargeItemOptions(pricings, account), [pricings, account]);
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const initialInvoice = draft?.spec.invoice ?? 'NextInvoice';
+  const [initialTiming] = useState(() => chargeTimingFromDraft(draft?.spec));
   // A send of this draft that stopped partway: its charges' names and
   // invoice group, so the rest join the same invoice.
   const [sendRecord] = useState(() => readChargeDraftSend(draft));
   const [initial] = useState(() => {
     const lines: ChargeLine[] = (draft?.spec.lines ?? []).map((line) => ({
       id: newLineId(),
-      values: chargeFormValuesFromLine(line, initialInvoice),
+      values: chargeFormValuesFromLine(line, initialTiming),
       added: false,
     }));
     const names = new Map<string, string>();
@@ -273,10 +285,14 @@ function AddChargeForm({
     return name;
   };
 
-  const create = async ({ lines: all, invoice }: PendingSend) => {
+  const create = async ({ lines: all, timing }: PendingSend) => {
     if (sendingRef.current) return;
     sendingRef.current = true;
     setFormErrors([]);
+    const { invoice } = timing;
+    // Every charge, and the draft, gets the same due date: billing refuses
+    // an invoice group whose charges don't agree.
+    const daysUntilDue = chargeDaysUntilDue(timing, account);
     groupNameRef.current ??= chargeInvoiceGroupName();
     const group = chargeInvoiceGroup(invoice, all.length, groupNameRef.current);
     const added = new Set(all.filter((line) => line.added).map((line) => line.id));
@@ -291,7 +307,8 @@ function AddChargeForm({
               spec: buildChargeDraftSpec(
                 all.map((line) => line.values),
                 invoice,
-                accountName
+                accountName,
+                daysUntilDue
               ),
               draft: draftRef.current,
               annotations: chargeDraftSendAnnotations({ names: all.map(nameFor), group }),
@@ -305,12 +322,12 @@ function AddChargeForm({
         if (added.has(line.id)) continue;
         try {
           await createCharge.mutateAsync({
-            spec: buildChargeSpec({ ...line.values, invoice }, accountName, group),
+            spec: buildChargeSpec({ ...line.values, invoice }, accountName, group, daysUntilDue),
             name: nameFor(line),
           });
           added.add(line.id);
         } catch (err) {
-          showFailure(err, line, all, added, invoice);
+          showFailure(err, line, all, added, timing);
           return;
         }
       }
@@ -343,8 +360,9 @@ function AddChargeForm({
     failed: ChargeLine,
     all: ChargeLine[],
     added: Set<string>,
-    invoice: ChargeInvoiceTiming
+    timing: ChargeTimingValues
   ) => {
+    const { invoice } = timing;
     setConfirming(null);
     setLines(
       all
@@ -354,7 +372,7 @@ function AddChargeForm({
     setFormAt(all.findIndex((line) => line.id === failed.id));
     formLineIdRef.current = failed.id;
     const form = formRef.current;
-    form?.reset({ ...failed.values, invoice });
+    form?.reset({ ...failed.values, ...timing });
     const unplaced: string[] = [];
     if (added.size > 0) {
       const kept = draftRef.current ? t` The draft keeps the rest until they're all added.` : '';
@@ -365,8 +383,10 @@ function AddChargeForm({
           kept
       );
     }
+    // The due date's field only shows for invoice now on payment terms.
+    const dueShown = invoice === 'Now' && isOnPaymentTerms(account);
     for (const error of chargeServerErrors(err, failed.values.setPeriod)) {
-      if (error.field && form) {
+      if (error.field && form && (error.field !== 'daysUntilDue' || dueShown)) {
         form.setError(error.field, { type: 'server', message: error.message });
         if (OPTION_FIELDS.includes(error.field)) setOptionsOpen(true);
       } else {
@@ -376,9 +396,9 @@ function AddChargeForm({
     setFormErrors(unplaced);
   };
 
-  const send = async (all: ChargeLine[], invoice: ChargeInvoiceTiming) => {
-    const pending = { lines: all, invoice };
-    if (invoice === 'Now') {
+  const send = async (all: ChargeLine[], timing: ChargeTimingValues) => {
+    const pending = { lines: all, timing: chargeTimingValues(timing) };
+    if (timing.invoice === 'Now') {
       setFormErrors([]);
       setConfirming(pending);
       return;
@@ -387,16 +407,15 @@ function AddChargeForm({
   };
 
   const handleSubmit = async (values: ChargeFormValues) => {
-    await send(
-      withFormLine(lines, { id: formLineIdRef.current, values, added: false }),
-      values.invoice
-    );
+    await send(withFormLine(lines, { id: formLineIdRef.current, values, added: false }), values);
   };
 
-  // Sends the kept lines without the form, when it's left empty.
+  // Sends the kept lines without the form, when it's left empty. The due
+  // date is still the form's, so it's checked first.
   const sendKeptLines = async () => {
-    const invoice = formRef.current?.getValues('invoice') ?? 'NextInvoice';
-    await send(lines, invoice);
+    const form = formRef.current;
+    if (!form || !(await form.trigger('daysUntilDue'))) return;
+    await send(lines, form.getValues());
   };
 
   // Keeps the line in the form, once it's valid, and starts an empty one
@@ -412,7 +431,7 @@ function AddChargeForm({
     setLines((kept) => withFormLine(kept, { id: formLineIdRef.current, values, added: false }));
     setFormAt(null);
     formLineIdRef.current = newLineId();
-    form.reset({ ...emptyChargeFormValues(), invoice: values.invoice });
+    form.reset({ ...emptyChargeFormValues(), ...chargeTimingValues(values) });
     setOptionsOpen(false);
     setFormErrors([]);
   };
@@ -440,7 +459,7 @@ function AddChargeForm({
     setLines(kept.filter((other) => other.id !== id));
     setFormAt(at);
     formLineIdRef.current = line.id;
-    form.reset({ ...line.values, invoice: current.invoice });
+    form.reset({ ...line.values, ...chargeTimingValues(current) });
     setOptionsOpen(false);
     setFormErrors([]);
   };
@@ -462,6 +481,8 @@ function AddChargeForm({
         values: form.getValues(),
         added: false,
       });
+    } else if (!(await form.trigger('daysUntilDue'))) {
+      return;
     }
     setFormErrors([]);
     // With some lines added, the draft records their charges and group, so
@@ -472,7 +493,8 @@ function AddChargeForm({
         spec: buildChargeDraftSpec(
           all.map((line) => line.values),
           current.invoice,
-          accountName
+          accountName,
+          chargeDaysUntilDue(current, account)
         ),
         draft: draftRef.current,
         annotations: partial
@@ -498,7 +520,7 @@ function AddChargeForm({
   return (
     <Form.Root
       schema={schema}
-      defaultValues={{ ...emptyChargeFormValues(), invoice: initialInvoice }}
+      defaultValues={{ ...emptyChargeFormValues(), ...initialTiming }}
       onSubmit={handleSubmit}
       className="flex min-h-0 flex-1 flex-col">
       {({ isSubmitting }) => {
@@ -573,6 +595,7 @@ function AddChargeForm({
                   />
                 </Form.RadioGroup>
               </Form.Field>
+              <DueField account={account} now={now} locked={locked} />
 
               {locked ? null : (
                 <div>
@@ -613,6 +636,7 @@ function AddChargeForm({
                   orgName={orgName}
                   account={account}
                   lines={confirming.lines}
+                  daysUntilDue={chargeDaysUntilDue(confirming.timing, account)}
                   currentPeriod={currentPeriod}
                 />
                 <FormErrors errors={formErrors} />
@@ -913,8 +937,11 @@ function KeptLines({
 /**
  * The line's sums, as on an invoice: quantity × unit price = amount. A
  * catalog item's unit price can be changed, with the list price and a reset
- * under it when it has been; a custom item's is required. The amount is
- * after any discount from the item options.
+ * under it when it has been; a custom item's is required. The price takes
+ * up to twelve decimal places, and the amount is rounded to the cent, after
+ * any discount from the item options. What the price is per ("hr") is typed
+ * beside it, filled in from a catalog item; it's shown in the portals and
+ * never on the invoice.
  */
 function LineAmountFields({ options }: { options: ReturnType<typeof chargeItemOptions> }) {
   const form = Form.useFormContext().form.raw as UseFormReturn<ChargeFormValues>;
@@ -922,13 +949,12 @@ function LineAmountFields({ options }: { options: ReturnType<typeof chargeItemOp
   const quantity = (Form.useWatch('quantity') as string | undefined) ?? '';
   const unitAmount = (Form.useWatch('unitAmount') as string | undefined) ?? '';
   const discountPercent = (Form.useWatch('discountPercent') as string | undefined) ?? '';
+  const { errors } = useFormState({ control: form.control, name: 'pricingUnit' });
   const pricingName = catalogPricingName(item);
   const fee = pricingName
     ? [...options.accountPrices, ...options.catalog].find((option) => option.name === pricingName)
     : undefined;
-  const listCents = fee ? parseHundredths(fee.amount) : null;
-  const changed = fee !== undefined && parseHundredths(unitAmount) !== listCents;
-  const unit = fee?.pricingUnit || t`unit`;
+  const changed = fee !== undefined && !sameUnitPrice(unitAmount, fee.amount);
   const amounts = chargeAmounts(quantity, unitAmount, discountPercent);
   const discounted = amounts.ok && amounts.discount > 0n;
   return (
@@ -948,8 +974,22 @@ function LineAmountFields({ options }: { options: ReturnType<typeof chargeItemOp
             placeholder="250.00"
             leading="$"
             trailing={
-              <Text as="span" size="sm" textColor="muted" className="whitespace-nowrap">
-                <Trans>per {unit}</Trans>
+              <Text
+                as="span"
+                size="sm"
+                textColor="muted"
+                className="flex items-center gap-1.5 whitespace-nowrap">
+                <Trans>
+                  per{' '}
+                  <InlineInput
+                    {...form.register('pricingUnit')}
+                    aria-label={t`Unit the price is per`}
+                    aria-invalid={errors.pricingUnit ? true : undefined}
+                    placeholder={t`unit`}
+                    maxLength={MAX_CHARGE_PRICING_UNIT}
+                    autoComplete="off"
+                  />
+                </Trans>
               </Text>
             }
           />
@@ -966,10 +1006,19 @@ function LineAmountFields({ options }: { options: ReturnType<typeof chargeItemOp
             textColor={amounts.ok ? undefined : 'muted'}
             className="tabular-nums"
             aria-live="polite">
-            {formatChargeMoney(amounts.ok ? amounts.amountDue : 0n)}
+            {amounts.ok
+              ? formatChargeMoney(amounts.amountDue)
+              : amounts.problem === 'half-cent'
+                ? '—'
+                : formatChargeMoney(0n)}
           </Text>
         </LineCell>
       </div>
+      {errors.pricingUnit?.message ? (
+        <Text size="sm" className="text-destructive">
+          {errors.pricingUnit.message}
+        </Text>
+      ) : null}
       {discounted ? (
         <Text size="xs" textColor="muted" className="text-right tabular-nums">
           <Trans>after {discountPercent.trim()}% off</Trans>
@@ -977,10 +1026,7 @@ function LineAmountFields({ options }: { options: ReturnType<typeof chargeItemOp
       ) : null}
       {changed ? (
         <Text size="sm" textColor="muted">
-          <Trans>
-            List price {listCents === null ? `${fee.amount} USD` : formatChargeMoney(listCents)}
-          </Trans>{' '}
-          ·{' '}
+          <Trans>List price {formatUnitPrice(fee.amount)}</Trans> ·{' '}
           <button
             type="button"
             className="text-foreground underline underline-offset-2"
@@ -1017,6 +1063,129 @@ function TimingOption({ value, label, hint }: { value: string; label: string; hi
         </Text>
       </Label>
     </div>
+  );
+}
+
+/**
+ * When an invoice-now invoice is due, for an account on payment terms: by
+ * its terms ("Net 30"), or in a number of days, with the date that comes
+ * to. Billing refuses a due date otherwise (on the next invoice, or for an
+ * account paying by card), so the choice is hidden and cleared then. Once
+ * some lines are added it can't change, since an invoice group's charges
+ * must agree on it.
+ */
+function DueField({
+  account,
+  now,
+  locked,
+}: {
+  account: BillingAccount;
+  now: Date;
+  locked: boolean;
+}) {
+  const form = Form.useFormContext().form.raw as UseFormReturn<ChargeFormValues>;
+  const invoice = Form.useWatch('invoice') as ChargeInvoiceTiming | undefined;
+  const dueBy = Form.useWatch('dueBy') as ChargeFormValues['dueBy'] | undefined;
+  const daysText = (Form.useWatch('daysUntilDue') as string | undefined) ?? '';
+  const { errors } = useFormState({ control: form.control, name: 'daysUntilDue' });
+  const shown = invoice === 'Now' && isOnPaymentTerms(account);
+  // An error left from before staff went back to the terms isn't theirs.
+  const daysError = dueBy === 'days' ? errors.daysUntilDue?.message : undefined;
+
+  useEffect(() => {
+    if (shown) return;
+    if (form.getValues('dueBy') !== 'terms' || form.getValues('daysUntilDue') !== '') {
+      form.setValue('dueBy', 'terms');
+      form.setValue('daysUntilDue', '');
+    }
+    form.clearErrors('daysUntilDue');
+  }, [shown, form]);
+
+  if (!shown) return null;
+  const netDays = getEffectiveNetDays(account);
+  const days = parseDaysUntilDue(daysText);
+  const daysId = 'charge-due-days';
+  const daysRegistration = form.register('daysUntilDue', {
+    // Typing a number of days chooses them.
+    onChange: () => {
+      if (form.getValues('dueBy') !== 'days') form.setValue('dueBy', 'days', { shouldDirty: true });
+    },
+  });
+  return (
+    <Form.Field name="dueBy" label={t`Due`}>
+      <Form.RadioGroup disabled={locked} className="gap-3">
+        <TimingOption
+          value="terms"
+          label={netDays !== undefined ? t`By payment terms (Net ${netDays})` : t`By payment terms`}
+          hint={
+            netDays !== undefined
+              ? t`${formatUtcDay(dueDayIn(netDays, now))}, if it's sent today`
+              : t`The account's net days after it's sent`
+          }
+        />
+        <div className="flex items-start gap-2">
+          <RadioGroupItem
+            id={daysId}
+            value="days"
+            className="mt-2"
+            aria-label={t`In a number of days`}
+          />
+          <div className="flex flex-col gap-0.5">
+            <Label
+              htmlFor={daysId}
+              className="flex cursor-pointer flex-wrap items-center gap-1.5 text-sm font-normal">
+              <Trans>
+                In{' '}
+                <InlineInput
+                  {...daysRegistration}
+                  aria-label={t`Days until the invoice is due`}
+                  aria-invalid={daysError ? true : undefined}
+                  inputMode="numeric"
+                  placeholder="30"
+                  autoComplete="off"
+                  // Read-only rather than disabled, so the value is still
+                  // submitted: the rest of the group must give the same.
+                  readOnly={locked}
+                  aria-disabled={locked || undefined}
+                />{' '}
+                days
+              </Trans>
+            </Label>
+            {daysError ? (
+              <Text as="span" size="xs" className="text-destructive">
+                {daysError}
+              </Text>
+            ) : (
+              <Text as="span" size="xs" textColor="muted">
+                {dueBy === 'days' && days !== null
+                  ? t`${formatUtcDay(dueDayIn(days, now))}, if it's sent today`
+                  : t`From ${MIN_DAYS_UNTIL_DUE} to ${MAX_DAYS_UNTIL_DUE} days after it's sent`}
+              </Text>
+            )}
+          </div>
+        </div>
+      </Form.RadioGroup>
+    </Form.Field>
+  );
+}
+
+/**
+ * A small input inside a line of text, styled as the design system's
+ * inputs: the unit beside the price, and the days in "In [30] days". A
+ * plain input, so react-hook-form's register can take its ref.
+ */
+function InlineInput({ className, ...props }: ComponentProps<'input'>) {
+  return (
+    <input
+      type="text"
+      className={cn(
+        'border-input-border bg-input-background/50 text-input-foreground placeholder:text-input-placeholder h-7 w-16 rounded-md border px-2 text-sm',
+        'focus-visible:border-input-focus-border focus-visible:shadow-(--input-focus-shadow) focus-visible:outline-hidden',
+        'aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+        className
+      )}
+      {...props}
+    />
   );
 }
 
@@ -1245,11 +1414,14 @@ function InvoiceNowConfirmation({
   orgName,
   account,
   lines,
+  daysUntilDue,
   currentPeriod,
 }: {
   orgName: string;
   account: BillingAccount;
   lines: ChargeLine[];
+  /** The invoice's own due date, in place of the account's net days. */
+  daysUntilDue?: number;
   currentPeriod: ServicePeriod;
 }) {
   const { paymentMethods } = useAccountPaymentMethods(orgName, account);
@@ -1286,7 +1458,7 @@ function InvoiceNowConfirmation({
             tax, sent as soon as the billing provider has all of them.
           </Trans>
         )}{' '}
-        {invoiceNowOutcome(account, amountDue, paymentMethods)}
+        {invoiceNowOutcome(account, amountDue, paymentMethods, daysUntilDue)}
       </Text>
     </div>
   );
