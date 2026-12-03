@@ -9,19 +9,21 @@ import { NO_SERVICE, type ContractFeeRow, type ContractFormValues } from './sche
 import { WholeNumberInput } from './whole-number-input';
 import { ACTION_ICONS } from '@/utils/config/icons.config';
 import { Button } from '@datum-cloud/datum-ui/button';
+import { Checkbox } from '@datum-cloud/datum-ui/checkbox';
 import { Form } from '@datum-cloud/datum-ui/form';
 import { Icon } from '@datum-cloud/datum-ui/icons';
 import { Text } from '@datum-cloud/datum-ui/typography';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { Plus } from 'lucide-react';
+import type { UseFormReturn } from 'react-hook-form';
 
 export type ServiceOption = { serviceName: string; label: string };
 
 /**
  * Fees made for this contract, one row each: a name for invoices, the unit
  * amount and how many, one-time or recurring, optionally what the amount is
- * per, and the service it's for, if any. A recurring fee is charged every
+ * per, its SKU and tax code, and the service it's for, if any. A recurring fee is charged every
  * month, quarter or year, and billed in advance or in arrears. A one-time
  * fee can have a supply date under its item options. Each fee is its own
  * pricing and invoice line. Fees from the price list are picked in the
@@ -63,6 +65,8 @@ export function ContractFeeList({
                 quantity: '1',
                 pricingUnit: '',
                 sku: '',
+                taxCode: '',
+                notTaxable: false,
                 // New fees are usually for the same service as the last.
                 serviceRef: fees[fees.length - 1]?.serviceRef ?? NO_SERVICE,
               } satisfies ContractFeeRow)
@@ -171,7 +175,7 @@ export function ContractFeeList({
                     </>
                   ) : null}
                 </div>
-                <div className="grid grid-cols-2 items-start gap-2 sm:grid-cols-[8rem_8rem_minmax(0,1fr)]">
+                <div className="grid grid-cols-2 items-start gap-2 sm:grid-cols-[8rem_8rem_10rem_minmax(0,1fr)]">
                   <Form.Field name={`fees.${index}.pricingUnit`} label={t`Per`}>
                     <Form.Input placeholder={t`port, kW`} />
                   </Form.Field>
@@ -181,6 +185,7 @@ export function ContractFeeList({
                     tooltip={t`Optional product code finance tracks the fee by. Internal only: it's never printed on the invoice.`}>
                     <Form.Input placeholder={t`DC-CAB-01`} />
                   </Form.Field>
+                  <FeeTaxFields index={index} notTaxable={Boolean(fees[index]?.notTaxable)} />
                   <Form.Field name={`fees.${index}.serviceRef`} label={t`Service`}>
                     <Form.Select>
                       <Form.SelectItem value={NO_SERVICE}>
@@ -204,5 +209,38 @@ export function ContractFeeList({
         );
       }}
     </Form.FieldArray>
+  );
+}
+
+/**
+ * A fee's tax, as the add charge form has a charge's: Stripe's tax code for
+ * what it sells, empty for the account's default, or not taxable at all.
+ */
+function FeeTaxFields({ index, notTaxable }: { index: number; notTaxable: boolean }) {
+  const form = Form.useFormContext().form.raw as UseFormReturn<ContractFormValues>;
+  const set = (name: 'taxCode' | 'notTaxable', value: string | boolean) =>
+    form.setValue(`fees.${index}.${name}`, value as never, {
+      shouldDirty: true,
+      shouldValidate: form.formState.isSubmitted,
+    });
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Form.Field
+        name={`fees.${index}.taxCode`}
+        label={t`Tax code`}
+        tooltip={t`Optional: Stripe's tax code for what the fee sells, such as txcd_20030000. Leave it empty for the account's default.`}>
+        <Form.Input placeholder="txcd_20030000" disabled={notTaxable} />
+      </Form.Field>
+      <label className="flex items-center gap-2 text-sm">
+        <Checkbox
+          checked={notTaxable}
+          onCheckedChange={(checked) => {
+            set('notTaxable', checked === true);
+            if (checked === true) set('taxCode', '');
+          }}
+        />
+        <Trans>Not taxable</Trans>
+      </label>
+    </div>
   );
 }

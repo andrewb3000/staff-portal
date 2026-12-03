@@ -23,6 +23,8 @@ const own = (changes: Partial<ContractFeeRow>): ContractFeeRow => ({
   quantity: '1',
   pricingUnit: '',
   sku: '',
+  taxCode: '',
+  notTaxable: false,
   serviceRef: 'none',
   ...changes,
 });

@@ -243,6 +243,19 @@ describe('getContractFees', () => {
     ]);
   });
 
+  it("reads each fee's tax, if its pricing has one", () => {
+    const rack = fixed('rack', 'Recurring', '1000.00');
+    rack.spec.tax = { code: 'txcd_10103001' };
+    const relay = fixed('relay', 'Recurring', '50.00');
+    relay.spec.tax = { taxable: false };
+    const [first, second, third] = getContractFees(
+      offer([rack, relay, fixed('ports', 'Recurring', '300.00')])
+    );
+    expect(first.tax).toEqual({ code: 'txcd_10103001' });
+    expect(second.tax).toEqual({ taxable: false });
+    expect(third.tax).toBeUndefined();
+  });
+
   it("reads each fee's quantity, unit and service, if any", () => {
     const ports = fixed('ports', 'Recurring', '300.00', 'Cross connect');
     ports.quantity = 4;
