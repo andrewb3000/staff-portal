@@ -316,9 +316,25 @@ function ContractEditorForm({
     () => new Set(feeOptions.filter(isPricedPerContract).map((option) => option.name)),
     [feeOptions]
   );
+  const invoiceDay = accountInvoiceDay(account.spec?.paymentTerms);
+  const listFeeIntervals = useMemo(
+    () =>
+      new Map(
+        feeOptions.flatMap((option) =>
+          option.chargeType === 'Recurring'
+            ? [[option.name, option.interval ?? ('monthly' as const)] as const]
+            : []
+        )
+      ),
+    [feeOptions]
+  );
   const schema = useMemo(
-    () => buildContractSchema(isSetup, allowOneTime, now, submitIntent.isDraft, pricedPerContract),
-    [isSetup, allowOneTime, now, submitIntent, pricedPerContract]
+    () =>
+      buildContractSchema(isSetup, allowOneTime, now, submitIntent.isDraft, pricedPerContract, {
+        invoiceDay,
+        listFeeIntervals,
+      }),
+    [isSetup, allowOneTime, now, submitIntent, pricedPerContract, invoiceDay, listFeeIntervals]
   );
   const draftBillingDay = getDraftBillingDay(isSetup ? draft : null);
   const defaultValues: ContractFormValues = {
@@ -331,7 +347,6 @@ function ContractEditorForm({
       ? String(draftBillingDay.billingDayOfMonth)
       : '',
   };
-  const invoiceDay = accountInvoiceDay(account.spec?.paymentTerms);
 
   const handleSubmit = async (values: ContractFormValues) => {
     const optionByMetric = new Map(usageOptions.map((option) => [option.metric, option]));

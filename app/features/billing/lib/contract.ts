@@ -501,6 +501,8 @@ type FeeAmount = {
   interval?: FeeInterval;
   /** A recurring fee's timing; in advance when unset, as billing reads it. */
   billingTiming?: FeeBillingTiming;
+  /** How many periods a recurring fee runs for; unset for no end. */
+  periods?: number;
 };
 
 const inAdvance = (fee: FeeAmount) =>
@@ -671,13 +673,47 @@ export const feeEndsAt = (
 };
 
 /**
+ * When a recurring fee's first period ends: its firstPeriodEnd, or, for a
+ * fee with a set number of periods, its end (feeEndsAt) when that's sooner,
+ * as it can be for a contract set after it starts.
+ */
+export const feeFirstPeriodEnd = (
+  startsAt: Date,
+  fee: { interval?: FeeInterval; periods?: number },
+  invoiceDay?: number,
+  movedAt?: Date
+): Date => {
+  const end = firstPeriodEnd(startsAt, intervalMonths(fee.interval), invoiceDay, movedAt);
+  if (!fee.periods) return end;
+  const endsAt = feeEndsAt(startsAt, fee.interval, fee.periods, invoiceDay);
+  return endsAt < end ? endsAt : end;
+};
+
+/**
+ * When a recurring fee with a set number of periods would have ended, if
+ * that's on or before `now`: billing refuses a contract set then, since
+ * none of the fee is left to charge. Undefined when it hasn't.
+ */
+export const feeEndedBefore = (
+  startsAt: Date,
+  fee: { interval?: FeeInterval; periods?: number },
+  now: Date,
+  invoiceDay?: number
+): Date | undefined => {
+  if (!fee.periods) return undefined;
+  const endsAt = feeEndsAt(startsAt, fee.interval, fee.periods, invoiceDay);
+  return endsAt <= now ? endsAt : undefined;
+};
+
+/**
  * The contract's first invoice, for an account that moves onto it at
  * `movedAt`: its one-time fees, and each recurring fee billed in advance
  * for its own first period (firstPeriodCharge), charged from the start
  * whenever the contract is set. A contract set ahead of its start gets
  * whole periods, unless it bills on a set day (`invoiceDay`), whose first
  * period runs to the next one and is prorated. One set after its start
- * runs each first period to the fee's first billing date after `movedAt`.
+ * runs each first period to the fee's first billing date after `movedAt`,
+ * or to the fee's end, when it has a set number of periods ending sooner.
  */
 export const contractFirstInvoiceTotal = (
   fees: FeeAmount[],
@@ -690,9 +726,11 @@ export const contractFirstInvoiceTotal = (
       .filter((fee) => !Number.isNaN(fee.amount) && inAdvance(fee))
       .reduce((total, fee) => {
         if (fee.chargeType !== 'Recurring') return total + feeTotal(fee);
-        const months = intervalMonths(fee.interval);
-        const end = firstPeriodEnd(startsAt, months, invoiceDay, movedAt);
-        return total + firstPeriodCharge(feeTotal(fee), startsAt, end, months, invoiceDay);
+        const end = feeFirstPeriodEnd(startsAt, fee, invoiceDay, movedAt);
+        return (
+          total +
+          firstPeriodCharge(feeTotal(fee), startsAt, end, intervalMonths(fee.interval), invoiceDay)
+        );
       }, 0)
   );
 

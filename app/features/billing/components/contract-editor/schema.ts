@@ -1,6 +1,8 @@
-import { servicePeriodShapeProblems } from '../../lib/charges';
+import { formatUtcDay, servicePeriodShapeProblems } from '../../lib/charges';
 import {
+  contractInvoiceDay,
   contractStartFromDate,
+  feeEndedBefore,
   contractStartProblem,
   isBillingDayOfMonth,
   MAX_CONTRACT_BACKDATE_DAYS,
@@ -8,7 +10,9 @@ import {
   MAX_CONTRACT_LEAD_DAYS,
   MAX_FEE_PERIODS,
   parseAmount,
+  parsePeriods,
   type ContractFee,
+  type FeeInterval,
 } from '../../lib/contract';
 import type { ListFeeRow } from '../../lib/contract-list-fees';
 import { RATE_AMOUNT_PATTERN, type UsageRow } from '../../lib/contract-usage';
@@ -88,7 +92,12 @@ export const buildContractSchema = (
   now: Date,
   isDraft: () => boolean = () => false,
   /** List fees priced per contract, which need the customer's own amount. */
-  pricedPerContract: ReadonlySet<string> = new Set()
+  pricedPerContract: ReadonlySet<string> = new Set(),
+  /**
+   * For a new contract's fees with renewals: the account's invoice day, and
+   * each recurring list fee's interval, to tell when a fee would end.
+   */
+  feeEnds: { invoiceDay?: number; listFeeIntervals?: ReadonlyMap<string, FeeInterval> } = {}
 ) =>
   z
     .object({
@@ -240,7 +249,8 @@ export const buildContractSchema = (
         if (!isDraft()) issue(['startsAt'], t`Pick a start date.`);
         return;
       }
-      const problem = contractStartProblem(contractStartFromDate(values.startsAt), now);
+      const startsAt = contractStartFromDate(values.startsAt);
+      const problem = contractStartProblem(startsAt, now);
       if (problem) {
         issue(
           ['startsAt'],
@@ -248,7 +258,43 @@ export const buildContractSchema = (
             ? t`A contract can start at most ${MAX_CONTRACT_BACKDATE_DAYS} days ago.`
             : t`A contract can start at most ${MAX_CONTRACT_LEAD_DAYS} days ahead.`
         );
+        return;
       }
+      // A fee with renewals whose last period would have ended by now, for
+      // a start that has passed: billing refuses the contract, since none
+      // of the fee is left to charge.
+      const billedOnDay = contractInvoiceDay(
+        {
+          billingDay: values.billingDay,
+          billingDayOfMonth: Number.parseInt(values.billingDayOfMonth, 10),
+        },
+        { invoiceDayOfMonth: feeEnds.invoiceDay }
+      );
+      const checkFeeEnd = (
+        path: ['fees' | 'listFees', number],
+        interval: FeeInterval | undefined,
+        periods: string
+      ) => {
+        const ended = feeEndedBefore(
+          startsAt,
+          { interval, periods: parsePeriods(periods) },
+          now,
+          billedOnDay
+        );
+        if (!ended) return;
+        const date = formatUtcDay(ended.toISOString());
+        issue(
+          [...path, 'periods'],
+          t`From this start date, the fee's last period ends on ${date}, before the contract is set. Start the contract later, or clear its renewals.`
+        );
+      };
+      values.fees.forEach((fee, index) => {
+        if (fee.chargeType === 'Recurring') checkFeeEnd(['fees', index], fee.interval, fee.periods);
+      });
+      values.listFees.forEach((row, index) => {
+        const interval = feeEnds.listFeeIntervals?.get(row.name);
+        if (row.selected && interval) checkFeeEnd(['listFees', index], interval, row.periods);
+      });
     });
 
 export type ContractFormValues = z.infer<ReturnType<typeof buildContractSchema>>;

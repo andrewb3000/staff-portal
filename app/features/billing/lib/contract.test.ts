@@ -21,6 +21,7 @@ import {
   firstInvoiceTotal,
   firstPeriodCharge,
   firstPeriodEnd,
+  feeEndedBefore,
   getDraftBillingDay,
   hasFeesInArrears,
   getContractFees,
@@ -450,6 +451,25 @@ describe('first invoice', () => {
     expect(contractFirstInvoiceTotal([fee(3000)], startsAt, new Date('2026-12-16T00:00:00Z'))).toBe(
       6000
     );
+  });
+
+  it('charges a fee with renewals no further than the end of its last period', () => {
+    // A one-month fee from 31 January ends 28 February; saved 3 March, the
+    // first billing date after would be 31 March.
+    const startsAt = new Date('2027-01-31T00:00:00Z');
+    const saved = new Date('2027-03-03T10:00:00Z');
+    expect(contractFirstInvoiceTotal([{ ...fee(100), periods: 1 }], startsAt, saved)).toBe(100);
+    expect(contractFirstInvoiceTotal([fee(100)], startsAt, saved)).toBe(200);
+    // On the 1st, it runs from the start to its first billing date, then one month.
+    const nov15 = new Date('2026-11-15T00:00:00Z');
+    expect(
+      contractFirstInvoiceTotal([{ ...fee(3000), periods: 1 }], nov15, new Date('2027-01-05'), 1)
+    ).toBe(4600);
+    expect(feeEndedBefore(startsAt, { periods: 1 }, saved)?.toISOString()).toBe(
+      '2027-02-28T00:00:00.000Z'
+    );
+    expect(feeEndedBefore(startsAt, { periods: 2 }, saved)).toBeUndefined();
+    expect(feeEndedBefore(startsAt, {}, saved)).toBeUndefined();
   });
 
   it('charges each fee in advance by its own first period, and leaves out fees in arrears', () => {

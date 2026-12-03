@@ -2,6 +2,7 @@ import {
   addMonthsClamped,
   discountedFeeTotal,
   feeEndsAt,
+  feeFirstPeriodEnd,
   firstPeriodCharge,
   firstPeriodEnd,
   intervalMonths,
@@ -121,8 +122,9 @@ export const contractInvoiceSchedule = ({
     const endsAt = fee.periods
       ? feeEndsAt(startsAt, fee.interval, fee.periods, invoiceDay).getTime()
       : Infinity;
-    // Its billing date `n` periods after its first period ends.
-    const firstEnd = firstPeriodEnd(startsAt, every, invoiceDay, moved);
+    // Its billing date `n` periods after its first period ends: its first
+    // billing date after the move, or its own end when that's sooner.
+    const firstEnd = feeFirstPeriodEnd(startsAt, fee, invoiceDay, moved);
     const after = (n: number) =>
       invoiceDay
         ? addMonthsUtc(firstEnd, n * every)
@@ -140,7 +142,16 @@ export const contractInvoiceSchedule = ({
       periods.push({ from: after(n), to: after(n + 1), total: base.total });
     }
     for (const period of periods) {
-      add(inAdvance ? (period.from === startsAt ? firstDate : period.from) : period.to, {
+      // The first period is invoiced when the contract is set, or at its
+      // end; an end that has already passed goes on that first invoice.
+      const at = inAdvance
+        ? period.from === startsAt
+          ? firstDate
+          : period.from
+        : period.to <= moved
+          ? firstDate
+          : period.to;
+      add(at, {
         ...base,
         total: period.total,
         period: { from: period.from, to: period.to },

@@ -246,3 +246,35 @@ describe('a contract billed on a day of its own', () => {
     expect(days).toEqual(['2026-11-15', '2027-01-20', '2027-04-20', '2027-07-20', '2027-10-20']);
   });
 });
+
+describe('a fee with renewals on a contract saved after it starts', () => {
+  // A one-month fee from 31 January 2027, which ends 28 February, saved 3 March.
+  const startsAt = new Date('2027-01-31T00:00:00Z');
+  const movedAt = new Date('2027-03-03T10:00:00Z');
+  const charged = (billingTiming: 'InAdvance' | 'InArrears') =>
+    contractInvoiceSchedule({
+      startsAt,
+      fees: [fee({ name: 'promo', billingTiming, periods: 1 })],
+      billsUsage: false,
+      movedAt,
+    });
+
+  it('charges only up to the end of its last period', () => {
+    const schedule = charged('InAdvance');
+    expect(schedule).toHaveLength(1);
+    const [charge] = schedule[0].charges;
+    expect(charge.total).toBe(100);
+    expect([day(charge.period?.from as Date), day(charge.period?.to as Date)]).toEqual([
+      '2027-01-31',
+      '2027-02-28',
+    ]);
+    expect(schedule.reduce((sum, invoice) => sum + invoice.total, 0)).toBe(100);
+  });
+
+  it('puts a fee in arrears that has already ended on the first invoice', () => {
+    const schedule = charged('InArrears');
+    expect(schedule.map((invoice) => [day(invoice.date), invoice.total])).toEqual([
+      ['2027-03-03', 100],
+    ]);
+  });
+});
