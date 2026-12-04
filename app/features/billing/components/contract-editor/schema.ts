@@ -1,4 +1,11 @@
-import { formatUtcDay, servicePeriodShapeProblems } from '../../lib/charges';
+import {
+  CHARGE_PERIOD_MAX_YEARS_AHEAD,
+  CHARGE_PERIOD_MAX_YEARS_BACK,
+  CHARGE_PERIOD_MAX_YEARS_LONG,
+  formatUtcDay,
+  servicePeriodShapeProblems,
+  type ServicePeriodProblem,
+} from '../../lib/charges';
 import {
   contractInvoiceDay,
   contractStartFromDate,
@@ -16,9 +23,24 @@ import {
 } from '../../lib/contract';
 import type { ListFeeRow } from '../../lib/contract-list-fees';
 import { RATE_AMOUNT_PATTERN, type UsageRow } from '../../lib/contract-usage';
-import { servicePeriodProblemText } from '../charges/schema';
 import { t } from '@lingui/core/macro';
 import { z } from 'zod';
+
+/** What staff are told about a one-time fee's supply date billing would refuse. */
+const servicePeriodProblemText = (problem: ServicePeriodProblem): string => {
+  switch (problem.problem) {
+    case 'missing':
+      return problem.field === 'start' ? t`Pick a start date.` : t`Pick an end date.`;
+    case 'before-start':
+      return t`The end can't be before the start.`;
+    case 'too-long':
+      return t`A supply date can be up to ${CHARGE_PERIOD_MAX_YEARS_LONG} years long.`;
+    case 'too-far-back':
+      return t`A supply date can start up to ${CHARGE_PERIOD_MAX_YEARS_BACK} years ago.`;
+    case 'too-far-ahead':
+      return t`A supply date can end up to ${CHARGE_PERIOD_MAX_YEARS_AHEAD} years from now.`;
+  }
+};
 
 /** The service picker's value for a fee that isn't for any one service. */
 export const NO_SERVICE = 'none';
@@ -194,7 +216,7 @@ export const buildContractSchema = (
           if (fee.chargeType === 'OneTime') {
             issue(
               ['fees', index, 'chargeType'],
-              t`The contract has started, so a one-time fee would be charged again.`
+              t`The offer has started, so a one-time fee would be charged again.`
             );
           }
         });
@@ -242,7 +264,7 @@ export const buildContractSchema = (
       } else if (feeCount > MAX_CONTRACT_FEES) {
         issue(
           ['fees'],
-          t`A contract can have at most ${MAX_CONTRACT_FEES} fees, counting those from the price list.`
+          t`An offer can have at most ${MAX_CONTRACT_FEES} fees, counting those from the price list.`
         );
       }
       values.listFees.forEach((row, index) => {
@@ -259,7 +281,7 @@ export const buildContractSchema = (
         } else if (!row.amount.trim() && pricedPerContract.has(row.name)) {
           issue(
             ['listFees', index, 'amount'],
-            t`Priced per contract: enter the customer's amount from the order form.`
+            t`Priced per offer: enter the customer's amount from the order form.`
           );
         }
       });
@@ -294,8 +316,8 @@ export const buildContractSchema = (
         issue(
           ['startsAt'],
           problem === 'past'
-            ? t`A contract can start at most ${MAX_CONTRACT_BACKDATE_DAYS} days ago.`
-            : t`A contract can start at most ${MAX_CONTRACT_LEAD_DAYS} days ahead.`
+            ? t`An offer can start at most ${MAX_CONTRACT_BACKDATE_DAYS} days ago.`
+            : t`An offer can start at most ${MAX_CONTRACT_LEAD_DAYS} days ahead.`
         );
         return;
       }
@@ -324,7 +346,7 @@ export const buildContractSchema = (
         const date = formatUtcDay(ended.toISOString());
         issue(
           [...path, 'periods'],
-          t`From this start date, the fee's last period ends on ${date}, before the contract is set. Start the contract later, or clear its renewals.`
+          t`From this start date, the fee's last period ends on ${date}, before the offer is set. Start the offer later, or clear its renewals.`
         );
       };
       values.fees.forEach((fee, index) => {

@@ -2,15 +2,17 @@ import { getBillingAccountDisplayName, getOrganizationDisplayName } from '@/feat
 import type { EntityNav } from '@/features/milo';
 import { authenticator } from '@/modules/auth';
 import { billingAccountDetailRequest, orgDetailQuery } from '@/resources/request/server';
-import { ENTITY_ICONS, TAB_ICONS } from '@/utils/config/icons.config';
+import { ENTITY_ICONS } from '@/utils/config/icons.config';
 import { billingAccountRoutes } from '@/utils/config/routes.config';
-import { FileText, ReceiptText } from 'lucide-react';
+import { Activity, FileText, Handshake, LayoutDashboard } from 'lucide-react';
 import { Outlet, useLoaderData, type LoaderFunctionArgs } from 'react-router';
 
 export const handle = {
   // The account's left rail, as other detail pages have: its overview, and
   // the sections long enough for a page of their own. `handle` is module
-  // scope, so the labels are plain strings, as in `NAV_SECTIONS`.
+  // scope, so the labels are plain strings, as in `NAV_SECTIONS`. The icons
+  // are this rail's own, as designed, so each section reads apart: the shared
+  // overview and activity icons are too close to Invoices here.
   entityNav: (
     data: Awaited<ReturnType<typeof loader>>,
     params: { orgName?: string; accountName?: string }
@@ -27,7 +29,7 @@ export const handle = {
             {
               label: 'Overview',
               href: billingAccountRoutes.detail(orgName, accountName),
-              icon: TAB_ICONS.overview,
+              icon: LayoutDashboard,
             },
             {
               label: 'Invoices',
@@ -35,14 +37,14 @@ export const handle = {
               icon: FileText,
             },
             {
-              label: 'Charges',
-              href: billingAccountRoutes.charges(orgName, accountName),
-              icon: ReceiptText,
+              label: 'Offer',
+              href: billingAccountRoutes.contract.root(orgName, accountName),
+              icon: Handshake,
             },
             {
               label: 'Activity',
               href: billingAccountRoutes.activity(orgName, accountName),
-              icon: ENTITY_ICONS.activity,
+              icon: Activity,
             },
           ],
         },

@@ -19,6 +19,7 @@ import {
   TABLE_CARD_FOOTER_CLASS,
   TableCard,
 } from '@/features/milo';
+import { DiscountedSpend } from '@/features/organization/usage/components/discounted-spend';
 import { formatCurrency } from '@/features/organization/usage/usage.format';
 import { projectRoutes } from '@/utils/config/routes.config';
 import { createColumnHelper, type ColumnDef } from '@/utils/table';
@@ -42,7 +43,10 @@ interface ProjectRow {
   linkedAt?: string;
   phase?: string;
   spend: ProjectSpend;
-  /** Total spend across the projects priced so far, for the share bar. */
+  /**
+   * What the projects priced so far used, before discounts, for the share
+   * bar: a discount, even to nothing, doesn't change who used what.
+   */
   totalSpend: number;
   currency: string;
 }
@@ -86,11 +90,12 @@ const columns = [
     cell: ({ row }) => {
       const { spend, totalSpend } = row.original;
       if (spend.isLoading) return <Skeleton className="h-1.5 w-full max-w-60 rounded-full" />;
-      if (spend.amount === undefined) return <Text size="xs">—</Text>;
-      const percent = totalSpend > 0 ? Math.round((spend.amount / totalSpend) * 100) : 0;
+      const used = spend.beforeDiscounts;
+      if (used === undefined) return <Text size="xs">—</Text>;
+      const percent = totalSpend > 0 ? Math.round((used / totalSpend) * 100) : 0;
       return (
         <div className="flex max-w-72 items-center gap-3">
-          <ShareBar value={spend.amount} max={totalSpend} />
+          <ShareBar value={used} max={totalSpend} />
           <Text size="xs" textColor="muted" className="w-9 shrink-0 text-right tabular-nums">
             {percent}%
           </Text>
@@ -124,9 +129,14 @@ const columns = [
                     ? t`See the usage dashboard for this project's spend`
                     : undefined
               }>
-              {spend.amount === undefined
-                ? '—'
-                : formatCurrency({ amount: spend.amount, currency })}
+              {spend.amount === undefined ? (
+                '—'
+              ) : spend.usage ? (
+                // The amount before any discount struck through beside it.
+                <DiscountedSpend spend={spend.usage} />
+              ) : (
+                formatCurrency({ amount: spend.amount, currency })
+              )}
             </Text>
           )}
         </div>
@@ -153,7 +163,7 @@ export function BillingAccountProjectsCard({ orgName, account }: ProjectsCardPro
 
   const skipped = projectNames.filter((name) => spendByProject.get(name)?.skipped).length;
   const totalSpend = projectNames.reduce(
-    (sum, name) => sum + (spendByProject.get(name)?.amount ?? 0),
+    (sum, name) => sum + (spendByProject.get(name)?.beforeDiscounts ?? 0),
     0
   );
   const rows: ProjectRow[] = (projects ?? [])
@@ -167,7 +177,7 @@ export function BillingAccountProjectsCard({ orgName, account }: ProjectsCardPro
       totalSpend,
       currency,
     }))
-    .sort((a, b) => (b.spend.amount ?? -1) - (a.spend.amount ?? -1));
+    .sort((a, b) => (b.spend.beforeDiscounts ?? -1) - (a.spend.beforeDiscounts ?? -1));
 
   // With none linked, the card's empty message says so.
   const subtitle = projects?.length ? (

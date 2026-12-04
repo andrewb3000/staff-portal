@@ -107,9 +107,7 @@ export function PriceListTable({
   if (groups.length === 0) {
     return (
       <Text size="sm" textColor="muted">
-        <Trans>
-          The platform has no list prices yet, so the contract bills only the fees above.
-        </Trans>
+        <Trans>The platform has no list prices yet, so the offer bills only the fees above.</Trans>
       </Text>
     );
   }
@@ -528,9 +526,7 @@ const feePriceText = (option: ListFeeOption) => {
   const cadence = feeCadenceText(option);
   const unit = option.pricingUnit;
   if (isPricedPerContract(option)) {
-    return unit
-      ? t`Priced per contract · ${cadence}, per ${unit}`
-      : t`Priced per contract · ${cadence}`;
+    return unit ? t`Priced per offer · ${cadence}, per ${unit}` : t`Priced per offer · ${cadence}`;
   }
   const amount = formatMoney(Number.parseFloat(option.amount), CONTRACT_CURRENCY);
   return unit ? t`${amount} per ${unit} · ${cadence}` : t`${amount} · ${cadence}`;
@@ -540,7 +536,7 @@ const feePriceText = (option: ListFeeOption) => {
 function UntickedPrice({ perContract = false }: { perContract?: boolean }) {
   return (
     <Text size="sm" textColor="muted">
-      {perContract ? <Trans>Priced per contract</Trans> : <Trans>List price</Trans>}
+      {perContract ? <Trans>Priced per offer</Trans> : <Trans>List price</Trans>}
     </Text>
   );
 }

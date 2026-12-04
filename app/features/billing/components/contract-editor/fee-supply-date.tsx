@@ -39,8 +39,8 @@ export function FeeSupplyDate({
     <SupplyDateField
       prefix={prefix}
       defaultPeriod={() => defaultSupplyDate(picked, contractStartsAt)}
-      unsetHint={<Trans>The contract&apos;s start date.</Trans>}
-      tooltip={t`The dates shown on the invoice line. Unticked, it's the contract's start date, when the fee is charged. Tick to show when the work was done, such as an install date. This doesn't change when it's billed.`}
+      unsetHint={<Trans>The offer&apos;s start date.</Trans>}
+      tooltip={t`The dates shown on the invoice line. Unticked, it's the offer's start date, when the fee is charged. Tick to show when the work was done, such as an install date. This doesn't change when it's billed.`}
     />
   );
 }

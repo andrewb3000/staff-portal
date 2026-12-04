@@ -66,21 +66,17 @@ export function useBillingAccountHeaderActions({
     entitlementQuery.data?.spec?.contract
       ? {
           key: 'contract',
-          label: hasDraft ? (
-            <Trans>Edit draft fee change</Trans>
-          ) : (
-            <Trans>Change contract fees</Trans>
-          ),
-          onSelect: () => navigate(billingAccountRoutes.contract(orgName, accountName)),
+          label: hasDraft ? <Trans>Edit draft fee change</Trans> : <Trans>Change offer fees</Trans>,
+          onSelect: () => navigate(billingAccountRoutes.contract.edit(orgName, accountName)),
         }
       : {
           key: 'contract',
-          label: hasDraft ? <Trans>Edit draft contract</Trans> : <Trans>Set up contract</Trans>,
+          label: hasDraft ? <Trans>Edit draft offer</Trans> : <Trans>Set up offer</Trans>,
           // The contract goes on the account's entitlement, or creates one
           // for an account without (the query's null), so it waits to know
           // which: undefined while loading or if loading failed.
           disabled: entitlementQuery.data === undefined,
-          onSelect: () => navigate(billingAccountRoutes.contract(orgName, accountName)),
+          onSelect: () => navigate(billingAccountRoutes.contract.edit(orgName, accountName)),
         },
   ];
 }

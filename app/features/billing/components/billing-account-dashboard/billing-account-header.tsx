@@ -26,7 +26,6 @@ import {
   FileSearch,
   FileText,
   Hash,
-  Plus,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -45,8 +44,6 @@ interface BillingAccountHeaderProps {
   cloudPortalUrl?: string | null;
   /** Items for the More menu, above its links to the organization and Cloud Portal. */
   actions?: BillingAccountHeaderAction[];
-  /** Opens the add charge dialog; unset when the account can't take charges. */
-  onAddCharge?: () => void;
   /** Opens the next-invoice preview; unset when there's none to show. */
   onPreviewInvoice?: () => void;
   /** Whether the preview is of a contract's first invoice. */
@@ -87,7 +84,6 @@ export function BillingAccountHeader({
   account,
   cloudPortalUrl,
   actions = [],
-  onAddCharge,
   onPreviewInvoice,
   previewsFirstInvoice = false,
 }: BillingAccountHeaderProps) {
@@ -151,15 +147,6 @@ export function BillingAccountHeader({
               ) : (
                 <Trans>Preview next invoice</Trans>
               )}
-            </Button>
-          ) : null}
-          {onAddCharge ? (
-            <Button
-              type="secondary"
-              theme="solid"
-              icon={<Icon icon={Plus} size={14} />}
-              onClick={onAddCharge}>
-              <Trans>Add charge</Trans>
             </Button>
           ) : null}
           <DropdownMenu modal={false}>

@@ -118,7 +118,7 @@ const STATIC_SYSTEM_PROMPT = [
   "Spend: call `getBillingAccountUsage` for an account's usage and spend in its current or previous billing cycle, by meter. A spend's `amount` is after the offer's discounts, as the invoice charges it, and before tax and credits. When billing reports them, `beforeDiscounts` is what the usage costs at the account's rates and `discount` what the offer takes off (amount = beforeDiscounts − discount). An account discounted to zero still has usage: say what it used and that the discount covers it, not that it used nothing.",
   "Amounts are in the account's currency and before tax.",
   'Staff-only context — a payment terms `reason`, a charge or draft line `note`, and a fee `sku` — is for staff: never repeat it to a customer, including in a reply you draft for one.',
-  'Billing tools are read-only in the staff portal — link to the billing account page (the `url` fields) to grant terms, change offers, add or remove charges, preview an invoice or publish a draft contract, and to `editUrl` to set up a contract or change its fees.',
+  'Billing tools are read-only in the staff portal — link to the billing account page (the `url` fields) to grant terms, change offers, preview an invoice or publish a draft contract, and to `editUrl` to set up a contract or change its fees.',
   '',
   '### Metrics tools',
   'Run PromQL queries against the platform Prometheus for traffic, error, and performance data.',

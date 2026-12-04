@@ -90,7 +90,7 @@ export function BillingAccountContractDraftCard({
     try {
       if (action === 'publish') {
         await publish.mutateAsync(draftName);
-        toast.success(contract ? t`New contract fees published` : t`Contract published`);
+        toast.success(contract ? t`New offer fees published` : t`Offer published`);
       } else {
         await discard.mutateAsync(draftName);
         toast.success(t`Draft discarded`);
@@ -104,14 +104,14 @@ export function BillingAccountContractDraftCard({
 
   return (
     <PlanSection
-      title={contract ? <Trans>Draft fee change</Trans> : <Trans>Draft contract</Trans>}
+      title={contract ? <Trans>Draft fee change</Trans> : <Trans>Draft offer</Trans>}
       action={
         readOnly ? undefined : (
           <LinkButton
             type="quaternary"
             theme="borderless"
             size="small"
-            href={billingAccountRoutes.contract(orgName, accountName)}
+            href={billingAccountRoutes.contract.edit(orgName, accountName)}
             icon={<Icon icon={ACTION_ICONS.edit} size={14} />}
             iconPosition="right">
             <Trans>Edit</Trans>
@@ -122,7 +122,7 @@ export function BillingAccountContractDraftCard({
         <div className="flex flex-col gap-1">
           <Text size="sm" weight="medium">
             {contract ? (
-              <Trans>New fees for the account&apos;s contract</Trans>
+              <Trans>New fees for the account&apos;s offer</Trans>
             ) : startsAt ? (
               <Trans>
                 Starts{' '}
@@ -142,7 +142,7 @@ export function BillingAccountContractDraftCard({
               contract.started ? (
                 <Trans>Published, they apply from the account&apos;s next billing date.</Trans>
               ) : (
-                <Trans>Published, they apply when the contract starts.</Trans>
+                <Trans>Published, they apply when the offer starts.</Trans>
               )
             ) : startsAt ? (
               invoiceDay ? (
@@ -222,13 +222,13 @@ export function BillingAccountContractDraftCard({
       <DialogConfirm
         open={confirm === 'publish'}
         onOpenChange={(open) => setConfirm(open ? 'publish' : null)}
-        title={contract ? t`Publish the new fees?` : t`Publish the contract?`}
+        title={contract ? t`Publish the new fees?` : t`Publish the offer?`}
         description={
           contract
             ? contract.started
-              ? t`The contract's fees change from the account's next billing date.`
-              : t`The account moves onto these fees when the contract starts.`
-            : t`The account moves onto the contract on its start date, when its charges start. A contract can't be removed or its start moved afterwards.`
+              ? t`The offer's fees change from the account's next billing date.`
+              : t`The account moves onto these fees when the offer starts.`
+            : t`The account moves onto the offer on its start date, when its charges start. An offer can't be removed or its start moved afterwards.`
         }
         confirmText={t`Publish`}
         onConfirm={() => run('publish')}
@@ -255,8 +255,8 @@ const publishProblemText = (problem: DraftPublishProblem) => {
     case 'start-too-far':
       return t`The start date is too far ahead. Edit the draft to pick another.`;
     case 'contract-exists':
-      return t`The account is on a contract now, so this draft can't set one up. Edit it to change the contract's fees instead.`;
+      return t`The account has a custom offer now, so this draft can't set one up. Edit it to change the offer's fees instead.`;
     case 'one-time-after-start':
-      return t`The contract has started, so the draft's one-time fees would be charged again. Edit it to remove them.`;
+      return t`The offer has started, so the draft's one-time fees would be charged again. Edit it to remove them.`;
   }
 };

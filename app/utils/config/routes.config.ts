@@ -116,14 +116,17 @@ export const billingAccountRoutes = {
   list: () => '/customers/billing-accounts',
   detail: (orgName: string, accountName: string) =>
     `/customers/billing-accounts/${orgName}/${accountName}`,
-  // Set up the account's contract, or change its fees.
-  contract: (orgName: string, accountName: string) =>
-    `/customers/billing-accounts/${orgName}/${accountName}/contract`,
+  // The account's contract: what it's on, and the editor that sets one up
+  // or changes its fees.
+  contract: {
+    root: (orgName: string, accountName: string) =>
+      `/customers/billing-accounts/${orgName}/${accountName}/contract`,
+    edit: (orgName: string, accountName: string) =>
+      `/customers/billing-accounts/${orgName}/${accountName}/contract/edit`,
+  },
   // The account's sections with a page of their own, beside its overview.
   invoices: (orgName: string, accountName: string) =>
     `/customers/billing-accounts/${orgName}/${accountName}/invoices`,
-  charges: (orgName: string, accountName: string) =>
-    `/customers/billing-accounts/${orgName}/${accountName}/charges`,
   activity: (orgName: string, accountName: string) =>
     `/customers/billing-accounts/${orgName}/${accountName}/activity`,
   // Payment terms applications: the review queue and one application.

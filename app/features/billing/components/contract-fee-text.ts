@@ -1,13 +1,13 @@
 import { formatServicePeriod, type ServicePeriod } from '../lib/charges';
-import type { FeeBillingTiming, FeeInterval } from '../lib/contract';
+import { intervalMonths, type FeeBillingTiming, type FeeInterval } from '../lib/contract';
 import type { RateSlotLabel } from '../lib/contract-usage';
 import { i18n } from '@lingui/core';
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 
 /**
  * How contract fees read in the staff portal: what one charges and how
  * often, and when it's invoiced. Shared by the contract editor, its price
- * list and the account's contract and draft cards.
+ * list, the account's contract and draft cards and its Contract page.
  */
 
 /** A fee's amount and how often it's charged, e.g. "$300.00 / quarter" or "$1,500.00 once". */
@@ -83,3 +83,57 @@ export const periodUnitText = (interval: FeeInterval | undefined): string =>
  */
 export const supplyDateText = (period: ServicePeriod): string =>
   t`Supply date ${formatServicePeriod(period)}`;
+
+type FeeKind = { chargeType: 'OneTime' | 'Recurring'; interval?: FeeInterval };
+
+/** How often a fee is charged, on its own: "Monthly", "Quarterly", "Annually" or "Once". */
+export const feeIntervalLabel = (fee: FeeKind): string => {
+  if (fee.chargeType === 'OneTime') return t`Once`;
+  switch (fee.interval) {
+    case 'quarterly':
+      return t`Quarterly`;
+    case 'annual':
+      return t`Annually`;
+    default:
+      return t`Monthly`;
+  }
+};
+
+/** When a fee is invoiced, under its interval: "in advance", "in arrears" or "at contract start". */
+export const feeTimingLabel = (fee: FeeKind & { billingTiming?: FeeBillingTiming }): string =>
+  fee.chargeType === 'OneTime'
+    ? t`at offer start`
+    : fee.billingTiming === 'InArrears'
+      ? t`in arrears`
+      : t`in advance`;
+
+/** What a fee's amount is for, under the amount: "per month", "per quarter", "per year" or "one time". */
+export const feePerText = (fee: FeeKind): string => {
+  if (fee.chargeType === 'OneTime') return t`one time`;
+  switch (fee.interval) {
+    case 'quarterly':
+      return t`per quarter`;
+    case 'annual':
+      return t`per year`;
+    default:
+      return t`per month`;
+  }
+};
+
+/** How long a fee with periods runs, in months: "3 months" for three monthly periods or one quarter. */
+export const feeMonthsText = (periods: number, interval: FeeInterval | undefined): string => {
+  const months = periods * intervalMonths(interval);
+  return plural(months, { one: '# month', other: '# months' });
+};
+
+/**
+ * What recurring fees charge each period, one phrase per interval:
+ * "$1,000.00 per month", "$600.00 per year". Intervals with nothing to
+ * charge are left out.
+ */
+export const recurringPerTexts = (totals: Partial<Record<FeeInterval, string>>): string[] =>
+  [
+    totals.monthly ? t`${totals.monthly} per month` : null,
+    totals.quarterly ? t`${totals.quarterly} per quarter` : null,
+    totals.annual ? t`${totals.annual} per year` : null,
+  ].filter((part): part is string => Boolean(part));

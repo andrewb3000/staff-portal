@@ -1,4 +1,4 @@
-import { useAccountInvoices, useAccountUsageSpend } from '../../hooks';
+import { useAccountInvoices, useAccountUsageSpend, useContractNextInvoice } from '../../hooks';
 import { isUsageSpike, type UsageSpendComparison } from '../../lib/account-health';
 import {
   contractInvoiceDay,
@@ -8,7 +8,6 @@ import {
   recurringTotals,
   type ContractState,
 } from '../../lib/contract';
-import { contractInvoiceSchedule, upcomingInvoices } from '../../lib/contract-schedule';
 import { getNextInvoice, summarizeInvoices, type InvoiceSummary } from '../../lib/invoice-summary';
 import { getBillingMode } from '../../lib/payment-terms';
 import {
@@ -172,12 +171,12 @@ function ContractValueTile({ orgName, account, contract }: HealthCardsProps) {
     annual: totals.annual > 0 ? formatMoney(totals.annual, currency) : undefined,
   });
   return (
-    <StatTile title={<Trans>Contract value</Trans>}>
+    <StatTile title={<Trans>Offer value</Trans>}>
       {offerQuery.isLoading || entitlementQuery.isLoading ? (
         <StatTileSkeleton />
       ) : !offerQuery.data ? (
         <StatTileMessage>
-          <Trans>Couldn&apos;t load the contract.</Trans>
+          <Trans>Couldn&apos;t load the offer.</Trans>
         </StatTileMessage>
       ) : (
         <>
@@ -275,11 +274,11 @@ function UsageTile({ orgName, account }: HealthCardsProps) {
 function NextInvoiceTile({ orgName, account, now, contract }: HealthCardsProps) {
   const next = useMemo(() => getNextInvoice(account, now, contract), [account, now, contract]);
   // A contract's first invoice goes out the day it starts, then monthly.
-  const frequency = next.contractStart ? t`Contract starts` : frequencyLabel(next.frequency);
+  const frequency = next.contractStart ? t`Offer starts` : frequencyLabel(next.frequency);
   // Net days only mean something on payment terms: a card account is
   // charged when it's invoiced, whatever spec.paymentTerms says.
   const byCard = getBillingMode(account) === 'card';
-  const fixed = useContractNextInvoiceTotal(orgName, account, now, contract);
+  const fixed = useContractNextInvoiceTotal(orgName, account, now);
   const issued = (
     <InlineDate date={next.issuedAt} variant="absolute" format="MMM d, yyyy" timezone="UTC" />
   );
@@ -312,39 +311,27 @@ function NextInvoiceTile({ orgName, account, now, contract }: HealthCardsProps) 
 }
 
 /**
- * The fixed fees on a contract's next invoice, as the contract card's
- * schedule works them out: before tax, discounts and any usage. Nothing for
- * an account without a contract, or a contract with no fee on that invoice:
- * billing doesn't estimate usage.
+ * The fixed fees on a contract's next invoice, as the Offer page's schedule
+ * works them out (see useContractNextInvoice): after discounts, before tax
+ * and any usage. Nothing for an account without a contract, or a contract
+ * with no fee on that invoice: billing doesn't estimate usage.
  */
 function useContractNextInvoiceTotal(
   orgName: string,
   account: BillingAccount,
-  now: Date,
-  contract?: ContractState | null
+  now: Date
 ): { total: string; billsUsage: boolean } | null {
-  const accountName = account.metadata?.name ?? '';
-  const entitlementQuery = useBillingEntitlementForAccountQuery(orgName, accountName);
-  const offerName = contract ? (entitlementQuery.data?.spec?.offerRef?.name ?? '') : '';
-  const offerQuery = useOfferDetailQuery(offerName);
-  return useMemo(() => {
-    if (!contract || !offerQuery.data) return null;
-    const [first] = upcomingInvoices(
-      contractInvoiceSchedule({
-        startsAt: contract.startsAt,
-        fees: getContractFees(offerQuery.data),
-        billsUsage: offerBillsUsage(offerQuery.data),
-        netDays: getEffectiveNetDays(account),
-        invoiceDay: contractInvoiceDay(contract, account.spec?.paymentTerms),
-      }),
-      now
-    );
-    if (!first || first.total <= 0) return null;
-    return {
-      total: formatMoney(first.total, getAccountCurrency(account)),
-      billsUsage: first.billsUsage,
-    };
-  }, [contract, offerQuery.data, account, now]);
+  const { invoice } = useContractNextInvoice(orgName, account, now);
+  return useMemo(
+    () =>
+      invoice && invoice.total > 0
+        ? {
+            total: formatMoney(invoice.total, getAccountCurrency(account)),
+            billsUsage: invoice.billsUsage,
+          }
+        : null,
+    [invoice, account]
+  );
 }
 
 /**

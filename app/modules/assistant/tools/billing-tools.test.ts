@@ -236,7 +236,7 @@ describe('getBillingAccountContract', () => {
       },
       draft: null,
       url: '/customers/billing-accounts/org-acme/acme',
-      editUrl: '/customers/billing-accounts/org-acme/acme/contract',
+      editUrl: '/customers/billing-accounts/org-acme/acme/contract/edit',
     });
     // In advance, so the next month is invoiced on the next billing date.
     expect(result.contract.upcomingInvoices[0]).toMatchObject({ date: '2026-12-03', total: 1000 });
@@ -402,7 +402,7 @@ describe('listBillingAccountCharges', () => {
       charges: [{ name: 'mine', state: 'NextInvoice', removable: true, amount: '100.00' }],
       drafts: [],
       truncatedList: false,
-      url: '/customers/billing-accounts/org-acme/acme/charges',
+      url: '/customers/billing-accounts/org-acme/acme',
     });
   });
 

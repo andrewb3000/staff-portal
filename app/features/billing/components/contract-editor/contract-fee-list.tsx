@@ -78,7 +78,7 @@ export function ContractFeeList({
           return (
             <div className="flex items-center justify-between gap-3 rounded-md border border-dashed px-4 py-3">
               <Text size="sm" textColor="muted">
-                <Trans>No contract fees.</Trans>
+                <Trans>No offer fees.</Trans>
               </Text>
               {addFee}
             </div>
@@ -164,7 +164,7 @@ export function ContractFeeList({
                       <Form.Field
                         name={`fees.${index}.periods`}
                         label={t`Renewals`}
-                        tooltip={t`How many periods the fee is charged for, counted from the contract's start: 36 monthly is three years. Leave it blank for no end.`}>
+                        tooltip={t`How many periods the fee is charged for, counted from the offer's start: 36 monthly is three years. Leave it blank for no end.`}>
                         <div className="flex items-center gap-1.5">
                           <WholeNumberInput placeholder={t`No end`} className="w-16" />
                           <Text size="xs" textColor="muted">

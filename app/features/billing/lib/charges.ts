@@ -935,7 +935,7 @@ export const getChargeStatus = (charge: Charge): ChargeStatus => {
 const waitingText = (reason: string | undefined, message: string | undefined): string => {
   switch (reason) {
     case 'WaitingForProvider':
-      return t`Waiting for the billing provider`;
+      return t`Waiting for billing`;
     case 'WaitingForInvoiceWriter':
       return t`Waiting for the account to move to the invoice writer`;
     case 'WaitingForCustomer':

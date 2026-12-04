@@ -148,10 +148,10 @@ export function ServicePricingsCard({
             <div className="flex items-center justify-between gap-2 border-t pt-2">
               <Text size="xs" textColor="muted">
                 {showContracts ? (
-                  <Trans>Including fees set up for individual accounts&apos; contracts.</Trans>
+                  <Trans>Including fees set up for individual accounts&apos; offers.</Trans>
                 ) : (
                   <Trans>
-                    {contractCount} fees set up for individual accounts&apos; contracts aren&apos;t
+                    {contractCount} fees set up for individual accounts&apos; offers aren&apos;t
                     shown.
                   </Trans>
                 )}

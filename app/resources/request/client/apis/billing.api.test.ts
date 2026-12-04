@@ -263,7 +263,7 @@ describe('setUpContract', () => {
 
     await expect(
       setUpContract({ orgName: ORG, accountName: ACCOUNT, startsAt: STARTS_AT, offer })
-    ).rejects.toThrow(/put on a contract meanwhile/);
+    ).rejects.toThrow(/given a custom offer meanwhile/);
 
     expect(patchBillingMiloapisComV1Alpha1NamespacedBillingEntitlement).not.toHaveBeenCalled();
     expect(deleteBillingMiloapisComV1Alpha1Offer).toHaveBeenCalledWith({
@@ -279,7 +279,7 @@ describe('setUpContract', () => {
 
     await expect(
       setUpContract({ orgName: ORG, accountName: ACCOUNT, startsAt: STARTS_AT, offer })
-    ).rejects.toThrow(/contract wasn't saved/);
+    ).rejects.toThrow(/offer wasn't saved/);
 
     expect(patchBillingMiloapisComV1Alpha1NamespacedBillingEntitlement).not.toHaveBeenCalled();
     expect(deleteBillingMiloapisComV1Alpha1Offer).toHaveBeenCalled();

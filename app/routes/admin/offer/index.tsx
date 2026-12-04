@@ -163,9 +163,9 @@ export default function Page() {
                 size="xs"
                 onClick={() => setShowContracts((show) => !show)}>
                 {showContracts ? (
-                  <Trans>Hide contract offers</Trans>
+                  <Trans>Hide customer offers</Trans>
                 ) : (
-                  <Trans>Show contract offers ({contractCount})</Trans>
+                  <Trans>Show customer offers ({contractCount})</Trans>
                 )}
               </Button>
             ) : null}

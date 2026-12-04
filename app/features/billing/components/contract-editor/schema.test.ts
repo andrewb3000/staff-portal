@@ -241,7 +241,7 @@ describe('buildContractSchema', () => {
     // 31 days before 6 November 2026 is 6 October.
     expect(startsOn(2026, 9, 6).success).toBe(true);
     expect(startsOn(2026, 9, 5).error?.issues.map((i) => i.message)).toEqual([
-      'A contract can start at most 31 days ago.',
+      'An offer can start at most 31 days ago.',
     ]);
     expect(startsOn(2026, 10, 6).success).toBe(true);
     expect(startsOn(2027, 10, 6).success).toBe(true);
@@ -266,7 +266,7 @@ describe('buildContractSchema', () => {
       'listFees.0.periods',
     ]);
     expect(result.error?.issues[0].message).toMatch(
-      /^From this start date, the fee's last period ends on Nov 6, 2026, before the contract is set\./
+      /^From this start date, the fee's last period ends on Nov 6, 2026, before the offer is set\./
     );
     // Two periods, or no end, are still charged.
     expect(

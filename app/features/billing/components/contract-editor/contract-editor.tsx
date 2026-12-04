@@ -124,11 +124,11 @@ export function ContractEditor({
 
   const title = isSetup
     ? draft
-      ? t`Edit draft contract`
-      : t`Set up contract`
+      ? t`Edit draft offer`
+      : t`Set up offer`
     : draft
       ? t`Edit draft fee change`
-      : t`Change contract fees`;
+      : t`Change offer fees`;
   // A quarterly or annual fee billed in advance has been invoiced for its
   // whole period, so openmeter-provider holds a change until that ends.
   const heldForLongFee = getContractFees(currentOfferQuery.data).some(
@@ -138,9 +138,9 @@ export function ContractEditor({
     ? t`Bill ${getBillingAccountDisplayName(account)} negotiated fees from a start date, with or without usage. Save a draft to finish later; nothing is billed until it's published, which moves the account onto it.`
     : contract.started
       ? heldForLongFee
-        ? t`The contract has a quarterly or annual fee billed in advance, so changes apply when that fee's current period ends, which can be up to a year away. One-time fees aren't charged again.`
+        ? t`The offer has a quarterly or annual fee billed in advance, so changes apply when that fee's current period ends, which can be up to a year away. One-time fees aren't charged again.`
         : t`New fees apply from the account's next billing date, so this month is billed as agreed. One-time fees aren't charged again.`
-      : t`The account moves onto these fees when the contract starts.`;
+      : t`The account moves onto these fees when the offer starts.`;
 
   // The form starts from the pricings and the current offer, so it waits
   // for them. A new contract starts empty: nothing ticked, no fees.
@@ -157,9 +157,9 @@ export function ContractEditor({
       ? { label: t`the account's entitlement`, query: entitlementQuery }
       : null,
     pricingsQuery.isError ? { label: t`the price list`, query: pricingsQuery } : null,
-    draftQuery.isError ? { label: t`the account's draft contract`, query: draftQuery } : null,
+    draftQuery.isError ? { label: t`the account's draft offer`, query: draftQuery } : null,
     !isSetup && (currentOfferQuery.isError || !currentOfferQuery.data)
-      ? { label: t`the contract's current offer`, query: currentOfferQuery }
+      ? { label: t`the account's current offer`, query: currentOfferQuery }
       : null,
   ].filter((failure) => failure !== null);
 
@@ -175,8 +175,8 @@ export function ContractEditor({
         <SectionCard contentClassName="flex flex-col items-start gap-3 py-6">
           <Text>
             <Trans>
-              Couldn&apos;t load {failed.map((failure) => failure.label).join(', ')}, so the
-              contract can&apos;t be changed safely right now.
+              Couldn&apos;t load {failed.map((failure) => failure.label).join(', ')}, so the offer
+              can&apos;t be changed safely right now.
             </Trans>
           </Text>
           <Button
@@ -364,7 +364,7 @@ function ContractEditorForm({
     const offer = {
       orgName,
       accountName,
-      displayName: t`${getBillingAccountDisplayName(account)} contract`,
+      displayName: t`${getBillingAccountDisplayName(account)} offer`,
       fees: [
         ...values.fees.map((fee) => {
           const existing = fee.existingPricing
@@ -424,15 +424,15 @@ function ContractEditorForm({
           offer,
           draftName,
         });
-        toast.success(t`Contract set up`);
+        toast.success(t`Offer set up`);
       } else if (entitlementName) {
         // A contract is only ever on an entitlement.
         await changeFees.mutateAsync({ entitlementName, offer, draftName });
-        toast.success(t`Contract fees changed`);
+        toast.success(t`Offer fees changed`);
       }
       navigate(detailUrl);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t`Failed to save the contract`);
+      toast.error(err instanceof Error ? err.message : t`Failed to save the offer`);
     }
   };
 
@@ -446,7 +446,7 @@ function ContractEditorForm({
             <ShowSubmitErrors />
             <div className="flex min-w-0 flex-col gap-4">
               <SectionCard
-                title={<Trans>Contract fees</Trans>}
+                title={<Trans>Offer fees</Trans>}
                 description={t`Anything that isn't on the price list, such as a manual product, one-off work or a negotiated price. Each fee is its own invoice line.`}>
                 <ContractFeeList
                   services={services}
@@ -457,7 +457,7 @@ function ContractEditorForm({
 
               <SectionCard
                 title={<Trans>Price list</Trans>}
-                description={t`What the contract bills from the platform's prices. Leave the customer price empty to bill the list price.`}>
+                description={t`What the offer bills from the platform's prices. Leave the customer price empty to bill the list price.`}>
                 <div className="flex flex-col gap-3">
                   {keptUsageNames.length > 0 ? (
                     <Text size="sm" textColor="muted">

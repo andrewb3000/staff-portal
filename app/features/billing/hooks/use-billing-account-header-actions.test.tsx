@@ -106,7 +106,7 @@ describe('useBillingAccountHeaderActions', () => {
   it('opens the draft when there is one', () => {
     withDraft(true);
     withEntitlementQuery({ data: null, isSuccess: true });
-    expect(labelText(useActions().contract)).toBe('Edit draft contract');
+    expect(labelText(useActions().contract)).toBe('Edit draft offer');
     expect(useActions().contract.disabled).toBe(false);
 
     withEntitlementQuery({
@@ -118,12 +118,12 @@ describe('useBillingAccountHeaderActions', () => {
 
   it('names the action for what it does without a draft', () => {
     withEntitlementQuery({ data: null, isSuccess: true });
-    expect(labelText(useActions().contract)).toBe('Set up contract');
+    expect(labelText(useActions().contract)).toBe('Set up offer');
 
     withEntitlementQuery({
       data: entitlement({ startsAt: '2026-12-01T00:00:00Z' }),
       isSuccess: true,
     });
-    expect(labelText(useActions().contract)).toBe('Change contract fees');
+    expect(labelText(useActions().contract)).toBe('Change offer fees');
   });
 });

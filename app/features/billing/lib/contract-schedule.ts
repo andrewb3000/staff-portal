@@ -44,6 +44,11 @@ export interface ScheduledCharge {
   total: number;
   /** The period a recurring fee is charged for. */
   period?: { from: Date; to: Date };
+  /**
+   * Set when the charge is for part of the fee's period, cut short by a stop
+   * or a change of fees: what the whole period would have charged.
+   */
+  wholeTotal?: number;
 }
 
 /** An invoice the contract will produce. */
