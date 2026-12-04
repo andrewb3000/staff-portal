@@ -179,6 +179,14 @@ export type ComMiloapisFraudV1Alpha1FraudEvaluation = {
          * score is the fraud risk score returned by the provider (0-100).
          */
         score: string;
+        /**
+         * signals lists the risk signals that fired in the provider's response,
+         * whether or not a signal rule raised the score for them. Each entry is
+         * the signal name, followed by the provider's confidence when it reports
+         * one, e.g. "HostingProvider" or "ResidentialProxy (confidence 65)". It
+         * tells a reviewer why a user was held or rejected.
+         */
+        signals?: Array<string>;
       }>;
       /**
        * skipped indicates whether this stage was skipped due to short-circuit logic

@@ -1,4 +1,5 @@
 import { FraudDecisionBadge, FraudScore } from '../fraud-badges';
+import { isLikelyHuman, parseRecaptchaScore } from './recaptcha';
 import type {
   FraudEvaluation,
   FraudEvaluationStatus,
@@ -187,6 +188,8 @@ function ProviderResultRow({
     maxmindTxID && env?.MAXMIND_ACCOUNT_ID
       ? `https://www.maxmind.com/en/accounts/${env.MAXMIND_ACCOUNT_ID}/minfraud-interactive/transactions/${maxmindTxID}`
       : undefined;
+  const recaptchaScore = parseRecaptchaScore(result.rawResponse);
+  const signals = result.signals ?? [];
 
   return (
     <>
@@ -233,6 +236,17 @@ function ProviderResultRow({
             )}
           </div>
         </div>
+        {recaptchaScore !== undefined && <RecaptchaScoreLine score={recaptchaScore} />}
+        {signals.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-1">
+            <Text size="xs" textColor="muted">
+              <Trans>Signals</Trans>
+            </Text>
+            {signals.map((signal) => (
+              <BadgeState key={signal} state="warning" message={signal} />
+            ))}
+          </div>
+        )}
         {riskReasons.length > 0 && (
           <ul className="mt-2 space-y-1 pl-1">
             {riskReasons.map((r, i) =>
@@ -251,6 +265,43 @@ function ProviderResultRow({
         )}
       </div>
     </>
+  );
+}
+
+/**
+ * Google's own reCAPTCHA score (0.0 bot to 1.0 human) under a `recaptcha`
+ * provider row. The row's score is the risk that score added, which is 0 for a
+ * human, so without this line a reviewer could read a human's 0 as a bot score.
+ */
+function RecaptchaScoreLine({ score }: { score: number | null }) {
+  if (score === null) {
+    return (
+      <Text size="xs" textColor="muted" className="mt-2 block pl-1">
+        <Trans>No reCAPTCHA score was recorded at sign-up.</Trans>
+      </Text>
+    );
+  }
+  const human = isLikelyHuman(score);
+  return (
+    <div className="mt-2 flex items-baseline gap-2 pl-1">
+      <Text
+        as="span"
+        size="xs"
+        weight="medium"
+        className={cn(
+          'w-10 shrink-0 text-right font-mono',
+          human ? 'text-success' : 'text-destructive'
+        )}>
+        {score}
+      </Text>
+      <Text as="span" size="xs" textColor="muted" className="flex-1">
+        {human ? (
+          <Trans>reCAPTCHA score at sign-up: likely human (0.0 bot to 1.0 human)</Trans>
+        ) : (
+          <Trans>reCAPTCHA score at sign-up: likely a bot (0.0 bot to 1.0 human)</Trans>
+        )}
+      </Text>
+    </div>
   );
 }
 
