@@ -1,4 +1,4 @@
-import { datumGet } from './api-helpers';
+import { datumGet, datumPost } from './api-helpers';
 import { projectDisplayName } from './display-name';
 import { tool } from 'ai';
 import { z } from 'zod';
@@ -6,6 +6,20 @@ import { z } from 'zod';
 interface CustomerToolDeps {
   accessToken: string;
 }
+
+const USER_SEARCH_LIMIT = 20;
+
+/** Platform user IDs are the identity provider's numeric IDs. */
+const USER_ID = /^\d+$/;
+
+const toUserResult = (u: any) => ({
+  name: u?.metadata?.name,
+  email: u?.spec?.email,
+  givenName: u?.spec?.givenName,
+  familyName: u?.spec?.familyName,
+  platformAccess: u?.status?.platformAccess,
+  url: `/customers/users/${encodeURIComponent(u?.metadata?.name ?? '')}`,
+});
 
 export function createCustomerTools({ accessToken }: CustomerToolDeps) {
   return {
@@ -17,26 +31,49 @@ export function createCustomerTools({ accessToken }: CustomerToolDeps) {
         query: z.string().describe('Search query (email, name, or user ID)'),
       }),
       execute: async ({ query }: { query: string }) => {
-        const fieldSelector = query.includes('@')
-          ? `spec.email=${query}`
-          : `metadata.name=${query}`;
-        const result = await datumGet(
-          `/apis/iam.miloapis.com/v1alpha1/users?fieldSelector=${encodeURIComponent(fieldSelector)}&limit=20`,
+        const trimmed = query.trim();
+
+        // An exact email or user ID is answered straight from the users API,
+        // which is authoritative and carries status. Anything else (a name,
+        // part of an email) goes to the search index, which matches on name
+        // and email fields; so does an exact lookup that finds nobody.
+        const exactSelector = trimmed.includes('@')
+          ? `spec.email=${trimmed}`
+          : USER_ID.test(trimmed)
+            ? `metadata.name=${trimmed}`
+            : undefined;
+
+        if (exactSelector) {
+          const result = await datumGet(
+            `/apis/iam.miloapis.com/v1alpha1/users?fieldSelector=${encodeURIComponent(exactSelector)}&limit=${USER_SEARCH_LIMIT}`,
+            accessToken
+          );
+          if (result.error) return result;
+          const items = Array.isArray(result?.items) ? result.items : [];
+          if (items.length > 0) return { results: items.map(toUserResult), query };
+        }
+
+        const search = await datumPost(
+          '/apis/search.miloapis.com/v1alpha1/resourcesearchqueries',
+          {
+            apiVersion: 'search.miloapis.com/v1alpha1',
+            kind: 'ResourceSearchQuery',
+            metadata: { name: `assistant-users-${Date.now()}` },
+            spec: {
+              query: trimmed,
+              limit: USER_SEARCH_LIMIT,
+              targetResources: [{ group: 'iam.miloapis.com', version: 'v1alpha1', kind: 'User' }],
+            },
+          },
           accessToken
         );
-        if (result.error) return result;
-        const items = result?.items ?? [];
+        if (search.error) return search;
+        const hits: any[] = Array.isArray(search?.status?.results) ? search.status.results : [];
         return {
-          results: Array.isArray(items)
-            ? items.slice(0, 20).map((u: any) => ({
-                name: u.metadata?.name,
-                email: u.spec?.email,
-                givenName: u.spec?.givenName,
-                familyName: u.spec?.familyName,
-                platformAccess: u.status?.platformAccess,
-                url: `/customers/users/${encodeURIComponent(u.metadata?.name)}`,
-              }))
-            : [],
+          results: hits
+            .slice()
+            .sort((a, b) => (b.relevanceScore ?? 0) - (a.relevanceScore ?? 0))
+            .map((hit) => toUserResult(hit.resource)),
           query,
         };
       },

@@ -33,7 +33,7 @@ const STATIC_SYSTEM_PROMPT = [
   '### Customer tools',
   'Look up users, organizations, and projects across the entire platform.',
   'ALWAYS prefer these tools for fetching user, org, and project data — never infer this data from activity logs or other tools.',
-  '- Use `searchUsers` to find users by email or resource name, `searchOrganizations` / `searchProjects` by name',
+  '- Use `searchUsers` to find users by name, email (full or partial) or user ID, `searchOrganizations` / `searchProjects` by name',
   '- Use `listUsers` to browse users or filter by approval status. NOTE: `listUsers` does NOT sort by creation date — for "newest", "latest", or "most recent" users, use `queryActivityLogs` with verb="create" and resourceType="users" instead.',
   '- Use `getUser`, `getOrganization`, `getProject` for detail lookups',
   '- Use `listUserOrganizations` to find all orgs a user belongs to, then `listOrgProjects` for each org to get their projects',
