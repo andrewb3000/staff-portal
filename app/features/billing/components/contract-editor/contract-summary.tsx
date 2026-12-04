@@ -1,6 +1,8 @@
 import type { ServicePeriod } from '../../lib/charges';
 import {
   CONTRACT_CURRENCY,
+  contractFirstInvoiceTotal,
+  contractInvoiceDay,
   contractStartFromDate,
   feeTotal,
   firstInvoiceTotal,
@@ -10,7 +12,6 @@ import {
   parsePeriods,
   feeEndsAt,
   parseAmount,
-  proratedFirstInvoiceTotal,
   recurringTotals,
   startOfUtcDay,
   type FeeBillingTiming,
@@ -134,7 +135,7 @@ export function ContractSummary({
   contractStartsAt?: Date;
   /**
    * The account's invoice day, for a new contract that may bill on it; for a
-   * change, set only when the contract bills on it.
+   * change, the set day the contract bills on, if it bills on one.
    */
   invoiceDay?: number;
   /** The account's payment terms, for when invoices are due. */
@@ -146,8 +147,14 @@ export function ContractSummary({
   const usageRows = (Form.useWatch('usage') as UsageRowValues[] | undefined) ?? [];
   const picked = Form.useWatch('startsAt') as Date | undefined;
   const billingDay = Form.useWatch('billingDay') as ContractFormValues['billingDay'] | undefined;
-  // The day it bills on, when it's the invoice day rather than its start's.
-  const billedOnDay = isSetup ? (billingDay === 'InvoiceDay' ? invoiceDay : undefined) : invoiceDay;
+  const billingDayOfMonth = Form.useWatch('billingDayOfMonth') as string | undefined;
+  // The set day it bills on, the invoice day or its own, rather than its start's.
+  const billedOnDay = isSetup
+    ? contractInvoiceDay(
+        { billingDay, billingDayOfMonth: Number.parseInt(billingDayOfMonth ?? '', 10) },
+        { invoiceDayOfMonth: invoiceDay }
+      )
+    : invoiceDay;
   // The contract's fees as a whole: none at all, or too many. Worked out
   // from the form as it is, since the form only re-checks the rule when the
   // contract's own fees change, not when the price list's are ticked, and
@@ -177,21 +184,18 @@ export function ContractSummary({
   });
   const inArrears = hasFeesInArrears(priced);
   const startsAt = picked ? contractStartFromDate(picked) : null;
-  // Set up on its start day, the account moves onto the contract when it's
-  // saved, so fees billed in advance are prorated from then.
+  // A contract is charged from its start, however late it's saved. Saved on
+  // or after its start, the account moves onto it then, and each fee billed
+  // in advance is charged from the start to its first billing date after
+  // that, which can take in a period that has already ended.
   const now = new Date();
-  const startsToday = isSetup && startsAt?.getTime() === startOfUtcDay(now).getTime();
+  const today = startOfUtcDay(now);
+  const startsToday = isSetup && startsAt?.getTime() === today.getTime();
+  const startedBefore = isSetup && startsAt !== null && startsAt < today;
   const fullFirst = firstInvoiceTotal(priced);
-  // Billed on the invoice day, the first period runs to the next one.
   const firstInvoice =
-    startsAt && (startsToday || billedOnDay)
-      ? proratedFirstInvoiceTotal(priced, startsAt, startsToday ? now : startsAt, billedOnDay)
-      : fullFirst;
-  // Starting today prorates a contract billed on its start day, which a
-  // later start avoids; one billed on the invoice day is prorated anyway.
-  const prorated = startsToday && !billedOnDay && firstInvoice < fullFirst;
+    isSetup && startsAt ? contractFirstInvoiceTotal(priced, startsAt, now, billedOnDay) : fullFirst;
   const total = formatMoney(firstInvoice, CONTRACT_CURRENCY);
-  const fullTotal = formatMoney(fullFirst, CONTRACT_CURRENCY);
   // A first invoice on the start date only when something's billed in advance.
   const showFirstInvoice = (isSetup || hasOneTime) && fullFirst > 0;
 
@@ -205,6 +209,8 @@ export function ContractSummary({
         billsUsage: meters.length > 0,
         netDays,
         invoiceDay: billedOnDay,
+        // A new contract saved after it starts is invoiced when it's saved.
+        movedAt: isSetup ? now : undefined,
       })
     : [];
   const upcoming = isSetup ? schedule : upcomingInvoices(schedule, now);
@@ -253,7 +259,12 @@ export function ContractSummary({
                         <Trans>
                           until{' '}
                           <InlineDate
-                            date={feeEndsAt(scheduleStart, fee.interval, fee.periods).toISOString()}
+                            date={feeEndsAt(
+                              scheduleStart,
+                              fee.interval,
+                              fee.periods,
+                              billedOnDay
+                            ).toISOString()}
                             variant="absolute"
                             format="MMM d, yyyy"
                             timezone="UTC"
@@ -310,7 +321,18 @@ export function ContractSummary({
           {showFirstInvoice ? (
             <Text as="p" size="sm" weight="medium">
               {startsToday ? (
-                <Trans>First invoice today: about {total}.</Trans>
+                <Trans>First invoice today: {total}.</Trans>
+              ) : startedBefore && startsAt ? (
+                <Trans>
+                  First invoice today, charged from{' '}
+                  <InlineDate
+                    date={startsAt.toISOString()}
+                    variant="absolute"
+                    format="MMM d, yyyy"
+                    timezone="UTC"
+                  />
+                  : {total}.
+                </Trans>
               ) : isSetup && startsAt ? (
                 <Trans>
                   First invoice on{' '}
@@ -346,20 +368,19 @@ export function ContractSummary({
               </Trans>
             </Text>
           ) : null}
+          {startedBefore ? (
+            <Text as="p" size="xs" textColor="muted">
+              <Trans>
+                The start date has passed, so fees billed in advance are charged from it to their
+                first billing date after you save. That can include a period that has already ended.
+              </Trans>
+            </Text>
+          ) : null}
           {inArrears ? (
             <Text as="p" size="xs" textColor="muted">
               <Trans>
                 Fees billed in arrears are invoiced at the end of each period, with that
                 period&apos;s usage.
-              </Trans>
-            </Text>
-          ) : null}
-          {prorated ? (
-            <Text as="p" size="xs" textColor="warning">
-              <Trans>
-                Starting today, fees billed in advance are charged from when you save, so their
-                first period is prorated: about {total} rather than {fullTotal}. Start tomorrow for
-                a full first period.
               </Trans>
             </Text>
           ) : null}

@@ -103,7 +103,7 @@ export function BillingAccountContractCard({
 }: ContractCardProps) {
   const accountName = account.metadata?.name ?? '';
   const contract = getContractState(entitlement, now);
-  const invoiceDay = contractInvoiceDay(contract?.billingDay, account.spec?.paymentTerms);
+  const invoiceDay = contractInvoiceDay(contract, account.spec?.paymentTerms);
   const offerQuery = useOfferDetailQuery(entitlement?.spec?.offerRef?.name ?? '');
 
   return (
@@ -176,8 +176,11 @@ export function BillingAccountContractCard({
   );
 }
 
-function BillingDay({ startsAt, invoiceDay }: { startsAt: Date; invoiceDay?: number }) {
-  const day = contractBillingDay(startsAt, invoiceDay);
+function BillingDay({ contract, invoiceDay }: { contract: ContractState; invoiceDay?: number }) {
+  const day = contractBillingDay(contract.startsAt, invoiceDay);
+  if (invoiceDay && contract.billingDay === 'DayOfMonth') {
+    return <Trans>Bills on day {day} of each month; the first month is prorated.</Trans>;
+  }
   if (invoiceDay) {
     return (
       <Trans>
@@ -211,7 +214,7 @@ function ContractDates({ contract, invoiceDay }: { contract: ContractState; invo
         )}
       </Text>
       <Text size="xs" textColor="muted">
-        <BillingDay startsAt={contract.startsAt} invoiceDay={invoiceDay} />
+        <BillingDay contract={contract} invoiceDay={invoiceDay} />
         {contract.started ? null : (
           <>
             {' '}

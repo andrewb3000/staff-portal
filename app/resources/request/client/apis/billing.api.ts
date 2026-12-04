@@ -8,6 +8,7 @@ import type { ContactMergePatch } from '@/features/billing/lib/contact-details';
 import {
   CONTRACT_BILLING_ACCOUNT_LABEL,
   CONTRACT_BILLING_DAY_ANNOTATION,
+  CONTRACT_BILLING_DAY_OF_MONTH_ANNOTATION,
   CONTRACT_ORGANIZATION_LABEL,
   CONTRACT_STARTS_AT_ANNOTATION,
   contractOfferPlan,
@@ -16,7 +17,9 @@ import {
   getContractState,
   getDraftBillingDay,
   isContractDraft,
+  toBillingDayChoice,
   type ContractBillingDay,
+  type ContractBillingDayChoice,
   type DraftPublishProblem,
   type FeeBillingTiming,
   type FeeInterval,
@@ -743,7 +746,7 @@ export const setBillingEntitlementContract = async (
   entitlementName: string,
   offerName: string,
   startsAt: string,
-  billingDay?: ContractBillingDay
+  billingDay?: ContractBillingDayChoice
 ) => {
   const namespace = buildOrganizationNamespace(orgName);
   const response = await patchBillingMiloapisComV1Alpha1NamespacedBillingEntitlement({
@@ -761,11 +764,17 @@ export const setBillingEntitlementContract = async (
   return response.data?.data;
 };
 
-/** A contract's terms: its start, and its billing day when it isn't the start's. */
-const contractTerms = (startsAt: string, billingDay?: ContractBillingDay) => ({
-  startsAt,
-  ...(billingDay === 'InvoiceDay' ? { billingDay } : {}),
-});
+/**
+ * A contract's terms: its start, and its billing day when it isn't the
+ * start's, with its own day of the month for DayOfMonth.
+ */
+const contractTerms = (startsAt: string, billingDay?: ContractBillingDayChoice) => {
+  const choice = toBillingDayChoice(billingDay?.billingDay, billingDay?.billingDayOfMonth);
+  return {
+    startsAt,
+    ...(choice.billingDay === 'StartDate' ? {} : choice),
+  };
+};
 
 /** The entitlement made for an account that has none when it's put on a contract. */
 export const contractEntitlementName = (accountName: string) => `${accountName}-contract`;
@@ -784,7 +793,7 @@ export const createBillingEntitlementWithContract = async (
   accountName: string,
   offerName: string,
   startsAt: string,
-  billingDay?: ContractBillingDay
+  billingDay?: ContractBillingDayChoice
 ): Promise<BillingEntitlement | undefined> => {
   const namespace = buildOrganizationNamespace(orgName);
   try {
@@ -832,6 +841,8 @@ export type SetUpContractInput = {
   startsAt: string;
   /** The day it bills on; its start day when unset. */
   billingDay?: ContractBillingDay;
+  /** Its own day of the month, 1 to 28, when billingDay is DayOfMonth. */
+  billingDayOfMonth?: number;
   offer: CreateContractOfferInput;
   /** The draft the contract was edited from, discarded once it's set up. */
   draftName?: string;
@@ -847,13 +858,15 @@ export const setUpContract = async ({
   entitlementName,
   startsAt,
   billingDay,
+  billingDayOfMonth,
   offer,
   draftName,
 }: SetUpContractInput) => {
+  const day = toBillingDayChoice(billingDay, billingDayOfMonth);
   const result = await createContractOffer(offer, (offerName) =>
     entitlementName
-      ? setBillingEntitlementContract(orgName, entitlementName, offerName, startsAt, billingDay)
-      : createBillingEntitlementWithContract(orgName, accountName, offerName, startsAt, billingDay)
+      ? setBillingEntitlementContract(orgName, entitlementName, offerName, startsAt, day)
+      : createBillingEntitlementWithContract(orgName, accountName, offerName, startsAt, day)
   );
   if (draftName) await discardPublishedDraft(orgName, accountName, draftName);
   return result;
@@ -925,6 +938,8 @@ export type SaveContractDraftInput = {
   startsAt?: string;
   /** A new contract's billing day; its start day when unset. */
   billingDay?: ContractBillingDay;
+  /** Its own day of the month, 1 to 28, when billingDay is DayOfMonth. */
+  billingDayOfMonth?: number;
 };
 
 /**
@@ -938,10 +953,18 @@ export type SaveContractDraftInput = {
  * bill nothing without an Offer.
  */
 export const saveContractDraft = async (
-  { offer: input, startsAt, billingDay }: SaveContractDraftInput,
+  { offer: input, startsAt, billingDay, billingDayOfMonth }: SaveContractDraftInput,
   now = new Date()
 ): Promise<Offer | undefined> => {
   const { orgName, accountName } = input;
+  // The billing day is kept only when it isn't the start day's.
+  const day = toBillingDayChoice(billingDay, billingDayOfMonth);
+  const dayAnnotations = {
+    [CONTRACT_BILLING_DAY_ANNOTATION]: day.billingDay === 'StartDate' ? null : day.billingDay,
+    [CONTRACT_BILLING_DAY_OF_MONTH_ANNOTATION]: day.billingDayOfMonth
+      ? String(day.billingDayOfMonth)
+      : null,
+  };
   const names = contractResourceNames(accountName, now);
   const labels = contractLabels(input);
   const created: { pricings: string[] } = { pricings: [] };
@@ -959,7 +982,7 @@ export const saveContractDraft = async (
               annotations: {
                 'kubernetes.io/display-name': input.displayName.trim(),
                 [CONTRACT_STARTS_AT_ANNOTATION]: startsAt ?? null,
-                [CONTRACT_BILLING_DAY_ANNOTATION]: billingDay === 'InvoiceDay' ? billingDay : null,
+                ...dayAnnotations,
               },
             },
             spec: plan,
@@ -972,9 +995,9 @@ export const saveContractDraft = async (
           annotations: startsAt
             ? {
                 [CONTRACT_STARTS_AT_ANNOTATION]: startsAt,
-                ...(billingDay === 'InvoiceDay'
-                  ? { [CONTRACT_BILLING_DAY_ANNOTATION]: billingDay }
-                  : {}),
+                ...Object.fromEntries(
+                  Object.entries(dayAnnotations).filter(([, value]) => value !== null)
+                ),
               }
             : undefined,
           ...plan,
@@ -1069,7 +1092,8 @@ export const publishContractDraft = async (
 /** What each publish problem asks staff to do. */
 const DRAFT_PUBLISH_PROBLEMS: Record<DraftPublishProblem, string> = {
   'no-start': 'The draft has no start date. Edit it to pick one.',
-  'start-passed': "The draft's start date has passed. Edit it to pick another.",
+  'start-passed':
+    "The draft's start date is more than 31 days ago, too far back for billing. Edit it to pick another.",
   'start-too-far': "The draft's start date is too far ahead. Edit it to pick another.",
   'contract-exists':
     "The account was put on a contract after this draft was saved, so the draft can't set one up. Edit it to change the contract's fees instead.",
@@ -1116,7 +1140,9 @@ const draftAssignment = (
 export interface ContractDraftPreview {
   offerName: string;
   startsAt: Date;
-  billingDay: 'StartDate' | 'InvoiceDay';
+  billingDay: ContractBillingDay;
+  /** Its own day of the month, when billingDay is DayOfMonth. */
+  billingDayOfMonth?: number;
 }
 
 export const createInvoicePreviewRequest = async (
@@ -1147,6 +1173,9 @@ export const createInvoicePreviewRequest = async (
                 offerRef: { name: contractDraft.offerName },
                 startsAt: contractDraft.startsAt.toISOString().replace('.000Z', 'Z'),
                 billingDay: contractDraft.billingDay,
+                ...(contractDraft.billingDay === 'DayOfMonth' && contractDraft.billingDayOfMonth
+                  ? { billingDayOfMonth: contractDraft.billingDayOfMonth }
+                  : {}),
               },
             }
           : {}),

@@ -76,14 +76,14 @@ export function BillingAccountContractDraftCard({
   const startsAt = contract ? undefined : getDraftStartsAt(raw);
   // The day it bills on: the draft's for a new contract, the contract's for a change.
   const invoiceDay = contractInvoiceDay(
-    contract ? contract.billingDay : getDraftBillingDay(raw),
+    contract ?? getDraftBillingDay(raw),
     account.spec?.paymentTerms
   );
   const problem = draftPublishProblem(raw, entitlement, now);
   // A new contract's first invoice, once it could be published as it is.
   const preview: ContractDraftPreview | undefined =
     !contract && startsAt && !problem
-      ? { offerName: draftName, startsAt, billingDay: getDraftBillingDay(raw) }
+      ? { offerName: draftName, startsAt, ...getDraftBillingDay(raw) }
       : undefined;
 
   const run = async (action: 'publish' | 'discard') => {
@@ -251,7 +251,7 @@ const publishProblemText = (problem: DraftPublishProblem) => {
     case 'no-start':
       return t`Pick a start date before publishing: edit the draft.`;
     case 'start-passed':
-      return t`The start date has passed. Edit the draft to pick another.`;
+      return t`The start date is more than 31 days ago, too far back for billing. Edit the draft to pick another.`;
     case 'start-too-far':
       return t`The start date is too far ahead. Edit the draft to pick another.`;
     case 'contract-exists':

@@ -49,6 +49,12 @@ export const CONTRACT_CURRENCY = 'USD';
 /** How far ahead billing lets a contract start (its MaxContractLeadTime). */
 export const MAX_CONTRACT_LEAD_DAYS = 366;
 
+/**
+ * How many days back billing lets a contract start, counted from midnight
+ * UTC today. The billing provider charges it from its start anyway.
+ */
+export const MAX_CONTRACT_BACKDATE_DAYS = 31;
+
 /** A discount as typed ("25"), as the whole percent an Offer ref takes, or undefined for none. */
 export const parseDiscount = (value: string): number | undefined => {
   const n = Number.parseInt(value, 10);
@@ -89,23 +95,58 @@ export const isContractResource = (resource: {
  */
 export const CONTRACT_STARTS_AT_ANNOTATION = 'billing.miloapis.com/contract-starts-at';
 
-/** A new draft contract's billing day, when it bills on the invoice day. */
+/** A new draft contract's billing day, when it isn't its start day. */
 export const CONTRACT_BILLING_DAY_ANNOTATION = 'billing.miloapis.com/contract-billing-day';
+
+/** A new draft contract's own day of the month, when it bills on one (DayOfMonth). */
+export const CONTRACT_BILLING_DAY_OF_MONTH_ANNOTATION =
+  'billing.miloapis.com/contract-billing-day-of-month';
 
 /**
  * The day of the month a contract bills on: the day it starts, so every
- * period is whole, or the account's invoice day, with the first period
- * prorated.
+ * period is whole, or the account's invoice day or a day of its own
+ * (DayOfMonth), with the first period prorated.
  */
-export type ContractBillingDay = 'StartDate' | 'InvoiceDay';
+export type ContractBillingDay = 'StartDate' | 'InvoiceDay' | 'DayOfMonth';
+
+/** The latest day of the month a contract can bill on with DayOfMonth. */
+export const MAX_BILLING_DAY_OF_MONTH = 28;
+
+/** A contract's billing day, with its own day of the month for DayOfMonth. */
+export interface ContractBillingDayChoice {
+  billingDay: ContractBillingDay;
+  /** 1 to 28, set only when billingDay is DayOfMonth. */
+  billingDayOfMonth?: number;
+}
+
+/** Whether a day of the month is one a contract can bill on with DayOfMonth. */
+export const isBillingDayOfMonth = (day: number | undefined): day is number =>
+  Number.isInteger(day) && (day as number) >= 1 && (day as number) <= MAX_BILLING_DAY_OF_MONTH;
+
+/**
+ * A billing day as billing takes it: DayOfMonth only with a day it accepts,
+ * else the start day.
+ */
+export const toBillingDayChoice = (
+  billingDay: ContractBillingDay | undefined,
+  billingDayOfMonth?: number
+): ContractBillingDayChoice =>
+  billingDay === 'DayOfMonth'
+    ? isBillingDayOfMonth(billingDayOfMonth)
+      ? { billingDay, billingDayOfMonth }
+      : { billingDay: 'StartDate' }
+    : { billingDay: billingDay === 'InvoiceDay' ? 'InvoiceDay' : 'StartDate' };
 
 /** A draft contract's billing day. */
 export const getDraftBillingDay = (
   offer: ComMiloapisBillingV1Alpha1Offer | null | undefined
-): ContractBillingDay =>
-  offer?.metadata?.annotations?.[CONTRACT_BILLING_DAY_ANNOTATION] === 'InvoiceDay'
-    ? 'InvoiceDay'
-    : 'StartDate';
+): ContractBillingDayChoice => {
+  const annotations = offer?.metadata?.annotations ?? {};
+  return toBillingDayChoice(
+    annotations[CONTRACT_BILLING_DAY_ANNOTATION] as ContractBillingDay | undefined,
+    Number(annotations[CONTRACT_BILLING_DAY_OF_MONTH_ANNOTATION])
+  );
+};
 
 /** The day of the month an account is invoiced on: its terms', or the 1st. */
 export const accountInvoiceDay = (terms: { invoiceDayOfMonth?: number } | undefined) =>
@@ -177,12 +218,17 @@ export const localDateForUtcDay = (date: Date): Date =>
 export const startOfUtcDay = (now: Date): Date =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 
+/** The earliest day a contract set now can start: 31 days before today, UTC. */
+export const earliestContractStart = (now: Date): Date =>
+  new Date(startOfUtcDay(now).getTime() - MAX_CONTRACT_BACKDATE_DAYS * 24 * 60 * 60 * 1000);
+
 /**
- * Why billing would refuse a contract starting then, or null. It must be
- * today or later and no more than a year ahead; startsAt is midnight UTC.
+ * Why billing would refuse a contract starting then, or null. It must be no
+ * more than 31 days ago and no more than a year ahead; startsAt is midnight
+ * UTC.
  */
 export const contractStartProblem = (startsAt: Date, now: Date): 'past' | 'too-far' | null => {
-  if (startsAt < startOfUtcDay(now)) return 'past';
+  if (startsAt < earliestContractStart(now)) return 'past';
   if (startsAt.getTime() > now.getTime() + MAX_CONTRACT_LEAD_DAYS * 24 * 60 * 60 * 1000) {
     return 'too-far';
   }
@@ -191,8 +237,10 @@ export const contractStartProblem = (startsAt: Date, now: Date): 'past' | 'too-f
 
 export interface ContractState {
   startsAt: Date;
-  /** The day it bills on: its start day, or the account's invoice day. */
+  /** The day it bills on: its start day, the account's invoice day, or its own. */
   billingDay?: ContractBillingDay;
+  /** Its own day of the month, when billingDay is DayOfMonth. */
+  billingDayOfMonth?: number;
   /** The contract has started, so a change of fees amends it. */
   started: boolean;
   /** When an amendment takes effect, while one is waiting. */
@@ -212,10 +260,14 @@ export const getContractState = (
   const changeAtRaw = annotations[OFFER_CHANGE_AT_ANNOTATION];
   const changeAt =
     changeAtRaw && condition?.reason === OFFER_CHANGE_SCHEDULED ? new Date(changeAtRaw) : undefined;
+  const { billingDay, billingDayOfMonth } = toBillingDayChoice(
+    entitlement?.spec?.contract?.billingDay,
+    entitlement?.spec?.contract?.billingDayOfMonth
+  );
   return {
     startsAt,
-    billingDay:
-      entitlement?.spec?.contract?.billingDay === 'InvoiceDay' ? 'InvoiceDay' : 'StartDate',
+    billingDay,
+    ...(billingDayOfMonth ? { billingDayOfMonth } : {}),
     started: Boolean(annotations[CONTRACT_STARTED_ANNOTATION]) || startsAt <= now,
     changeAt: changeAt && !Number.isNaN(changeAt.getTime()) ? changeAt : undefined,
   };
@@ -452,6 +504,8 @@ type FeeAmount = {
   interval?: FeeInterval;
   /** A recurring fee's timing; in advance when unset, as billing reads it. */
   billingTiming?: FeeBillingTiming;
+  /** How many periods a recurring fee runs for; unset for no end. */
+  periods?: number;
 };
 
 const inAdvance = (fee: FeeAmount) =>
@@ -503,7 +557,7 @@ export const hasFeesInArrears = (fees: FeeAmount[]) =>
 export const firstInvoiceTotal = (fees: FeeAmount[]) => sumFees(fees, inAdvance);
 
 /** `months` months after `date`, on its day or a shorter month's last day. */
-const addMonthsClamped = (date: Date, months: number): Date => {
+export const addMonthsClamped = (date: Date, months: number): Date => {
   const year = date.getUTCFullYear();
   const month = date.getUTCMonth() + months;
   const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
@@ -512,9 +566,10 @@ const addMonthsClamped = (date: Date, months: number): Date => {
 
 /**
  * The first date on or after `date` that a fee charged every `months`
- * months bills on, for a contract billed on the invoice day `invoiceDay`
- * (1 to 28): that day of every month, of January, April, July and October,
- * or of January, as billing counts periods.
+ * months bills on, for a contract billed on a set day `invoiceDay` (1 to
+ * 28: the account's invoice day, or the contract's own): that day of every
+ * month, of January, April, July and October, or of January, as billing
+ * counts periods.
  */
 export const nextBillingDate = (date: Date, invoiceDay: number, months = 1): Date => {
   let billing = new Date(Date.UTC(date.getUTCFullYear(), 0, invoiceDay));
@@ -528,27 +583,86 @@ export const nextBillingDate = (date: Date, invoiceDay: number, months = 1): Dat
 };
 
 /**
- * When the first period of a fee charged every `months` months ends, for
- * a contract starting on `startsAt`: that many months on, on the same day,
- * or the last day of a shorter month (a monthly fee starting on 31
- * January's first period ends on 28 or 29 February). A contract billed on
- * the invoice day (`invoiceDay` set) ends it on the fee's next billing date
- * instead, unless it starts on one.
+ * A contract's billing dates, as the billing provider counts them: months
+ * from its start, or, for a contract billed on a set day, months from that
+ * day in January 2025, so quarterly and annual fees fall in January, April,
+ * July and October, and in January. `index` says which month a date is.
  */
-export const firstPeriodEnd = (startsAt: Date, months = 1, invoiceDay?: number): Date => {
+const billingGrid = (startsAt: Date, invoiceDay?: number) => {
+  const origin = invoiceDay ? new Date(Date.UTC(2025, 0, invoiceDay)) : startsAt;
+  return {
+    at: (month: number) =>
+      invoiceDay ? new Date(Date.UTC(2025, month, invoiceDay)) : addMonthsClamped(startsAt, month),
+    index: (date: Date) =>
+      (date.getUTCFullYear() - origin.getUTCFullYear()) * 12 +
+      date.getUTCMonth() -
+      origin.getUTCMonth(),
+  };
+};
+
+/**
+ * When the first period of a fee charged every `months` months ends, for
+ * a contract starting on `startsAt` that the account moves onto at
+ * `movedAt` (its start when unset): the fee's first billing date after
+ * both. A contract billed on its start day bills `months` months on, on
+ * the same day or the last day of a shorter month (a monthly fee starting
+ * on 31 January's first period ends on 28 or 29 February). One billed on a
+ * set day (`invoiceDay` set) bills on that day.
+ *
+ * A contract set after it starts is still charged from its start, so its
+ * first period runs to the first billing date after it's set, and can take
+ * in a period that has already ended.
+ */
+export const firstPeriodEnd = (
+  startsAt: Date,
+  months = 1,
+  invoiceDay?: number,
+  movedAt?: Date
+): Date => {
+  const from = movedAt && movedAt > startsAt ? movedAt : startsAt;
   if (invoiceDay) {
-    const next = nextBillingDate(startsAt, invoiceDay, months);
-    if (next > startsAt) return next;
+    const next = nextBillingDate(from, invoiceDay, months);
+    if (next > from) return next;
+    const grid = billingGrid(startsAt, invoiceDay);
+    return grid.at(grid.index(next) + months);
   }
-  return addMonthsClamped(startsAt, months);
+  let periods = 1;
+  while (addMonthsClamped(startsAt, months * periods) <= from) periods++;
+  return addMonthsClamped(startsAt, months * periods);
+};
+
+/**
+ * What a recurring fee of `amount`, charged every `months` months, charges
+ * for its first period, from `startsAt` to `end` (its firstPeriodEnd), as
+ * the billing provider works it out: each billing period it covers,
+ * prorated by time for the part from the start, rounded to the cent once.
+ * A contract billed on its start day only covers whole periods; one billed
+ * on a set day (`invoiceDay`) has a part period first.
+ */
+export const firstPeriodCharge = (
+  amount: number,
+  startsAt: Date,
+  end: Date,
+  months = 1,
+  invoiceDay?: number
+): number => {
+  const grid = billingGrid(startsAt, invoiceDay);
+  const start = startsAt.getTime();
+  let total = 0;
+  for (let to = grid.index(end); grid.at(to).getTime() > start; to -= months) {
+    const periodEnd = grid.at(to).getTime();
+    const periodStart = grid.at(to - months).getTime();
+    total += (amount * (periodEnd - Math.max(periodStart, start))) / (periodEnd - periodStart);
+  }
+  return cents(total);
 };
 
 /**
  * When a recurring fee charged for `periods` periods from a contract's start
  * stops: that many intervals on, on the start's day of the month, or the
  * last day of a shorter month, as billing's status.contract.fees[].endsAt.
- * A contract billed on the invoice day counts them from the fee's first
- * billing date, after the prorated first period.
+ * A contract billed on a set day counts them from the fee's first billing
+ * date, after the prorated first period.
  */
 export const feeEndsAt = (
   startsAt: Date,
@@ -562,56 +676,65 @@ export const feeEndsAt = (
 };
 
 /**
- * How much of its first period a fee charged every `months` months is
- * charged for when the account starts on it at a given moment. OpenMeter
- * prorates a flat fee from when the subscription starts, and can't start it
- * in the past, so a contract set up on the day it starts gets a part
- * period; one set up ahead starts at midnight and gets a full one. A
- * contract billed on the invoice day gets the part of the period from its
- * start to the next billing date.
+ * When a recurring fee's first period ends: its firstPeriodEnd, or, for a
+ * fee with a set number of periods, its end (feeEndsAt) when that's sooner,
+ * as it can be for a contract set after it starts.
  */
-export const firstPeriodShare = (
+export const feeFirstPeriodEnd = (
   startsAt: Date,
-  subscribedAt: Date,
-  months = 1,
-  invoiceDay?: number
-): number => {
-  const endDate = firstPeriodEnd(startsAt, months, invoiceDay);
-  const end = endDate.getTime();
-  const whole = end - addMonthsClamped(endDate, -months).getTime();
-  const from = Math.max(startsAt.getTime(), subscribedAt.getTime());
-  return Math.min(1, Math.max(0, (end - from) / whole));
+  fee: { interval?: FeeInterval; periods?: number },
+  invoiceDay?: number,
+  movedAt?: Date
+): Date => {
+  const end = firstPeriodEnd(startsAt, intervalMonths(fee.interval), invoiceDay, movedAt);
+  if (!fee.periods) return end;
+  const endsAt = feeEndsAt(startsAt, fee.interval, fee.periods, invoiceDay);
+  return endsAt < end ? endsAt : end;
 };
 
-/** firstPeriodShare for a monthly fee. */
-export const firstMonthShare = (startsAt: Date, subscribedAt: Date, invoiceDay?: number): number =>
-  firstPeriodShare(startsAt, subscribedAt, 1, invoiceDay);
+/**
+ * When a recurring fee with a set number of periods would have ended, if
+ * that's on or before `now`: billing refuses a contract set then, since
+ * none of the fee is left to charge. Undefined when it hasn't.
+ */
+export const feeEndedBefore = (
+  startsAt: Date,
+  fee: { interval?: FeeInterval; periods?: number },
+  now: Date,
+  invoiceDay?: number
+): Date | undefined => {
+  if (!fee.periods) return undefined;
+  const endsAt = feeEndsAt(startsAt, fee.interval, fee.periods, invoiceDay);
+  return endsAt <= now ? endsAt : undefined;
+};
 
 /**
- * The first invoice when the account starts on the contract at
- * `subscribedAt`: its one-time fees, and each recurring fee billed in
- * advance prorated for the part of its own first period left.
+ * The contract's first invoice, for an account that moves onto it at
+ * `movedAt`: its one-time fees, and each recurring fee billed in advance
+ * for its own first period (firstPeriodCharge), charged from the start
+ * whenever the contract is set. A contract set ahead of its start gets
+ * whole periods, unless it bills on a set day (`invoiceDay`), whose first
+ * period runs to the next one and is prorated. One set after its start
+ * runs each first period to the fee's first billing date after `movedAt`,
+ * or to the fee's end, when it has a set number of periods ending sooner.
  */
-export const proratedFirstInvoiceTotal = (
+export const contractFirstInvoiceTotal = (
   fees: FeeAmount[],
   startsAt: Date,
-  subscribedAt: Date,
+  movedAt: Date,
   invoiceDay?: number
 ) =>
   cents(
     fees
       .filter((fee) => !Number.isNaN(fee.amount) && inAdvance(fee))
-      .reduce(
-        (total, fee) =>
+      .reduce((total, fee) => {
+        if (fee.chargeType !== 'Recurring') return total + feeTotal(fee);
+        const end = feeFirstPeriodEnd(startsAt, fee, invoiceDay, movedAt);
+        return (
           total +
-          (fee.chargeType === 'Recurring'
-            ? cents(
-                feeTotal(fee) *
-                  firstPeriodShare(startsAt, subscribedAt, intervalMonths(fee.interval), invoiceDay)
-              )
-            : feeTotal(fee)),
-        0
-      )
+          firstPeriodCharge(feeTotal(fee), startsAt, end, intervalMonths(fee.interval), invoiceDay)
+        );
+      }, 0)
   );
 
 /**
@@ -635,16 +758,26 @@ export const getContractFirstInvoice = (
 
 /**
  * The day of the month a contract bills on: its UTC start date's, or the
- * account's invoice day when it bills on that (`invoiceDay` set).
+ * set day it bills on (`invoiceDay`), the account's invoice day or its own.
  */
 export const contractBillingDay = (startsAt: Date, invoiceDay?: number) =>
   invoiceDay ?? startsAt.getUTCDate();
 
-/** The invoice day a contract bills on, or undefined when it bills on its start day. */
+/**
+ * The set day a contract bills on: the account's invoice day for
+ * InvoiceDay, its own day for DayOfMonth, or undefined when it bills on its
+ * start day.
+ */
 export const contractInvoiceDay = (
-  billingDay: ContractBillingDay | undefined,
+  choice: Partial<ContractBillingDayChoice> | null | undefined,
   terms: { invoiceDayOfMonth?: number } | undefined
-) => (billingDay === 'InvoiceDay' ? accountInvoiceDay(terms) : undefined);
+): number | undefined => {
+  if (choice?.billingDay === 'InvoiceDay') return accountInvoiceDay(terms);
+  if (choice?.billingDay === 'DayOfMonth' && isBillingDayOfMonth(choice.billingDayOfMonth)) {
+    return choice.billingDayOfMonth;
+  }
+  return undefined;
+};
 
 /**
  * The billing cycle an account is on. A contract that has started bills
@@ -659,7 +792,7 @@ export const billingCycleTerms = (
     ? {
         invoiceDayOfMonth: contractBillingDay(
           contract.startsAt,
-          contractInvoiceDay(contract.billingDay, terms)
+          contractInvoiceDay(contract, terms)
         ),
         invoiceFrequency: 'Monthly',
       }

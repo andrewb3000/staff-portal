@@ -106,6 +106,7 @@ describe('buildContractSchema', () => {
     listFees: [],
     startsAt: undefined,
     billingDay: 'StartDate',
+    billingDayOfMonth: '',
   };
   const listFee = {
     name: 'cross-connect-v1',
@@ -230,6 +231,63 @@ describe('buildContractSchema', () => {
     expect(schema.safeParse(values).success).toBe(true);
     // A date it does have is still checked.
     expect(schema.safeParse({ ...values, startsAt: new Date('2000-01-01') }).success).toBe(false);
+  });
+
+  it('takes a start up to 31 days back, in UTC, and up to a year ahead', () => {
+    const schema = buildContractSchema(true, true, now);
+    const values = { ...empty, listFees: [listFee] };
+    const startsOn = (year: number, month: number, day: number) =>
+      schema.safeParse({ ...values, startsAt: new Date(year, month, day) });
+    // 31 days before 6 November 2026 is 6 October.
+    expect(startsOn(2026, 9, 6).success).toBe(true);
+    expect(startsOn(2026, 9, 5).error?.issues.map((i) => i.message)).toEqual([
+      'A contract can start at most 31 days ago.',
+    ]);
+    expect(startsOn(2026, 10, 6).success).toBe(true);
+    expect(startsOn(2027, 10, 6).success).toBe(true);
+  });
+
+  it("refuses a past start by which a fee's renewals would have ended", () => {
+    // 6 October to 6 November is one month: a fee charged for one has ended.
+    const schema = buildContractSchema(true, true, now, undefined, undefined, {
+      invoiceDay: 1,
+      listFeeIntervals: new Map([['cross-connect-v1', 'monthly' as const]]),
+    });
+    const monthly = { ...fee, interval: 'monthly' as const, periods: '1' };
+    const values = {
+      ...empty,
+      fees: [monthly],
+      listFees: [{ ...listFee, periods: '1' }],
+      startsAt: new Date(2026, 9, 6),
+    };
+    const result = schema.safeParse(values);
+    expect(result.error?.issues.map((i) => i.path.join('.'))).toEqual([
+      'fees.0.periods',
+      'listFees.0.periods',
+    ]);
+    expect(result.error?.issues[0].message).toMatch(
+      /^From this start date, the fee's last period ends on Nov 6, 2026, before the contract is set\./
+    );
+    // Two periods, or no end, are still charged.
+    expect(
+      schema.safeParse({ ...values, fees: [{ ...monthly, periods: '2' }], listFees: [] }).success
+    ).toBe(true);
+    // Billed on the 1st, the first period runs to 1 November and one more to 1 December.
+    expect(
+      schema.safeParse({ ...values, listFees: [], billingDay: 'InvoiceDay' as const }).success
+    ).toBe(true);
+  });
+
+  it('needs a day from the 1st to the 28th for a contract billed on a day of its own', () => {
+    const schema = buildContractSchema(true, true, now, () => true);
+    const values = { ...empty, listFees: [listFee], billingDay: 'DayOfMonth' as const };
+    expect(schema.safeParse(values).error?.issues.map((i) => i.path.join('.'))).toEqual([
+      'billingDayOfMonth',
+    ]);
+    expect(schema.safeParse({ ...values, billingDayOfMonth: '29' }).success).toBe(false);
+    expect(schema.safeParse({ ...values, billingDayOfMonth: '15' }).success).toBe(true);
+    // Another billing day ignores it.
+    expect(schema.safeParse({ ...values, billingDay: 'InvoiceDay' }).success).toBe(true);
   });
 
   it("needs the customer's amount for a list fee priced per contract, even in a draft", () => {
