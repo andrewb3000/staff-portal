@@ -42,7 +42,7 @@ msgstr ""
 msgid "(cross-org)"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:389
+#: app/features/fraud/detail/evaluation-sections.tsx:440
 msgid "(current)"
 msgstr ""
 
@@ -1215,7 +1215,7 @@ msgstr ""
 msgid "All clusters healthy"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:436
+#: app/features/fraud/detail/evaluation-sections.tsx:487
 msgid "All Evaluations for this User"
 msgstr ""
 
@@ -1312,7 +1312,7 @@ msgstr ""
 msgid "An amount, such as 250.00."
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:288
+#: app/features/fraud/detail/evaluation-sections.tsx:339
 msgid "An earlier stage already settled the decision, so this stage didn’t run."
 msgstr ""
 
@@ -1576,7 +1576,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:462
+#: app/features/fraud/detail/evaluation-sections.tsx:513
 msgid "Back to evaluations"
 msgstr ""
 
@@ -2082,7 +2082,7 @@ msgid "Clear filters"
 msgstr ""
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-card.tsx:518
-#: app/features/fraud/detail/evaluation-sections.tsx:71
+#: app/features/fraud/detail/evaluation-sections.tsx:72
 #: app/features/organization/components/compute-projects-dialog.tsx:316
 #: app/features/organization/components/org-account-card.tsx:191
 #: app/features/user/components/user-recovery-links-dialog.tsx:99
@@ -2145,7 +2145,7 @@ msgstr ""
 msgid "Completing ACME challenge with the certificate authority"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:146
+#: app/features/fraud/detail/evaluation-sections.tsx:147
 msgid "Composite"
 msgstr ""
 
@@ -2205,7 +2205,7 @@ msgid "Consumers"
 msgstr ""
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-details-cards.tsx:52
-#: app/features/fraud/detail/evaluation-sections.tsx:697
+#: app/features/fraud/detail/evaluation-sections.tsx:748
 #: app/features/organization/components/org-account-card.tsx:145
 #: app/routes/marketing/contact-group/detail/member.tsx:67
 msgid "Contact"
@@ -2620,7 +2620,7 @@ msgstr ""
 #: app/features/domain/components/domain-list.tsx:108
 #: app/features/edge/components/detail/edge-general-card.tsx:50
 #: app/features/edge/components/edge-list.tsx:150
-#: app/features/fraud/detail/evaluation-sections.tsx:756
+#: app/features/fraud/detail/evaluation-sections.tsx:807
 #: app/features/fraud/policy/policy-detail.tsx:370
 #: app/features/organization/components/org-details-card.tsx:63
 #: app/features/project/components/project-details-card.tsx:52
@@ -2799,9 +2799,9 @@ msgid "Decided"
 msgstr ""
 
 #: app/features/billing/components/application-review.tsx:241
-#: app/features/fraud/detail/evaluation-sections.tsx:330
-#: app/features/fraud/detail/evaluation-sections.tsx:424
-#: app/features/fraud/detail/evaluation-sections.tsx:661
+#: app/features/fraud/detail/evaluation-sections.tsx:381
+#: app/features/fraud/detail/evaluation-sections.tsx:475
+#: app/features/fraud/detail/evaluation-sections.tsx:712
 #: app/routes/customer/fraud/index.tsx:148
 #: app/routes/customer/fraud/index.tsx:285
 #: app/routes/customer/user/detail/account-risk.tsx:320
@@ -3517,7 +3517,7 @@ msgstr ""
 msgid "Enforced"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:735
+#: app/features/fraud/detail/evaluation-sections.tsx:786
 #: app/features/fraud/policy/policy-detail.tsx:339
 #: app/routes/customer/fraud/index.tsx:152
 #: app/routes/customer/fraud/index.tsx:296
@@ -3602,7 +3602,7 @@ msgstr ""
 msgid "equals"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:210
+#: app/features/fraud/detail/evaluation-sections.tsx:213
 #: app/routes/customer/fraud/index.tsx:279
 msgid "Error"
 msgstr ""
@@ -3617,15 +3617,15 @@ msgid "Estimated monthly spend"
 msgstr ""
 
 #: app/features/contact/components/contact-overview-summary.tsx:154
-#: app/features/fraud/detail/evaluation-sections.tsx:430
-#: app/features/fraud/detail/evaluation-sections.tsx:629
-#: app/features/fraud/detail/evaluation-sections.tsx:751
+#: app/features/fraud/detail/evaluation-sections.tsx:481
+#: app/features/fraud/detail/evaluation-sections.tsx:680
+#: app/features/fraud/detail/evaluation-sections.tsx:802
 #: app/routes/customer/fraud/index.tsx:171
 #: app/routes/customer/fraud/index.tsx:306
 msgid "Evaluated"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:381
+#: app/features/fraud/detail/evaluation-sections.tsx:432
 msgid "Evaluation"
 msgstr ""
 
@@ -3633,7 +3633,7 @@ msgstr ""
 msgid "Evaluation deleted successfully"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:346
+#: app/features/fraud/detail/evaluation-sections.tsx:397
 msgid "Evaluation History"
 msgstr ""
 
@@ -3641,8 +3641,8 @@ msgstr ""
 msgid "Evaluation not found."
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:497
-#: app/features/fraud/detail/evaluation-sections.tsx:763
+#: app/features/fraud/detail/evaluation-sections.tsx:548
+#: app/features/fraud/detail/evaluation-sections.tsx:814
 msgid "Evaluation Overview"
 msgstr ""
 
@@ -4071,7 +4071,7 @@ msgstr ""
 msgid "Full Name"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:64
+#: app/features/fraud/detail/evaluation-sections.tsx:65
 msgid "Full response from the provider"
 msgstr ""
 
@@ -4218,7 +4218,7 @@ msgstr ""
 msgid "High"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:147
+#: app/features/fraud/detail/evaluation-sections.tsx:148
 msgid "Highest score across all stages — this became the composite score."
 msgstr ""
 
@@ -4256,7 +4256,7 @@ msgstr ""
 msgid "Hostnames"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:657
+#: app/features/fraud/detail/evaluation-sections.tsx:708
 msgid "How far the evaluation has run: Pending, Running, Completed, or Error."
 msgstr ""
 
@@ -5538,7 +5538,7 @@ msgstr ""
 msgid "No evaluation for this user"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:449
+#: app/features/fraud/detail/evaluation-sections.tsx:500
 msgid "No evaluations"
 msgstr ""
 
@@ -5582,7 +5582,7 @@ msgstr ""
 msgid "No groups found."
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:359
+#: app/features/fraud/detail/evaluation-sections.tsx:410
 msgid "No history"
 msgstr ""
 
@@ -5749,7 +5749,7 @@ msgstr ""
 msgid "No projects."
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:296
+#: app/features/fraud/detail/evaluation-sections.tsx:347
 msgid "No provider results."
 msgstr ""
 
@@ -5767,6 +5767,10 @@ msgstr ""
 
 #: app/features/project/components/project-quotas-card.tsx:78
 msgid "No quotas"
+msgstr ""
+
+#: app/features/fraud/detail/evaluation-sections.tsx:280
+msgid "No reCAPTCHA score was recorded at sign-up."
 msgstr ""
 
 #: app/features/contact/components/timeline/timeline-item.tsx:169
@@ -6357,7 +6361,7 @@ msgstr ""
 msgid "over credit limit"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:648
+#: app/features/fraud/detail/evaluation-sections.tsx:699
 msgid "Overall fraud risk, 0 (low) to 100 (high) — the highest provider score across all stages."
 msgstr ""
 
@@ -6612,8 +6616,8 @@ msgstr ""
 msgid "Permanently delete this user and all associated data"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:406
-#: app/features/fraud/detail/evaluation-sections.tsx:656
+#: app/features/fraud/detail/evaluation-sections.tsx:457
+#: app/features/fraud/detail/evaluation-sections.tsx:707
 #: app/features/service-catalog/components/details-card.tsx:43
 #: app/routes/admin/service-catalog/detail/consumers.tsx:140
 #: app/routes/admin/service-catalog/detail/consumers.tsx:330
@@ -6774,7 +6778,7 @@ msgstr ""
 msgid "Policies"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:716
+#: app/features/fraud/detail/evaluation-sections.tsx:767
 #: app/features/fraud/fraud-views.ts:18
 #: app/routes/customer/fraud/policy.tsx:20
 #: app/routes/operation/activity/policies/detail.tsx:26
@@ -7128,7 +7132,7 @@ msgstr ""
 msgid "Rateable dimensions:"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:63
+#: app/features/fraud/detail/evaluation-sections.tsx:64
 msgid "Raw Results — {provider}"
 msgstr ""
 
@@ -7175,6 +7179,14 @@ msgstr ""
 #: app/features/contact/components/timeline/timeline-item.tsx:108
 #: app/features/contact/components/timeline/timeline-item.tsx:158
 msgid "Reason: {0}"
+msgstr ""
+
+#: app/features/fraud/detail/evaluation-sections.tsx:301
+msgid "reCAPTCHA score at sign-up: likely a bot (0.0 bot to 1.0 human)"
+msgstr ""
+
+#: app/features/fraud/detail/evaluation-sections.tsx:299
+msgid "reCAPTCHA score at sign-up: likely human (0.0 bot to 1.0 human)"
 msgstr ""
 
 #: app/features/billing/components/payment-terms.tsx:512
@@ -7432,7 +7444,7 @@ msgstr ""
 msgid "Revoke the session from {0}? The user is signed out on that device and has to sign in again."
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:150
+#: app/features/fraud/detail/evaluation-sections.tsx:151
 msgid "Risk score: 0 = low risk, 100 = high risk"
 msgstr ""
 
@@ -7516,9 +7528,9 @@ msgstr ""
 msgid "Scheduled"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:318
-#: app/features/fraud/detail/evaluation-sections.tsx:412
-#: app/features/fraud/detail/evaluation-sections.tsx:647
+#: app/features/fraud/detail/evaluation-sections.tsx:369
+#: app/features/fraud/detail/evaluation-sections.tsx:463
+#: app/features/fraud/detail/evaluation-sections.tsx:698
 #: app/routes/customer/fraud/index.tsx:142
 #: app/routes/customer/fraud/index.tsx:282
 #: app/routes/customer/user/detail/account-risk.tsx:310
@@ -8027,6 +8039,10 @@ msgstr ""
 msgid "Shown on the customer's invoice. Don't include SKUs."
 msgstr ""
 
+#: app/features/fraud/detail/evaluation-sections.tsx:243
+msgid "Signals"
+msgstr ""
+
 #: app/features/contact/components/contact-overview-summary.tsx:116
 msgid "Signed up"
 msgstr ""
@@ -8039,7 +8055,7 @@ msgstr ""
 msgid "Sinks"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:284
+#: app/features/fraud/detail/evaluation-sections.tsx:335
 msgid "Skipped"
 msgstr ""
 
@@ -8158,7 +8174,7 @@ msgstr ""
 
 #. placeholder {0}: idx + 1
 #. placeholder {0}: index + 1
-#: app/features/fraud/detail/evaluation-sections.tsx:278
+#: app/features/fraud/detail/evaluation-sections.tsx:329
 #: app/features/fraud/policy/policy-detail.tsx:229
 #: app/features/fraud/policy/policy-form.tsx:253
 msgid "Stage {0}"
@@ -8168,8 +8184,8 @@ msgstr ""
 msgid "Stage Name"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:509
-#: app/features/fraud/detail/evaluation-sections.tsx:779
+#: app/features/fraud/detail/evaluation-sections.tsx:560
+#: app/features/fraud/detail/evaluation-sections.tsx:830
 msgid "Stage Results"
 msgstr ""
 
@@ -8229,7 +8245,7 @@ msgstr ""
 #: app/features/email/components/email-list.tsx:86
 #: app/features/email/components/email-list.tsx:141
 #: app/features/email/components/email-list.tsx:157
-#: app/features/fraud/detail/evaluation-sections.tsx:746
+#: app/features/fraud/detail/evaluation-sections.tsx:797
 #: app/features/fraud/policy/policy-detail.tsx:359
 #: app/features/organization/components/org-members-preview-card.tsx:63
 #: app/features/organization/components/org-needs-attention.tsx:154
@@ -8584,7 +8600,7 @@ msgstr ""
 msgid "The first invoice hasn't come through yet. OpenMeter sends it a few minutes after the contract starts."
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:662
+#: app/features/fraud/detail/evaluation-sections.tsx:713
 msgid "The fraud verdict from the score against policy thresholds: Accepted, Review, or Deactivate."
 msgstr ""
 
@@ -8808,7 +8824,7 @@ msgstr ""
 msgid "Ticket reference, or why the user needs this..."
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:312
+#: app/features/fraud/detail/evaluation-sections.tsx:363
 msgid "Time"
 msgstr ""
 
@@ -8869,7 +8885,7 @@ msgstr ""
 msgid "Traffic"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:336
+#: app/features/fraud/detail/evaluation-sections.tsx:387
 msgid "Trigger"
 msgstr ""
 
@@ -9130,7 +9146,7 @@ msgstr ""
 #: app/features/activity/components/activity-list.tsx:118
 #: app/features/activity/components/activity-list.tsx:393
 #: app/features/activity/components/activity-list.tsx:492
-#: app/features/fraud/detail/evaluation-sections.tsx:686
+#: app/features/fraud/detail/evaluation-sections.tsx:737
 #: app/routes/customer/fraud/index.tsx:110
 #: app/routes/customer/fraud/index.tsx:262
 #: app/routes/customer/user/detail/account-risk.tsx:200
@@ -9228,7 +9244,7 @@ msgstr ""
 msgid "View invoices"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:226
+#: app/features/fraud/detail/evaluation-sections.tsx:229
 msgid "View on MaxMind"
 msgstr ""
 
@@ -9236,7 +9252,7 @@ msgstr ""
 msgid "View organization"
 msgstr ""
 
-#: app/features/fraud/detail/evaluation-sections.tsx:231
+#: app/features/fraud/detail/evaluation-sections.tsx:234
 msgid "View Raw Results"
 msgstr ""
 
