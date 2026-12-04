@@ -188,6 +188,20 @@ describe('refreshSessionIfDue', () => {
     expect(outcome.status).toBe('failed');
   });
 
+  it('keeps the session when invalid_grant arrives before the access token expires (cross-pod rotation race)', async () => {
+    refresh.mockRejectedValue(invalidGrant());
+    const outcome = await refreshSessionIfDue(await requestWithSession(new Date(NOW + 30_000)));
+
+    expect(outcome.status).toBe('skipped');
+  });
+
+  it('clears the session when invalid_grant arrives even 1ms after access token expiry', async () => {
+    refresh.mockRejectedValue(invalidGrant());
+    const outcome = await refreshSessionIfDue(await requestWithSession(new Date(NOW - 1)));
+
+    expect(outcome.status).toBe('failed');
+  });
+
   it.each([
     ['a 5xx from the IdP', () => new UnexpectedResponseError(503)],
     ['a network error', () => new TypeError('fetch failed')],
