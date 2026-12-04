@@ -193,6 +193,18 @@ export async function refreshSessionIfDue(request: Request): Promise<SessionRefr
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (isRefreshTokenRejected(error)) {
+      // Another replica may have rotated the refresh token first; while the
+      // current access token is still valid, leave the cookies untouched so the
+      // winning pod's rotated cookie survives.
+      const expiresAt = data.expiredAt ? new Date(data.expiredAt).getTime() : NaN;
+      const isExpired = Number.isNaN(expiresAt) || expiresAt <= Date.now();
+      if (!isExpired) {
+        logger.warn(
+          'Refresh token rejected before access token expiry (probable cross-pod rotation race); keeping session',
+          { error: message }
+        );
+        return { status: 'skipped' };
+      }
       logger.warn('Refresh token rejected; clearing the session', { error: message });
       return clearSession(request);
     }
