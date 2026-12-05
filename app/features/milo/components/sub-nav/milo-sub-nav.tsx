@@ -153,7 +153,7 @@ export function MiloSubNav({ nav, initialOpen }: MiloSubNavProps) {
               <SidebarMenu>
                 {group.items.map((item) => (
                   <MiloSubNavItem
-                    key={item.href ?? item.label}
+                    key={item.href ?? `${item.label}:${String(item.match ?? '')}`}
                     item={item}
                     active={activeItem === item}
                     activeChildHref={activeParent === item ? activeItem?.href : undefined}

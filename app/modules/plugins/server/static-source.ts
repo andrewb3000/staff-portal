@@ -140,7 +140,7 @@ export interface ParsePortalPluginsJsonResult {
 function jsonEntryToSpec(entry: PortalPluginJsonEntry): PortalPluginSpec {
   return {
     slug: entry.slug,
-    displayName: entry.displayName ?? entry.slug,
+    displayName: entry.displayName || entry.slug,
     deprecated: false,
     suspend: false,
     assets: {
