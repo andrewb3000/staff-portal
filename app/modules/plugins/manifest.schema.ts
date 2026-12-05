@@ -1,8 +1,8 @@
 /**
  * Zod validation for `plugin-manifest.json`. Ported from cloud-portal, with
  * `portal.nav/project` / `portal.card/project-home` dropped (see `types.ts`);
- * `portal.page/project` itself is kept, unchanged in shape from cloud-portal's
- * version.
+ * `portal.page/project` itself is kept, with two optional properties added
+ * (`label`, `icon`) that shape the project nav entry for its index page.
  *
  * Contract rules enforced here:
  * - Known extension types (`portal.nav/platform`, `portal.page/platform`,
@@ -65,6 +65,9 @@ const pageProjectExtensionSchema = z.object({
   properties: z.object({
     path: z.string(),
     component: codeRefSchema,
+    // Project nav entry shape; only read on the index page (see types.ts).
+    label: z.string().min(1).optional(),
+    icon: z.string().min(1).optional(),
   }),
   requirements: requirementsSchema,
 });

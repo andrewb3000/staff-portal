@@ -135,7 +135,11 @@ export function MiloMobileMenu({ className }: { className?: string }) {
               {entityNav.groups
                 .flatMap((g) => g.items)
                 .map((item) => (
-                  <MobileNavItem key={item.href ?? item.label} item={item} onNavigate={closeMenu} />
+                  <MobileNavItem
+                    key={item.href ?? `${item.label}:${String(item.match ?? '')}`}
+                    item={item}
+                    onNavigate={closeMenu}
+                  />
                 ))}
             </div>
           </nav>
@@ -168,7 +172,7 @@ export function MiloMobileMenu({ className }: { className?: string }) {
                   {/* Sub-items (parity with the desktop dropdown / left rail). */}
                   {items.map((item) => (
                     <MobileNavItem
-                      key={item.href ?? item.label}
+                      key={item.href ?? `${item.label}:${String(item.match ?? '')}`}
                       item={item}
                       onNavigate={closeMenu}
                     />
