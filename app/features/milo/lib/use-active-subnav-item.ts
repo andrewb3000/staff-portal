@@ -30,31 +30,36 @@ function navigableTargets(items: NavSubItem[]): { item: NavSubItem; parent?: Nav
 }
 
 /**
- * Resolve which sub-nav item (and, if nested, its parent) is active for the
- * current URL. Same longest-prefix-wins algorithm as `useActiveNav`'s section
+ * Resolve which sub-nav item (and, if nested, its parent) is active for
+ * `pathname`. Same longest-prefix-wins algorithm as `useActiveNav`'s section
  * sub-items, extended one level deep for D1's collapsible groups
- * (Resources/Activity/Quotas/Compute) — a rail renders either a section's
- * `NavSubNav` or an entity's `EntityNav`, both of which share `NavSubGroup[]`,
- * so one hook serves both.
+ * (Resources/Activity/Quotas/Compute and plugin groups).
+ */
+export function resolveActiveSubNavItem(groups: NavSubGroup[], pathname: string): ActiveSubNavItem {
+  const candidates = navigableTargets(groups.flatMap((g) => g.items));
+
+  let best: (typeof candidates)[number] | undefined;
+  let bestLen = 0;
+  for (const candidate of candidates) {
+    const prefix = candidate.item.match ?? candidate.item.href;
+    if (!prefix) continue;
+    const len = matchLength(pathname, prefix);
+    if (len > bestLen) {
+      best = candidate;
+      bestLen = len;
+    }
+  }
+
+  return { item: best?.item, parent: best?.parent };
+}
+
+/**
+ * {@link resolveActiveSubNavItem} for the current URL. A rail renders either
+ * a section's `NavSubNav` or an entity's `EntityNav`, both of which share
+ * `NavSubGroup[]`, so one hook serves both.
  */
 export function useActiveSubNavItem(groups: NavSubGroup[]): ActiveSubNavItem {
   const { pathname } = useLocation();
 
-  return useMemo(() => {
-    const candidates = navigableTargets(groups.flatMap((g) => g.items));
-
-    let best: (typeof candidates)[number] | undefined;
-    let bestLen = 0;
-    for (const candidate of candidates) {
-      const prefix = candidate.item.match ?? candidate.item.href;
-      if (!prefix) continue;
-      const len = matchLength(pathname, prefix);
-      if (len > bestLen) {
-        best = candidate;
-        bestLen = len;
-      }
-    }
-
-    return { item: best?.item, parent: best?.parent };
-  }, [groups, pathname]);
+  return useMemo(() => resolveActiveSubNavItem(groups, pathname), [groups, pathname]);
 }

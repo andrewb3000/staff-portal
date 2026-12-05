@@ -31,9 +31,10 @@ type LoaderData = {
 export const handle = {
   // `handle` is module scope (no hooks, no `useLingui` macro — see
   // entity-scoped-left-nav.md's i18n gap, tracked as a follow-up), so these
-  // labels are plain strings, same as `NAV_SECTIONS`. The Compute tab is
-  // gated on an installed workload plugin, a client hook — `useEntityNav`
-  // injects it (see `withProjectCompute`), it can't live here.
+  // labels are plain strings, same as `NAV_SECTIONS`. Plugin entries
+  // (Compute and any other plugin with a project index page) depend on the
+  // installed plugins, a client hook — `useEntityNav` injects them after
+  // Domains (see `withProjectPluginNav`), they can't live here.
   entityNav: (data: LoaderData, params: { projectName?: string }): EntityNav => {
     const projectName = params.projectName ?? data?.project?.metadata?.name ?? '';
     const displayName =

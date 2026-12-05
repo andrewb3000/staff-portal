@@ -207,11 +207,25 @@ export interface ResourcePlatformExtension {
  * (`/customers/projects/:projectName/plugins/:slug/*`). Same shape as
  * `portal.page/platform`; the only difference is which mount route renders
  * it, which is what gives plugin code access to the ambient `projectName`.
+ *
+ * A plugin whose project pages include an index (`path: ""`) gets an entry in
+ * the project's left nav, headed by the plugin's display name and linking to
+ * that index. `label` and `icon` shape the entry and are read from the index
+ * page only; on any other page they are ignored.
  */
 export interface PageProjectProperties {
   /** Path relative to the mount point; supports params and nesting. */
   path: string;
   component: CodeRef;
+  /**
+   * Index page only: nav label for the page. Present ⇒ the nav entry is a
+   * group headed by the plugin's display name with this label as its one
+   * child (like Compute > Workloads). Absent ⇒ a single item labelled with
+   * the display name.
+   */
+  label?: string;
+  /** Index page only: a lucide icon name for the nav entry, resolved by the host (client/icon-map.ts). */
+  icon?: string;
 }
 
 export interface PageProjectExtension {

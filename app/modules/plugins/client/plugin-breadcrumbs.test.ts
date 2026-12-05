@@ -67,4 +67,25 @@ describe('pluginBreadcrumbs', () => {
     });
     expect(items[1]).toEqual({ label: 'a b', path: `${mount}/a%20b` });
   });
+
+  it('reads "Bare Metal / <machine>" for a namespaced detail page', () => {
+    const metal = {
+      displayName: 'Bare Metal',
+      manifest: {
+        ...plugin.manifest,
+        extensions: [projectPage('list', ''), projectPage('detail', ':namespace/:machineName')],
+      },
+    } as any;
+    const metalMount = '/customers/projects/p1/plugins/metal-datumapis-com';
+    const items = pluginBreadcrumbs({
+      plugin: metal,
+      projectName: 'p1',
+      slug: 'metal-datumapis-com',
+      splat: 'default/srv1',
+    });
+    expect(items.map((i) => [i.label, i.path])).toEqual([
+      ['Bare Metal', metalMount],
+      ['srv1', `${metalMount}/default/srv1`],
+    ]);
+  });
 });

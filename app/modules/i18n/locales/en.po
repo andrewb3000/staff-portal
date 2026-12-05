@@ -2050,7 +2050,7 @@ msgstr "City is too long (128 characters max)"
 msgid "Classification"
 msgstr "Classification"
 
-#: app/routes/customer/project/detail/layout.tsx:170
+#: app/routes/customer/project/detail/layout.tsx:171
 msgid "Cleanup finished and the project is no longer available."
 msgstr "Cleanup finished and the project is no longer available."
 
@@ -2737,7 +2737,7 @@ msgid "Customer rates"
 msgstr "Customer rates"
 
 #: app/routes/customer/layout.tsx:7
-#: app/routes/customer/project/detail/layout.tsx:121
+#: app/routes/customer/project/detail/layout.tsx:122
 msgid "Customers"
 msgstr "Customers"
 
@@ -6340,7 +6340,7 @@ msgstr "organizations"
 #: app/routes/customer/breadcrumb-switchers.tsx:14
 #: app/routes/customer/organization/index.tsx:30
 #: app/routes/customer/organization/layout.tsx:8
-#: app/routes/customer/project/detail/layout.tsx:122
+#: app/routes/customer/project/detail/layout.tsx:123
 #: app/routes/customer/user/detail/organization.tsx:18
 msgid "Organizations"
 msgstr "Organizations"
@@ -6920,7 +6920,7 @@ msgstr "Programming DNS records for this hostname"
 msgid "Project"
 msgstr "Project"
 
-#: app/routes/customer/project/detail/layout.tsx:169
+#: app/routes/customer/project/detail/layout.tsx:170
 msgid "Project deleted"
 msgstr "Project deleted"
 
@@ -6935,7 +6935,7 @@ msgstr "Project suspended"
 #: app/features/organization/components/org-projects-card.tsx:142
 #: app/routes/customer/breadcrumb-switchers.tsx:15
 #: app/routes/customer/organization/detail/project.tsx:22
-#: app/routes/customer/project/detail/layout.tsx:128
+#: app/routes/customer/project/detail/layout.tsx:129
 #: app/routes/customer/project/index.tsx:27
 #: app/routes/customer/project/layout.tsx:8
 msgid "Projects"
@@ -9232,7 +9232,7 @@ msgid "View Evaluation"
 msgstr "View Evaluation"
 
 #: app/routes/customer/organization/detail/layout.tsx:166
-#: app/routes/customer/project/detail/layout.tsx:227
+#: app/routes/customer/project/detail/layout.tsx:228
 msgid "View in Cloud Portal"
 msgstr "View in Cloud Portal"
 
