@@ -243,15 +243,33 @@ const partTitle = (billing: FeeBilling): string | undefined => {
   const from = plainDay(billing.period.from);
   const to = plainDay(new Date(billing.period.to.getTime() - DAY_MS));
   const amount = money(billing.partTotal);
-  return t`${amount} for ${from} – ${to}: part of a period, prorated`;
+  return t`Estimate: ${amount} for ${from} – ${to}, part of a period, prorated`;
 };
 
-/** A charge for part of a fee's period: what it charges, prorated. */
+/** A charge for part of a fee's period: what it charges, prorated, as an estimate. */
 function PartCharge({ billing }: { billing: FeeBilling }) {
   const amount = money(billing.partTotal ?? 0);
   return (
     <span className="tabular-nums" title={partTitle(billing)}>
-      <Trans>{amount} prorated</Trans>
+      <Trans>≈{amount} prorated</Trans>
+    </span>
+  );
+}
+
+/**
+ * Whether a fee's charge is an estimate the schedule can't confirm yet: a
+ * part period it prorates, or a renewal after the fees changed, which
+ * assumes billing keeps counting periods from the offer's start.
+ */
+const isEstimate = (billing: FeeBilling, amended: boolean) =>
+  amended || billing.partTotal !== undefined;
+
+/** A renewal date, marked "≈" when it's an estimate. */
+function RenewalDay({ billing, amended }: { billing: FeeBilling; amended: boolean }) {
+  if (!isEstimate(billing, amended)) return billingDay(billing.date);
+  return (
+    <span title={partTitle(billing) ?? t`Estimate: worked out from the offer's schedule`}>
+      ≈ {billingDay(billing.date)}
     </span>
   );
 }
@@ -487,7 +505,7 @@ const buildColumns = ({ feesFrom, amended }: { feesFrom: Date; amended: boolean 
         return (
           <TwoLines
             muted={status === 'ended'}
-            primary={<span title={partTitle(lastBilled)}>{billingDay(lastBilled.date)}</span>}
+            primary={<RenewalDay billing={lastBilled} amended={amended} />}
             secondary={
               lastInvoice ? (
                 <InvoiceLink invoice={lastInvoice} />
@@ -519,7 +537,7 @@ const buildColumns = ({ feesFrom, amended }: { feesFrom: Date; amended: boolean 
         }
         return (
           <TwoLines
-            primary={billingDay(nextBill.date)}
+            primary={<RenewalDay billing={nextBill} amended={amended} />}
             secondary={
               nextBill.partTotal !== undefined ? (
                 <PartCharge billing={nextBill} />
@@ -789,6 +807,11 @@ export function ContractFeesCard({
       ? t`bills on day ${day} of each month, the day the offer started`
       : t`bills on day ${day} of each month, the day the offer starts`;
   const changeDay = billingDay(feesFrom);
+  // Whether any figure is marked "≈", to say what it means under the table.
+  const hasEstimates = view.rows.some(
+    ({ lastBilled, nextBill }) =>
+      (lastBilled && isEstimate(lastBilled, amended)) || (nextBill && isEstimate(nextBill, amended))
+  );
   const shownFrom = shownVersion ? plainDay(shownVersion.version.from) : '';
   const shownThrough = shownVersion?.version.through ? plainDay(shownVersion.version.through) : '';
 
@@ -894,6 +917,14 @@ export function ContractFeesCard({
           />
         )}
       </div>
+      {hasEstimates ? (
+        <Text size="xs" textColor="muted">
+          <Trans>
+            ≈ Estimated from the offer&apos;s schedule. Prorated part periods and renewals after an
+            offer change haven&apos;t been checked against a real invoice yet.
+          </Trans>
+        </Text>
+      ) : null}
     </TableCard>
   );
 }

@@ -1149,9 +1149,10 @@ const mergeSchedules = (...schedules: ScheduledInvoice[][]): ScheduledInvoice[] 
  * so its charges then (a fee in arrears cut short, say) are on the same
  * invoice as the new fees' first.
  *
- * `contractOffers` are the account's contract Offers (see contractVersions);
- * without them the version billed today isn't known, and only the new fees
- * are counted.
+ * `contractOffers` are the account's contract Offers (see contractVersions).
+ * While a change waits, without them, or when the version billed today
+ * can't be found among them, there's no estimate: counting only the new
+ * fees would leave out the earlier version's last charges.
  */
 export const contractNextInvoice = ({
   account,
@@ -1195,6 +1196,7 @@ export const contractNextInvoice = ({
   const todayIndex = periods.findIndex((period) => period.role === 'current');
   const today = todayIndex >= 0 ? periods[todayIndex] : undefined;
   const next = periods[todayIndex + 1];
+  if (version.pending && !(today && next)) return undefined;
   const earlier =
     today && next
       ? buildContractView({

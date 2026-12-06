@@ -271,7 +271,12 @@ function UsageTile({ orgName, account }: HealthCardsProps) {
  * Dates come from the account's payment terms, or its contract's billing
  * day, so there's nothing to load beyond the entitlement.
  */
-function NextInvoiceTile({ orgName, account, now, contract }: HealthCardsProps) {
+/**
+ * When the account is invoiced next, and, for a contract, what its fixed
+ * fees come to on that invoice. That figure is the Offer page's schedule,
+ * not billing's own preview, so it's labelled an estimate.
+ */
+export function NextInvoiceTile({ orgName, account, now, contract }: HealthCardsProps) {
   const next = useMemo(() => getNextInvoice(account, now, contract), [account, now, contract]);
   // A contract's first invoice goes out the day it starts, then monthly.
   const frequency = next.contractStart ? t`Offer starts` : frequencyLabel(next.frequency);
@@ -284,10 +289,19 @@ function NextInvoiceTile({ orgName, account, now, contract }: HealthCardsProps) 
   );
 
   return (
-    <StatTile title={<Trans>Next invoice</Trans>}>
+    <StatTile
+      title={<Trans>Next invoice</Trans>}
+      windowLabel={fixed ? <Trans>Estimate</Trans> : undefined}>
       {/* A contract's fixed fees are known ahead, so they lead; otherwise
           the date does, since billing doesn't estimate usage. */}
-      <StatTileHeadline>{fixed ? fixed.total : issued}</StatTileHeadline>
+      <StatTileHeadline
+        title={
+          fixed
+            ? t`Estimated from the offer's schedule, before tax. The invoice can differ: Preview next invoice shows billing's own figure.`
+            : undefined
+        }>
+        {fixed ? fixed.total : issued}
+      </StatTileHeadline>
       {fixed ? (
         <StatTileDetail>
           {fixed.billsUsage ? <Trans>{issued} · plus usage</Trans> : issued}

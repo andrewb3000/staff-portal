@@ -10,8 +10,13 @@ import {
 import { useMemo } from 'react';
 
 export interface ContractNextInvoice {
-  /** The next invoice's fixed charges, by the Offer page's schedule; unset until known. */
+  /**
+   * The next invoice's fixed charges, by the Offer page's schedule: an
+   * estimate. Unset until known, and when it can't be worked out.
+   */
   invoice?: ScheduledInvoice;
+  /** Still loading what the estimate needs. */
+  isLoading: boolean;
   /**
    * When a change of the contract's fees takes effect, while it's still to
    * come. Until then billing's own preview doesn't know about it.
@@ -41,10 +46,13 @@ export function useContractNextInvoice(
   const contractOffersQuery = useContractOffersQuery(orgName, accountName);
   const contractOffers = contractOffersQuery.data;
   const offersLoading = contractOffersQuery.isLoading;
+  const loading = entitlementQuery.isLoading || offerQuery.isLoading;
   return useMemo((): ContractNextInvoice => {
-    if (!contract || !offerQuery.data) return {};
+    if (!contract || !offerQuery.data) return { isLoading: loading };
     const changeAt = contract.changeAt && contract.changeAt > now ? contract.changeAt : undefined;
-    if (changeAt && offersLoading) return { changeAt };
+    if (changeAt && offersLoading) return { changeAt, isLoading: true };
+    // Unreadable offers leave contractOffers unset: while a change waits,
+    // that means no estimate, rather than half of one.
     const invoice = contractNextInvoice({
       account,
       contract,
@@ -53,6 +61,10 @@ export function useContractNextInvoice(
       contractOffers,
       now,
     });
-    return { ...(invoice ? { invoice } : {}), ...(changeAt ? { changeAt } : {}) };
-  }, [contract, offerQuery.data, offerName, contractOffers, offersLoading, account, now]);
+    return {
+      ...(invoice ? { invoice } : {}),
+      ...(changeAt ? { changeAt } : {}),
+      isLoading: false,
+    };
+  }, [contract, offerQuery.data, offerName, contractOffers, offersLoading, loading, account, now]);
 }

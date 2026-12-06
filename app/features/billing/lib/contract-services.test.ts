@@ -298,8 +298,11 @@ describe('contractNextInvoice', () => {
     expect(invoice).toMatchObject({ total: 9194, billsUsage: true });
   });
 
-  it('counts only the new fees when the versions are unknown', () => {
-    expect(next(undefined)?.total).toBe(6500);
+  it("doesn't estimate when the version billed today is unknown", () => {
+    // The offers couldn't be read, or the change was made outside the editor:
+    // the new fees alone would leave out the earlier version's last charges.
+    expect(next(undefined)).toBeUndefined();
+    expect(next([v2])).toBeUndefined();
   });
 });
 

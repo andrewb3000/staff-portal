@@ -83,7 +83,7 @@ const fees = [
   }),
 ];
 
-const account = (contract: boolean): BillingAccount =>
+const account = (contract: boolean, currencyCode = 'USD'): BillingAccount =>
   ({
     apiVersion: 'billing.miloapis.com/v1alpha1',
     kind: 'BillingAccount',
@@ -94,7 +94,7 @@ const account = (contract: boolean): BillingAccount =>
       annotations: { 'kubernetes.io/display-name': 'Halcyon Robotics Billing' },
     },
     spec: {
-      currencyCode: 'USD',
+      currencyCode,
       paymentTerms: { netDays: 30, invoiceDayOfMonth: 1, invoiceFrequency: 'Monthly' },
     },
     status: {
@@ -323,8 +323,14 @@ const payg = {
   },
 };
 
-const stubApi = ({ contract = true, draft = false, pendingChange = false } = {}) => {
-  cy.intercept('GET', '**/billingaccounts/*', proxy(account(contract)));
+const stubApi = ({
+  contract = true,
+  draft = false,
+  pendingChange = false,
+  currency = 'USD',
+  offersFail = false,
+} = {}) => {
+  cy.intercept('GET', '**/billingaccounts/*', proxy(account(contract, currency)));
   cy.intercept('GET', '**/offers/payg*', proxy(payg));
   cy.intercept('GET', '**/serviceconfigurations/*', proxy({ spec: { defaultOffer: 'free' } }));
   cy.intercept('GET', '**/billingentitlements*', proxyList([entitlement(contract, pendingChange)]));
@@ -358,6 +364,13 @@ const stubApi = ({ contract = true, draft = false, pendingChange = false } = {})
           : []
     )
   );
+  // Registered last, so it wins: the account's contract offers can't be read.
+  if (offersFail) {
+    cy.intercept('GET', '**/offers?*', {
+      statusCode: 500,
+      body: { code: 'HTTP_ERROR', message: 'An unexpected error occurred' },
+    });
+  }
   cy.intercept(
     'GET',
     '**/invoices*',
@@ -405,7 +418,7 @@ const stubApi = ({ contract = true, draft = false, pendingChange = false } = {})
 // mainWidth: the width of the shell's <main>, as it is in a window of a given
 // width once the rail has taken its share. Set, it doesn't depend on whether
 // the browser's scrollbar takes room. Unset, it's the viewport's.
-const mountPage = (contract = true, mainWidth?: number) => {
+const mountPage = (contract = true, mainWidth?: number, currency = 'USD') => {
   client.setConfig({ axios: httpClient });
   const router = createMemoryRouter(
     [
@@ -416,7 +429,7 @@ const mountPage = (contract = true, mainWidth?: number) => {
         element: (
           // The shell's <main> is the container the page's layout queries.
           <main className="@container/main" style={mainWidth ? { width: mainWidth } : undefined}>
-            <BillingAccountContractPage orgName={ORG} loaderAccount={account(contract)} />
+            <BillingAccountContractPage orgName={ORG} loaderAccount={account(contract, currency)} />
           </main>
         ),
       },
@@ -469,6 +482,8 @@ describe('BillingAccountContractPage', () => {
     cy.contains('8 services · 6 active · bills on day 1 of each month').should('exist');
     // One version of the services, so nothing to pick between.
     cy.get('[aria-label="Offer version"]').should('not.exist');
+    // Nothing on an unchanged offer is marked an estimate.
+    cy.contains("≈ Estimated from the offer's schedule.").should('not.exist');
     // The tax code is in the Service column, not one of its own.
     cy.contains('th', 'Tax').should('not.exist');
 
@@ -677,6 +692,9 @@ describe('BillingAccountContractPage', () => {
 
     // Nothing says what's been invoiced: the earlier fees aren't known.
     cy.contains('invoiced so far').should('not.exist');
+    // Renewals after the change are estimates, and say so.
+    feeRow('Cabinet, 42U').contains('≈ Jan 1, 2027').should('exist');
+    cy.contains("≈ Estimated from the offer's schedule.").should('exist');
     // The version billed today is a pick away.
     cy.get('[aria-label="Offer version"]').should('contain.text', 'Next · from Jan 1, 2027');
     cy.contains('which you can pick from the versions above').should('exist');
@@ -684,7 +702,7 @@ describe('BillingAccountContractPage', () => {
   });
 
   it("adds the offer's own estimate to billing's preview while a change waits", () => {
-    stubApi({ pendingChange: true });
+    stubApi({ pendingChange: true, currency: 'EUR' });
     // The provider previews the subscription as it is: the earlier version.
     const previewRequest = {
       statusCode: 201,
@@ -711,7 +729,7 @@ describe('BillingAccountContractPage', () => {
     cy.intercept('POST', '**/invoicerequests*', previewRequest);
     cy.intercept('GET', '**/invoicerequests/*', { ...previewRequest, statusCode: 200 });
     cy.viewport(1440, 1000);
-    mountPage(true, 1440 - SUBNAV_W_EXPANDED);
+    mountPage(true, 1440 - SUBNAV_W_EXPANDED, 'EUR');
 
     cy.get('[aria-label="Offer version"]').should('exist');
     cy.contains('button', 'Preview next invoice').click();
@@ -719,12 +737,60 @@ describe('BillingAccountContractPage', () => {
       cy.contains('The offer changes on Jan 1, 2027').should('exist');
       cy.contains("This estimate, from the offer's schedule, does.").should('exist');
       // The new fees billed in advance on the change; the earlier cabinet isn't charged again.
-      cy.contains('li', 'Platform support').should('contain.text', '$6,000.00');
+      // In the account's currency.
+      cy.contains('li', 'Platform support').should('contain.text', '€6,000.00');
       cy.contains('Estimated total before tax, plus usage').should('exist');
       cy.contains('The preview as billing has it now, without the change:').should('exist');
       cy.contains('Total before tax').parent().should('contain.text', '$1,200.00');
     });
     cy.screenshot('contract-page-preview-pending-change', { capture: 'viewport' });
+  });
+
+  it("shows billing's preview alone when a waiting change can't be estimated", () => {
+    stubApi({ pendingChange: true, offersFail: true });
+    cy.intercept('POST', '**/invoicerequests*', {
+      statusCode: 201,
+      body: {
+        code: 'OK',
+        path: '/x',
+        data: {
+          metadata: { name: `${ACCOUNT}-preview-y` },
+          status: {
+            phase: 'Succeeded',
+            currencyCode: 'USD',
+            total: '1200.00',
+            lines: [{ description: 'Cabinet, 42U', amount: '1200.00' }],
+          },
+        },
+      },
+    }).as('preview');
+    cy.intercept('GET', '**/invoicerequests/*', {
+      statusCode: 200,
+      body: {
+        code: 'OK',
+        path: '/x',
+        data: {
+          metadata: { name: `${ACCOUNT}-preview-y` },
+          status: {
+            phase: 'Succeeded',
+            currencyCode: 'USD',
+            total: '1200.00',
+            lines: [{ description: 'Cabinet, 42U', amount: '1200.00' }],
+          },
+        },
+      },
+    });
+    cy.viewport(1440, 1000);
+    mountPage(true, 1440 - SUBNAV_W_EXPANDED);
+
+    cy.contains('button', 'Preview next invoice').click();
+    cy.get('[role="dialog"]').within(() => {
+      cy.contains('The offer changes on Jan 1, 2027').should('exist');
+      cy.contains("The portal couldn't estimate the invoice with the change.").should('exist');
+      cy.contains('Total before tax').parent().should('contain.text', '$1,200.00');
+      // No half-made estimate: the earlier version's last charges aren't known.
+      cy.contains('Estimated total').should('not.exist');
+    });
   });
 
   it('shows the version billed today, picked from the versions, and goes back', () => {

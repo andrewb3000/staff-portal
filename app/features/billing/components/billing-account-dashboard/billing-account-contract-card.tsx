@@ -22,6 +22,7 @@ import { invoiceForBillingDate } from '../../lib/contract-view';
 import {
   DEFAULT_SERVICE_PRICING_NAMESPACE,
   formatMoney,
+  getAccountCurrency,
   getEffectiveNetDays,
   indexServicesByRef,
   PAST_INVOICE_STATUS_BADGE,
@@ -465,9 +466,13 @@ export function InvoicePreviewDialog({
   const [now] = useState(() => new Date());
   // The provider changes the subscription only when a change of fees takes
   // effect, so its preview of an invoice from then leaves the change out.
-  const { invoice: estimate, changeAt } = useContractNextInvoice(orgName, account, now);
-  const changeEstimate =
-    !contractDraft && changeAt && estimate && estimate.date >= changeAt ? estimate : undefined;
+  const {
+    invoice: estimate,
+    changeAt: waitingChangeAt,
+    isLoading: estimateLoading,
+  } = useContractNextInvoice(orgName, account, now);
+  const changeAt = contractDraft ? undefined : waitingChangeAt;
+  const changeEstimate = changeAt && estimate && estimate.date >= changeAt ? estimate : undefined;
   useEffect(() => {
     mutate();
   }, [mutate]);
@@ -491,7 +496,15 @@ export function InvoicePreviewDialog({
         />
         <Dialog.Body className="px-5">
           {changeEstimate && changeAt ? (
-            <ChangeEstimate invoice={changeEstimate} changeAt={changeAt} />
+            <ChangeEstimate
+              invoice={changeEstimate}
+              changeAt={changeAt}
+              currency={getAccountCurrency(account)}
+            />
+          ) : changeAt && !estimate && !estimateLoading ? (
+            // Without an estimate (the offer's versions couldn't be read),
+            // billing's preview is shown alone, and said to leave the change out.
+            <ChangeNotice changeAt={changeAt} />
           ) : null}
           {preview.isPending ? (
             <div className="flex flex-col gap-2" aria-busy="true">
@@ -757,15 +770,46 @@ const estimateDay = (date: Date) =>
   });
 
 /**
+ * Says a waiting change of fees isn't in billing's preview, for when it
+ * can't be estimated: the preview under it is shown on its own.
+ */
+function ChangeNotice({ changeAt }: { changeAt: Date }) {
+  const day = estimateDay(changeAt);
+  return (
+    <Alert variant="warning" className="mb-4">
+      <Icon icon={CalendarClock} size={16} className="shrink-0" aria-hidden />
+      <AlertTitle>
+        <Trans>The offer changes on {day}</Trans>
+      </AlertTitle>
+      <AlertDescription>
+        <Trans>
+          Billing makes the change on that day, so the preview below doesn&apos;t include it yet.
+          The portal couldn&apos;t estimate the invoice with the change.
+        </Trans>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+/**
  * The next invoice as the Offer page's schedule has it, for when a change of
  * fees takes effect on it: the provider makes the change only on that day,
  * so its own preview, under this, is the invoice without it. Each charge
  * with the period it's for; a fee in arrears cut short by the change is
  * charged for the part before it, prorated.
  */
-function ChangeEstimate({ invoice, changeAt }: { invoice: ScheduledInvoice; changeAt: Date }) {
+function ChangeEstimate({
+  invoice,
+  changeAt,
+  currency,
+}: {
+  invoice: ScheduledInvoice;
+  changeAt: Date;
+  /** The account's currency, which its invoices are in. */
+  currency: string;
+}) {
   const day = estimateDay(changeAt);
-  const money = (amount: number) => formatMoney(amount, CONTRACT_CURRENCY);
+  const money = (amount: number) => formatMoney(amount, currency);
   return (
     <div className="mb-4 flex flex-col gap-3 border-b pb-4">
       <Alert variant="warning">
