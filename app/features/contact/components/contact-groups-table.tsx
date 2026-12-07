@@ -186,6 +186,7 @@ export function ContactGroupsTable({ contact }: Props) {
       </DialogForm>
       <ListTable
         loading={tableQuery.isLoading}
+        error={tableQuery.error}
         data={items}
         columns={columns}
         pageSize={50}

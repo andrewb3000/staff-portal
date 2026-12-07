@@ -29,6 +29,7 @@ export default function Page() {
     <DomainList
       data={rows}
       loading={tableQuery.isLoading}
+      error={tableQuery.error}
       linkBuilder={(row) =>
         projectRoutes.domain.detail(
           projectName,

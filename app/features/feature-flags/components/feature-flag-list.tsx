@@ -234,6 +234,7 @@ export function FeatureFlagList({ orgName }: FeatureFlagListProps) {
 
       <ListTable
         loading={registrationsQuery.isLoading}
+        error={registrationsQuery.error}
         data={registrationsQuery.data?.items ?? []}
         columns={columns}
         pageSize={20}

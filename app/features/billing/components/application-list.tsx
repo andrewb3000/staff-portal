@@ -158,6 +158,7 @@ export function ApplicationList() {
   return (
     <ListTable
       loading={applicationsQuery.isLoading}
+      error={applicationsQuery.error}
       data={rows}
       columns={columns}
       pageSize={20}

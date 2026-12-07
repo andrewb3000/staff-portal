@@ -366,6 +366,8 @@ export default function Page() {
     dnsQuery.isLoading ||
     domainQuery.isLoading ||
     pluginQueries.some((q) => q.isLoading);
+  // With one search failed, an empty table can't claim there are no resources.
+  const error = [edgeQuery, dnsQuery, domainQuery, ...pluginQueries].find((q) => q.error)?.error;
   const hasMore = Boolean(
     edgeQuery.data?.hasMore ||
     dnsQuery.data?.hasMore ||
@@ -377,6 +379,7 @@ export default function Page() {
     <ListPage>
       <ListTable
         loading={isLoading}
+        error={error}
         data={rows}
         columns={columns}
         pageSize={50}

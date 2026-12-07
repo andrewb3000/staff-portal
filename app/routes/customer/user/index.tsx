@@ -1,7 +1,7 @@
 import type { Route } from './+types/index';
 import { AppBadge } from '@/components/badge';
 import { DateTime } from '@/components/date';
-import { DialogForm } from '@/components/dialog';
+import { DialogConfirm, DialogForm } from '@/components/dialog';
 import { DisplayText } from '@/components/display';
 import GitHubIcon from '@/components/icon/github';
 import GoogleIcon from '@/components/icon/google';
@@ -47,9 +47,16 @@ const LOGIN_PROVIDERS: Record<
 
 const columnHelper = createColumnHelper<GqlUser>();
 
+/** The user's name for a sentence, or their email when they have no name. */
+function userLabel(user: ComMiloapisIamV1Alpha1User | null): string {
+  const name = `${user?.spec?.givenName ?? ''} ${user?.spec?.familyName ?? ''}`.trim();
+  return name || user?.spec?.email || '';
+}
+
 export default function Page() {
   const navigate = useNavigate();
   const [selectedUser, setSelectedUser] = useState<ComMiloapisIamV1Alpha1User | null>(null);
+  const [pendingUser, setPendingUser] = useState<ComMiloapisIamV1Alpha1User | null>(null);
   const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({});
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
 
@@ -90,16 +97,8 @@ export default function Page() {
       label: t`Move to Pending`,
       icon: <ACTION_ICONS.reset className="size-4" />,
       hidden: (row) => row.status?.platformAccess === 'Pending',
-      onClick: async (row) => {
-        setLoadingStates((prev) => ({ ...prev, [row.metadata?.name ?? '']: true }));
-        try {
-          await setState(row, 'Pending', undefined, async () => {
-            await invalidateUserList();
-          });
-        } finally {
-          setLoadingStates((prev) => ({ ...prev, [row.metadata?.name ?? '']: false }));
-        }
-      },
+      // It takes platform access away, so it asks first, as Reject does.
+      onClick: (row) => setPendingUser(row),
     },
   ];
 
@@ -268,9 +267,25 @@ export default function Page() {
         }}
       />
 
+      <DialogConfirm
+        open={!!pendingUser}
+        onOpenChange={() => setPendingUser(null)}
+        title={t`Move to Pending`}
+        description={t`${userLabel(pendingUser)} loses platform access until someone approves them again.`}
+        confirmText={t`Move to Pending`}
+        cancelText={t`Cancel`}
+        variant="destructive"
+        onConfirm={async () => {
+          if (!pendingUser) return;
+          await setState(pendingUser, 'Pending', undefined, invalidateUserList);
+          setPendingUser(null);
+        }}
+      />
+
       <ListPage>
         <ListTable
           loading={tableQuery.isLoading}
+          error={tableQuery.error}
           data={users}
           columns={columns}
           pageSize={50}

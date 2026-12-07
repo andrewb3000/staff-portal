@@ -244,6 +244,7 @@ export function BillingAccountList() {
   return (
     <ListTable
       loading={tableQuery.isLoading}
+      error={tableQuery.error}
       data={rows}
       columns={columns}
       pageSize={20}

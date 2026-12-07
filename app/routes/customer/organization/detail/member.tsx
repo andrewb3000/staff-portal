@@ -2,8 +2,8 @@ import { getOrganizationDetailMetadata, useOrganizationDetailData } from '../sha
 import type { Route } from './+types/member';
 import { BadgeState } from '@/components/badge';
 import { DateTime } from '@/components/date';
+import { DialogConfirm } from '@/components/dialog';
 import { DisplayName, DisplayText } from '@/components/display';
-import { toastUnreportedError } from '@/components/error/toast-unreported-error';
 import { ListColumnHeader, ListTable } from '@/features/milo';
 import type { GqlOrgMember } from '@/resources/gql/organization.gql';
 import {
@@ -34,11 +34,17 @@ export const meta: Route.MetaFunction = ({ matches }) => {
 
 const columnHelper = createColumnHelper<GqlOrgMember>();
 
+interface InvitationAction {
+  readonly action: 'resend' | 'cancel';
+  readonly member: GqlOrgMember;
+}
+
 export default function Page() {
   const { t } = useLingui();
   const data = useOrganizationDetailData();
   const orgName = data.metadata?.name ?? '';
-  const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({});
+  // Both remove the invitation the person holds, so each asks first.
+  const [invitation, setInvitation] = useState<InvitationAction | null>(null);
   const resendInvitationMutation = useOrgInvitationResendMutation();
   const deleteInvitationMutation = useOrgInvitationDeleteMutation();
 
@@ -49,11 +55,9 @@ export default function Page() {
       label: t`Resend`,
       icon: <MailIcon className="size-4" />,
       hidden: (row) => row.invitationState !== 'Pending',
-      onClick: async (row) => {
+      onClick: (row) => {
         if (row.createdAt) {
-          const createdAt = new Date(row.createdAt);
-          const now = new Date();
-          const minutesSinceCreation = differenceInMinutes(now, createdAt);
+          const minutesSinceCreation = differenceInMinutes(new Date(), new Date(row.createdAt));
           if (minutesSinceCreation < 10) {
             const remainingMinutes = 10 - minutesSinceCreation;
             toast.error(
@@ -62,16 +66,7 @@ export default function Page() {
             return;
           }
         }
-        setLoadingStates((prev) => ({ ...prev, [row.name]: true }));
-        try {
-          await resendInvitationMutation.mutateAsync({ orgName, name: row.name });
-          toast.success(t`Invitation resend successfully`);
-        } catch (err) {
-          // The API client already shows the error toast.
-          toastUnreportedError(err);
-        } finally {
-          setLoadingStates((prev) => ({ ...prev, [row.name]: false }));
-        }
+        setInvitation({ action: 'resend', member: row });
       },
     },
     {
@@ -79,20 +74,24 @@ export default function Page() {
       icon: <STATUS_ICONS.error className="size-4" />,
       variant: 'destructive' as const,
       hidden: (row) => row.invitationState !== 'Pending',
-      onClick: async (row) => {
-        setLoadingStates((prev) => ({ ...prev, [row.name]: true }));
-        try {
-          await deleteInvitationMutation.mutateAsync({ orgName, name: row.name });
-          toast.success(t`Invitation cancelled successfully`);
-        } catch (err) {
-          // The API client already shows the error toast.
-          toastUnreportedError(err);
-        } finally {
-          setLoadingStates((prev) => ({ ...prev, [row.name]: false }));
-        }
-      },
+      onClick: (row) => setInvitation({ action: 'cancel', member: row }),
     },
   ];
+
+  // Errors stay with DialogConfirm: it keeps the dialog open and toasts what
+  // the API client didn't.
+  const confirmInvitation = async () => {
+    if (!invitation) return;
+    const { action, member } = invitation;
+    if (action === 'resend') {
+      await resendInvitationMutation.mutateAsync({ orgName, name: member.name });
+      toast.success(t`Invitation resend successfully`);
+    } else {
+      await deleteInvitationMutation.mutateAsync({ orgName, name: member.name });
+      toast.success(t`Invitation cancelled successfully`);
+    }
+    setInvitation(null);
+  };
 
   const columns = [
     columnHelper.accessor('givenName', {
@@ -146,11 +145,7 @@ export default function Page() {
       header: () => <div className="text-right" />,
       cell: ({ row }) => (
         <div className="flex w-full justify-end">
-          <DataTable.RowActions
-            isLoading={loadingStates[row.original.name]}
-            row={row}
-            actions={actions}
-          />
+          <DataTable.RowActions row={row} actions={actions} />
         </div>
       ),
     }),
@@ -159,57 +154,96 @@ export default function Page() {
   const members = tableQuery.data ?? [];
 
   return (
-    <ListTable
-      loading={tableQuery.isLoading}
-      data={members}
-      columns={columns}
-      pageSize={50}
-      getRowId={(row) => row.name}
-      defaultSort={[]}
-      searchPlaceholder={tCore`Search members...`}
-      emptyMessage={tCore`No members found.`}
-      filterLayout="inline"
-      inset="tab"
-      filters={[
-        {
-          column: 'invitationState',
-          label: tCore`Invitation`,
-          options: [
-            { value: 'Pending', label: <BadgeState state="Pending" /> },
-            { value: 'Accepted', label: <BadgeState state="Accepted" /> },
-          ],
-        },
-        {
-          column: 'roles',
-          label: tCore`Role`,
-          options: [
-            { value: 'admin', label: tCore`Admin` },
-            { value: 'member', label: tCore`Member` },
-          ],
-        },
-      ]}
-      filterFns={{
-        // `roles` is an array; a row matches if it holds any selected role.
-        roles: (cellValue, filterValue) => {
-          const roles = cellValue as string[] | undefined;
-          const selected = filterValue as string[] | undefined;
-          if (!selected?.length) return true;
-          return roles?.some((r) => selected.includes(r)) ?? false;
-        },
-      }}
-      searchFn={(row, search) => {
-        const q = search.trim().toLowerCase();
-        if (!q) return true;
-        return [
-          row.name,
-          row.givenName,
-          row.familyName,
-          row.email,
-          `${row.givenName || ''} ${row.familyName || ''}`.trim(),
-        ]
-          .map((s) => (s ?? '').toLowerCase())
-          .some((s) => s.includes(q));
-      }}
+    <>
+      <InvitationDialog
+        invitation={invitation}
+        orgName={orgName}
+        onClose={() => setInvitation(null)}
+        onConfirm={confirmInvitation}
+      />
+      <ListTable
+        loading={tableQuery.isLoading}
+        error={tableQuery.error}
+        data={members}
+        columns={columns}
+        pageSize={50}
+        getRowId={(row) => row.name}
+        defaultSort={[]}
+        searchPlaceholder={tCore`Search members...`}
+        emptyMessage={tCore`No members found.`}
+        filterLayout="inline"
+        inset="tab"
+        filters={[
+          {
+            column: 'invitationState',
+            label: tCore`Invitation`,
+            options: [
+              { value: 'Pending', label: <BadgeState state="Pending" /> },
+              { value: 'Accepted', label: <BadgeState state="Accepted" /> },
+            ],
+          },
+          {
+            column: 'roles',
+            label: tCore`Role`,
+            options: [
+              { value: 'admin', label: tCore`Admin` },
+              { value: 'member', label: tCore`Member` },
+            ],
+          },
+        ]}
+        filterFns={{
+          // `roles` is an array; a row matches if it holds any selected role.
+          roles: (cellValue, filterValue) => {
+            const roles = cellValue as string[] | undefined;
+            const selected = filterValue as string[] | undefined;
+            if (!selected?.length) return true;
+            return roles?.some((r) => selected.includes(r)) ?? false;
+          },
+        }}
+        searchFn={(row, search) => {
+          const q = search.trim().toLowerCase();
+          if (!q) return true;
+          return [
+            row.name,
+            row.givenName,
+            row.familyName,
+            row.email,
+            `${row.givenName || ''} ${row.familyName || ''}`.trim(),
+          ]
+            .map((s) => (s ?? '').toLowerCase())
+            .some((s) => s.includes(q));
+        }}
+      />
+    </>
+  );
+}
+
+interface InvitationDialogProps {
+  readonly invitation: InvitationAction | null;
+  readonly orgName: string;
+  readonly onClose: () => void;
+  readonly onConfirm: () => Promise<void>;
+}
+
+function InvitationDialog({ invitation, orgName, onClose, onConfirm }: InvitationDialogProps) {
+  const { t } = useLingui();
+  const email = invitation?.member.email ?? '';
+  const resend = invitation?.action === 'resend';
+
+  return (
+    <DialogConfirm
+      open={!!invitation}
+      onOpenChange={onClose}
+      title={resend ? t`Resend invitation` : t`Cancel invitation`}
+      description={
+        resend
+          ? t`${email} gets a new invitation email, and the link in the one they have stops working.`
+          : t`${email} can no longer join ${orgName} with the invitation they have.`
+      }
+      confirmText={resend ? t`Resend` : t`Cancel invitation`}
+      cancelText={resend ? t`Cancel` : t`Keep invitation`}
+      variant={resend ? 'default' : 'destructive'}
+      onConfirm={onConfirm}
     />
   );
 }

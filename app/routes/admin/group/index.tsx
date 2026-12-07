@@ -82,6 +82,7 @@ export default function Page() {
       <CreateGroupDialog open={createOpen} onOpenChange={setCreateOpen} />
       <ListTable
         loading={tableQuery.isLoading}
+        error={tableQuery.error}
         data={tableQuery.data?.items ?? []}
         columns={columns}
         pageSize={50}

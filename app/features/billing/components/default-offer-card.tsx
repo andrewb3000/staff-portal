@@ -1,5 +1,4 @@
 import { DialogConfirm } from '@/components/dialog';
-import { toastUnreportedError } from '@/components/error/toast-unreported-error';
 import {
   useBillingDefaultOfferQuery,
   useSetBillingDefaultOfferMutation,
@@ -76,19 +75,14 @@ export function DefaultOfferHeaderActions({
         description={t`Set "${offerName}" as the platform default Offer? New billing accounts and existing accounts with no BillingEntitlement are entitled automatically.`}
         confirmText={t`Set as default`}
         cancelText={t`Cancel`}
+        // A failure throws: DialogConfirm stays open and shows its one error toast.
         onConfirm={async () => {
-          try {
-            await setDefault(migrateAccounts);
-            toast.success(
-              migrateAccounts
-                ? t`Default Offer updated; accounts on the previous default will be migrated`
-                : t`Default Offer updated`
-            );
-          } catch (err) {
-            // The API client already shows the error toast.
-            toastUnreportedError(err);
-            throw err;
-          }
+          await setDefault(migrateAccounts);
+          toast.success(
+            migrateAccounts
+              ? t`Default Offer updated; accounts on the previous default will be migrated`
+              : t`Default Offer updated`
+          );
         }}>
         <label className="flex items-start gap-2 text-sm">
           <Checkbox

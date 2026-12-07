@@ -87,17 +87,11 @@ export const UserIdentityCard = ({
   const [sessionToRevoke, setSessionToRevoke] = useState<GqlSession | null>(null);
   const sessionName = (session: GqlSession) => session.ipAddress ?? t`Unknown IP`;
 
+  // A failure throws: DialogConfirm stays open and shows its one error toast.
   const revokeSession = async (session: GqlSession) => {
-    try {
-      // The mutation invalidates every ['sessions', ...] query, which refetches this list.
-      await deleteSession.mutateAsync({ userId, sessionName: session.id });
-      toast.success(t`Session revoked`);
-    } catch (error) {
-      toast.error(t`Could not revoke the session`, {
-        description: error instanceof Error ? error.message : undefined,
-      });
-      throw error;
-    }
+    // The mutation invalidates every ['sessions', ...] query, which refetches this list.
+    await deleteSession.mutateAsync({ userId, sessionName: session.id });
+    toast.success(t`Session revoked`);
   };
 
   return (

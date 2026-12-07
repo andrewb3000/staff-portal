@@ -210,6 +210,7 @@ export default function Page() {
         <ListTable
           title={<Trans>DNS Records</Trans>}
           loading={tableQuery.isLoading}
+          error={tableQuery.error}
           data={tableQuery.data ?? []}
           columns={dnsRecordColumns}
           // Must be one of ListPagination's LIST_PAGE_SIZES ([10,20,50,100]) —

@@ -29,6 +29,7 @@ export default function Page() {
     <DnsZoneList
       data={rows}
       loading={tableQuery.isLoading}
+      error={tableQuery.error}
       linkBuilder={(row) =>
         projectRoutes.dns.detail(
           projectName,

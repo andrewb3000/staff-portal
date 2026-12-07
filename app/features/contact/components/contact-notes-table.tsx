@@ -202,6 +202,7 @@ export function ContactNotesTable({ contact }: Props) {
 
       <ListTable
         loading={tableQuery.isLoading}
+        error={tableQuery.error}
         data={items}
         columns={columns}
         pageSize={50}

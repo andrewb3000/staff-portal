@@ -81,10 +81,18 @@ export const loader = async ({ params, request }: LoaderFunctionArgs) => {
       orgName,
       orgDisplayName: organization ? getOrganizationDisplayName(organization) : orgName,
     };
-  } catch {
-    return empty;
+  } catch (error) {
+    // The pages say "not found or no permission" for an empty account; any
+    // other failure goes to the error page instead of reading as missing.
+    if (isMissingOrForbidden(error)) return empty;
+    throw error;
   }
 };
+
+/** The server API client throws a `Response` carrying the upstream status. */
+function isMissingOrForbidden(error: unknown): boolean {
+  return error instanceof Response && (error.status === 404 || error.status === 403);
+}
 
 export default function Layout() {
   useLoaderData<typeof loader>();
