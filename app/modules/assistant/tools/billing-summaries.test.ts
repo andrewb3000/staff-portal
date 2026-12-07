@@ -1900,4 +1900,17 @@ describe('summarizeOrganizationOverview', () => {
       expect.arrayContaining(['paymentMethod', 'cardExpiry', 'offer'])
     );
   });
+
+  it('does not call a project unfunded when the bindings stopped before their end', () => {
+    const summary = overview({ bindings: [binding('web', 'main')], bindingsComplete: false });
+
+    expect(summary.projects).toEqual([
+      expect.objectContaining({ name: 'web', billingAccountName: 'main' }),
+      expect.objectContaining({ name: 'api', billingAccountName: undefined }),
+      expect.objectContaining({ name: 'lab', billingAccountName: undefined }),
+    ]);
+    expect(summary.unboundProjectCount).toBe(0);
+    expect(summary.needsAction.map((a) => a.key)).toEqual(['invoicePastDue']);
+    expect(summary.notChecked).toEqual(['projectBindings']);
+  });
 });

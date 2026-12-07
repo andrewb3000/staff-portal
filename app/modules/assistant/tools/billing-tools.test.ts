@@ -923,6 +923,70 @@ describe('getOrganizationOverview', () => {
     expect(result.billingActivity).toEqual({ error: 'API 500: activity down' });
   });
 
+  /** Serves the bindings from `pages`, one per request, following the continue token. */
+  const serveBindingPages = (pages: unknown[]) => {
+    const bindingsPath = `${ORG_BILLING}/billingaccountbindings`;
+    const base = routes();
+    datumGet.mockImplementation(async (path: string) => {
+      const [bare, query = ''] = path.split('?');
+      if (bare === bindingsPath) {
+        const page = Number(new URLSearchParams(query).get('continue') ?? 0);
+        return pages[Math.min(page, pages.length - 1)];
+      }
+      return (base as Record<string, unknown>)[bare] ?? notFound;
+    });
+  };
+
+  const bindingTo = (project: string) => ({
+    spec: { projectRef: { name: project }, billingAccountRef: { name: 'acme' } },
+    status: { phase: 'Active' },
+  });
+
+  it('reads every page of bindings before calling a project unfunded', async () => {
+    serveBindingPages([
+      { items: [bindingTo('web')], metadata: { continue: '1' } },
+      { items: [bindingTo('lab')], metadata: {} },
+    ]);
+    datumPost.mockResolvedValue({ status: { results: [] } });
+
+    const result = await run('getOrganizationOverview', { orgName: 'org-acme' });
+
+    expect(paths()).toContain(`${ORG_BILLING}/billingaccountbindings?limit=500&continue=1`);
+    expect(result.projects.items).toEqual([
+      expect.objectContaining({ name: 'web', billingAccountName: 'acme' }),
+      expect.objectContaining({ name: 'lab', billingAccountName: 'acme' }),
+    ]);
+    expect(result.billing.accounts[0].linkedProjectCount).toBe(2);
+    expect(result.billing.unboundProjectCount).toBe(0);
+    expect(result.needsAction.map((a: any) => a.key)).not.toContain(
+      'projectsWithoutBillingAccount'
+    );
+    expect(result.truncatedLists).toEqual([]);
+  });
+
+  it('leaves funding unknown when the bindings never reach their end', async () => {
+    serveBindingPages(
+      Array.from({ length: 20 }, (_, i) => ({
+        items: i === 0 ? [bindingTo('web')] : [],
+        metadata: { continue: String(i + 1) },
+      }))
+    );
+    datumPost.mockResolvedValue({ status: { results: [] } });
+
+    const result = await run('getOrganizationOverview', { orgName: 'org-acme' });
+
+    expect(result.projects.items).toEqual([
+      expect.objectContaining({ name: 'web', billingAccountName: 'acme' }),
+      expect.objectContaining({ name: 'lab', billingAccountName: undefined }),
+    ]);
+    expect(result.billing.unboundProjectCount).toBe(0);
+    expect(result.billing.notChecked).toEqual(['projectBindings']);
+    expect(result.needsAction.map((a: any) => a.key)).not.toContain(
+      'projectsWithoutBillingAccount'
+    );
+    expect(result.truncatedLists).toEqual(['projectBindings']);
+  });
+
   it('fails when the organization does not exist', async () => {
     serve({});
     datumPost.mockResolvedValue({ status: { results: [] } });

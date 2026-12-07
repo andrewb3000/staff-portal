@@ -1246,12 +1246,14 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
             accessToken
           ),
           listOrganizationMembers(name, accessToken),
-          datumGet(
-            `${orgControlPlanePath(name)}/apis/resourcemanager.miloapis.com/v1alpha1/projects`,
+          // Every page: a project or binding left on a later page would read as
+          // a project with no billing account.
+          datumListAll(
+            `${orgControlPlanePath(name)}/apis/resourcemanager.miloapis.com/v1alpha1/projects?limit=500`,
             accessToken
           ),
-          datumGet(orgBillingPath(name, 'billingaccounts'), accessToken),
-          datumGet(orgBillingPath(name, 'billingaccountbindings'), accessToken),
+          datumListAll(orgBillingPath(name, 'billingaccounts?limit=500'), accessToken),
+          datumListAll(orgBillingPath(name, 'billingaccountbindings?limit=500'), accessToken),
           datumGet(orgBillingPath(name, 'paymentmethods'), accessToken),
           datumGet(orgBillingPath(name, 'billingentitlements'), accessToken),
           datumGet(orgBillingPath(name, 'invoices?limit=500'), accessToken),
@@ -1306,7 +1308,8 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
             ? summarizeOrganizationOverview({
                 orgName: name,
                 accounts: accounts.items,
-                bindings: bindingsResult.error ? undefined : itemsOrNone(bindingsResult),
+                bindings: 'error' in bindingsResult ? undefined : itemsOrNone(bindingsResult),
+                bindingsComplete: !('error' in bindingsResult) && !bindingsResult.truncated,
                 paymentMethods: paymentMethodsResult.error
                   ? undefined
                   : itemsOrNone<ComMiloapisBillingV1Alpha1PaymentMethod>(paymentMethodsResult),
@@ -1355,6 +1358,14 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
               }
             : { error: 'error' in accounts ? accounts.error : 'unknown' },
           needsAction: overview?.needsAction ?? null,
+          // Lists that stopped paging before their end: what's missing from them isn't known.
+          truncatedLists: Object.entries({
+            projects: projectsResult,
+            billingAccounts: accountsResult,
+            projectBindings: bindingsResult,
+          })
+            .filter(([, list]) => !('error' in list) && list.truncated)
+            .map(([listName]) => listName),
           billingActivity: activityResult.error
             ? { error: activityResult.error }
             : {

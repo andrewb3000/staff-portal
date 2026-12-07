@@ -1251,6 +1251,7 @@ export function summarizeOrganizationOverview({
   offers,
   invoices,
   projects,
+  bindingsComplete = true,
   paymentMethodsComplete = true,
   entitlementsComplete = true,
   invoicesComplete = true,
@@ -1260,6 +1261,8 @@ export function summarizeOrganizationOverview({
   accounts: BillingAccount[];
   /** Undefined when the bindings couldn't be read. */
   bindings?: ComMiloapisBillingV1Alpha1BillingAccountBinding[];
+  /** False when the bindings stopped before their end, so a missing binding proves nothing. */
+  bindingsComplete?: boolean;
   paymentMethods?: PaymentMethod[];
   entitlements?: BillingEntitlement[];
   /** The offers the entitlements point at, by name. */
@@ -1301,9 +1304,10 @@ export function summarizeOrganizationOverview({
       displayName: getBillingAccountDisplayName(account),
       phase: account.status?.phase ?? 'Provisioning',
       currencyCode: account.spec?.currencyCode ?? 'USD',
-      linkedProjectCount: bindings
-        ? getActiveBindingsForAccount(bindings, name).length
-        : (account.status?.linkedProjectsCount ?? 0),
+      linkedProjectCount:
+        bindings && bindingsComplete
+          ? getActiveBindingsForAccount(bindings, name).length
+          : (account.status?.linkedProjectsCount ?? 0),
       standing: summarizeAccountStanding(account),
       offer: summarizeEntitlement(
         entitlement,
@@ -1319,13 +1323,15 @@ export function summarizeOrganizationOverview({
 
   const displayNames = new Map(billingAccounts.map((a) => [a.name, a.displayName]));
   const projectRows = projects?.map((project) => {
-    const accountName = bindings
-      ? (getActiveProjectBinding(bindings, project.name)?.spec?.billingAccountRef?.name ?? null)
+    const bound = bindings
+      ? getActiveProjectBinding(bindings, project.name)?.spec?.billingAccountRef?.name
       : undefined;
+    // null only when the whole list of bindings was read and none funds the project.
+    const accountName = bound ?? (bindings && bindingsComplete ? null : undefined);
     return {
       name: project.name,
       displayName: project.displayName,
-      // undefined: the bindings couldn't be read, so it isn't known.
+      // undefined: the bindings couldn't be read in full, so it isn't known.
       billingAccountName: accountName,
       billingAccountDisplayName: accountName ? (displayNames.get(accountName) ?? null) : null,
       url: `/customers/projects/${encodeURIComponent(project.name)}`,
@@ -1366,7 +1372,7 @@ export function summarizeOrganizationOverview({
     // Whole checks that couldn't run for the organization: which accounts
     // fund which projects needs the bindings and the projects.
     notChecked: [
-      ...(bindings ? [] : (['projectBindings'] as const)),
+      ...(bindings && bindingsComplete ? [] : (['projectBindings'] as const)),
       ...(projects ? [] : (['projects'] as const)),
     ],
   };
