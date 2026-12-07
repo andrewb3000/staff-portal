@@ -1,4 +1,4 @@
-import { pluginBreadcrumbs } from './plugin-breadcrumbs';
+import { platformPluginBreadcrumbs, pluginBreadcrumbs } from './plugin-breadcrumbs';
 import { describe, expect, it } from 'vitest';
 
 function projectPage(id: string, path: string) {
@@ -87,5 +87,132 @@ describe('pluginBreadcrumbs', () => {
       ['Bare Metal', metalMount],
       ['srv1', `${metalMount}/default/srv1`],
     ]);
+  });
+});
+
+describe('platformPluginBreadcrumbs', () => {
+  const slug = 'infra-example';
+  const platformMount = `/plugins/${slug}`;
+
+  function platformPlugin(navProperties: Record<string, unknown>) {
+    return {
+      manifest: {
+        name: 'infra.example',
+        version: '0.0.0',
+        remoteEntry: 'remoteEntry.js',
+        exposedModules: {},
+        extensions: [
+          {
+            type: 'portal.nav/platform',
+            properties: { id: 'infra', title: 'Infrastructure', icon: 'server', ...navProperties },
+          },
+          { type: 'portal.page/platform', properties: { path: '', component: { $codeRef: 'P' } } },
+          {
+            type: 'portal.page/platform',
+            properties: { path: 'inventory', component: { $codeRef: 'P' } },
+          },
+          {
+            type: 'portal.page/platform',
+            properties: { path: 'inventory/:rack', component: { $codeRef: 'P' } },
+          },
+          {
+            type: 'portal.page/platform',
+            properties: { path: 'profiles', component: { $codeRef: 'P' } },
+          },
+        ],
+      },
+    } as any;
+  }
+
+  const items = [
+    { id: 'servers', title: 'Servers', path: '' },
+    { id: 'inventory', title: 'Inventory', path: 'inventory' },
+    { id: 'offerings', title: 'Offerings', path: 'offerings' },
+  ];
+  const withItems = platformPlugin({ path: '', items });
+
+  const crumbs = (splat: string) =>
+    platformPluginBreadcrumbs({ plugin: withItems, slug, splat, sectionLabel: 'Operations' })?.map(
+      (i) => [i.label, i.clickable === false ? null : i.path]
+    );
+
+  it.each([
+    [
+      'the mount root',
+      '',
+      [
+        ['Operations', null],
+        ['Infrastructure', platformMount],
+        ['Servers', platformMount],
+      ],
+    ],
+    [
+      'an item page',
+      'inventory',
+      [
+        ['Operations', null],
+        ['Infrastructure', platformMount],
+        ['Inventory', `${platformMount}/inventory`],
+      ],
+    ],
+    [
+      'a detail page below an item',
+      'inventory/rack-1',
+      [
+        ['Operations', null],
+        ['Infrastructure', platformMount],
+        ['Inventory', `${platformMount}/inventory`],
+      ],
+    ],
+    [
+      'a create page below an item',
+      'inventory/create/Rack',
+      [
+        ['Operations', null],
+        ['Infrastructure', platformMount],
+        ['Inventory', `${platformMount}/inventory`],
+      ],
+    ],
+    [
+      'another item page',
+      'offerings',
+      [
+        ['Operations', null],
+        ['Infrastructure', platformMount],
+        ['Offerings', `${platformMount}/offerings`],
+      ],
+    ],
+    [
+      'an unknown page (the root item)',
+      'nope/x',
+      [
+        ['Operations', null],
+        ['Infrastructure', platformMount],
+        ['Servers', platformMount],
+      ],
+    ],
+  ])('builds crumbs for %s', (_name, splat, expected) => {
+    expect(crumbs(splat)).toEqual(expected);
+  });
+
+  it('links the entry to its own path', () => {
+    const items2 = platformPluginBreadcrumbs({
+      plugin: platformPlugin({ path: 'inventory', items }),
+      slug,
+      splat: 'profiles',
+      sectionLabel: 'Operations',
+    });
+    expect(items2?.[1]).toEqual({ label: 'Infrastructure', path: `${platformMount}/inventory` });
+  });
+
+  it('is undefined without items, so the mount keeps its display-name crumb', () => {
+    expect(
+      platformPluginBreadcrumbs({
+        plugin: platformPlugin({ path: '' }),
+        slug,
+        splat: 'inventory',
+        sectionLabel: 'Operations',
+      })
+    ).toBeUndefined();
   });
 });

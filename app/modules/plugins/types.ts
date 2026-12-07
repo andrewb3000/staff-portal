@@ -139,7 +139,32 @@ export interface CodeRef {
   $codeRef: string;
 }
 
-/** `portal.nav/platform` — top-level nav entry. */
+/**
+ * One page link in a nav entry's `items`. In the Operations rail the entry
+ * becomes a collapsible row and these are its children.
+ */
+export interface NavPlatformItem {
+  /** Unique within the nav entry. */
+  id: string;
+  title: string;
+  /** A lucide icon name, resolved by the host (client/icon-map.ts). Never plugin code. */
+  icon?: string;
+  /** Sort key within `items`; items without one follow in declared order. */
+  order?: number;
+  /** Path relative to the plugin's mount point; `""` is the mount root. */
+  path: string;
+}
+
+/**
+ * `portal.nav/platform` — top-level nav entry. Every entry is one item in the
+ * Operations menu (top-bar dropdown and Operations rail), linking to `path`.
+ *
+ * With `items`, the entry's row in the Operations rail becomes a collapsible
+ * parent (not a link) whose children are the items; it is active and
+ * expanded on every page under the plugin's mount. The most specific item
+ * path wins; the mount-root item (`path: ""`) is active only when no other
+ * item matches. Hosts that predate `items` strip it and show the plain entry.
+ */
 export interface NavPlatformProperties {
   id: string;
   title: string;
@@ -148,6 +173,8 @@ export interface NavPlatformProperties {
   /** Path relative to the plugin's mount point. */
   path: string;
   order?: number;
+  /** Pages listed under the entry in the Operations rail; see above. */
+  items?: NavPlatformItem[];
 }
 
 export interface NavPlatformExtension {

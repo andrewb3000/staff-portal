@@ -257,6 +257,11 @@ export const profileRoutes = {
 export const pluginRoutes = {
   mount: (slug: string) => `/plugins/${slug}`,
   page: (slug: string, splat: string) => `/plugins/${slug}/${splat}`,
+  /** A mount-relative path from a nav extension: `""` (or `"/"`) is the mount itself. */
+  navPath: (slug: string, path: string) => {
+    const splat = path.replace(/^\/+/, '').replace(/\/+$/, '');
+    return splat === '' ? `/plugins/${slug}` : `/plugins/${slug}/${splat}`;
+  },
 } as const;
 
 // ───────────────────────────────── Aggregate + root/auth ─────────────────────────────────

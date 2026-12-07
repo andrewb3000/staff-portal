@@ -1,11 +1,22 @@
-import { type NavSection } from '../../lib/nav-config';
+import { type NavSection, type NavSubItem } from '../../lib/nav-config';
+import { matchLength } from '../../lib/use-active-section';
 import { Icon } from '@datum-cloud/datum-ui/icons';
 import { Popover, PopoverContent, PopoverTrigger } from '@datum-cloud/datum-ui/popover';
 import { Text } from '@datum-cloud/datum-ui/typography';
 import { cn } from '@datum-cloud/datum-ui/utils';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { NavLink } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
+
+/**
+ * Whether a dropdown entry is active. A collapsible entry (a plugin nav entry
+ * with `items`) is active on every page its `match` spans, not just its own
+ * link; every other entry keeps `NavLink`'s own match.
+ */
+function isDropdownItemActive(item: NavSubItem, pathname: string, linkActive: boolean): boolean {
+  if (linkActive) return true;
+  return Boolean(item.children?.length && item.match && matchLength(pathname, item.match) > 0);
+}
 
 interface MiloNavItemProps {
   section: NavSection;
@@ -21,6 +32,7 @@ interface MiloNavItemProps {
 export function MiloNavItem({ section, active }: MiloNavItemProps) {
   const hasDropdown = section.navbarDropdown !== false && (section.subNav?.groups.length ?? 0) > 0;
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const openNow = () => {
@@ -88,7 +100,7 @@ export function MiloNavItem({ section, active }: MiloNavItemProps) {
                 className={({ isActive }) =>
                   cn(
                     'flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors',
-                    isActive
+                    isDropdownItemActive(item, pathname, isActive)
                       ? 'bg-white/15 font-medium text-white'
                       : 'text-white/80 hover:bg-white/10 hover:text-white'
                   )

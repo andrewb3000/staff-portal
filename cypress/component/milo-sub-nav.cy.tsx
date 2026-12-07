@@ -141,3 +141,64 @@ describe('MiloSubNav — collapsed state does not leak across a nav-type switch'
     cy.contains('Datum Cloud').should('be.visible');
   });
 });
+
+// A platform plugin's nav entry with `items` nests in the Operations section
+// rail as a D1 group (see `toPluginNavItems`): the section rail renders it
+// with the same collapsible chrome as an entity rail.
+const PLUGIN_MOUNT = '/plugins/infra-example';
+
+const operationsNav: NavSubNav = {
+  defaultCollapsed: false,
+  groups: [
+    {
+      items: [
+        { label: 'Activity', href: '/operations/activity' },
+        { label: 'Email Activity', href: '/operations/email-activity' },
+        {
+          label: 'Infrastructure',
+          href: PLUGIN_MOUNT,
+          match: PLUGIN_MOUNT,
+          children: [
+            { label: 'Servers', href: PLUGIN_MOUNT },
+            { label: 'Inventory', href: `${PLUGIN_MOUNT}/inventory` },
+            { label: 'Offerings', href: `${PLUGIN_MOUNT}/offerings` },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+describe('MiloSubNav — Operations rail with a nested plugin entry', () => {
+  beforeEach(() => {
+    document.cookie = 'sidebar_state=; path=/; max-age=0';
+  });
+
+  const mountAt = (pathname: string) =>
+    cy.mount(<MiloSubNav nav={operationsNav} />, { initialEntries: [pathname], path: '*' });
+
+  it('keeps the Operations entries and expands the plugin group on a plugin page', () => {
+    mountAt(`${PLUGIN_MOUNT}/inventory/create/Rack`);
+
+    cy.contains('a', 'Activity').should('be.visible');
+    cy.contains('a', 'Email Activity').should('be.visible');
+    cy.contains('button', 'Infrastructure').should('have.attr', 'aria-expanded', 'true');
+    cy.contains('a', 'Inventory').should('have.class', 'bg-card');
+    cy.contains('a', 'Servers').should('not.have.class', 'bg-card');
+  });
+
+  it('lights the mount-root item only at the mount', () => {
+    mountAt(PLUGIN_MOUNT);
+
+    cy.contains('a', 'Servers').should('have.class', 'bg-card');
+    cy.contains('a', 'Inventory').should('not.have.class', 'bg-card');
+  });
+
+  it('keeps the group collapsed off the plugin', () => {
+    mountAt('/operations/activity');
+
+    cy.contains('a', 'Activity').should('have.class', 'bg-card');
+    cy.contains('button', 'Infrastructure').should('have.attr', 'aria-expanded', 'false');
+    cy.contains('Servers').should('not.exist');
+  });
+});

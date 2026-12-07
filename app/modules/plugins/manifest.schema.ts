@@ -11,6 +11,8 @@
  *   permissive shape and are reported so the caller can record a status note.
  * - Every `$codeRef` on a known extension must reference a declared
  *   `exposedModule`.
+ * - A `portal.nav/platform` extension's optional `items` are flat page links
+ *   (`path`, relative to the mount) with ids unique within the entry.
  */
 import {
   EXTENSION_NAV_PLATFORM,
@@ -39,15 +41,42 @@ const codeRefSchema = z.object({
   $codeRef: z.string().min(1),
 });
 
+/**
+ * One page link in a `portal.nav/platform` extension's `items`: a child of the
+ * entry's collapsible row in the Operations rail. `path` is relative to the
+ * mount; `""` is the mount root.
+ */
+const navPlatformItemSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  icon: z.string().min(1).optional(),
+  order: z.number().optional(),
+  path: z.string(),
+});
+
 const navPlatformExtensionSchema = z.object({
   type: z.literal(EXTENSION_NAV_PLATFORM),
-  properties: z.object({
-    id: z.string().min(1),
-    title: z.string().min(1),
-    icon: z.string().min(1),
-    path: z.string(),
-    order: z.number().optional(),
-  }),
+  properties: z
+    .object({
+      id: z.string().min(1),
+      title: z.string().min(1),
+      icon: z.string().min(1),
+      path: z.string(),
+      order: z.number().optional(),
+      items: z.array(navPlatformItemSchema).optional(),
+    })
+    .superRefine((properties, ctx) => {
+      const ids = (properties.items ?? []).map((item) => item.id);
+      ids.forEach((id, index) => {
+        if (ids.indexOf(id) !== index) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['items', index, 'id'],
+            message: `duplicate sub-nav item id "${id}"`,
+          });
+        }
+      });
+    }),
   requirements: requirementsSchema,
 });
 

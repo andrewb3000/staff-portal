@@ -7,13 +7,19 @@
  *
  * The server `loader` resolves `slug` against the registry before any plugin
  * byte reaches the browser and returns only the sanitized `PublicPlugin`.
+ *
+ * A plugin whose `portal.nav/platform` entry declares `items` gets an
+ * `Operations / <entry> / <item>` breadcrumb (its items nest under the entry
+ * in the Operations rail, see `toPluginNavItems`); one without keeps its
+ * display-name crumb.
  */
 import type { Route } from './+types/plugins';
+import { platformPluginBreadcrumbs } from '@/modules/plugins/client/plugin-breadcrumbs';
 import { PluginOutlet } from '@/modules/plugins/client/plugin-outlet';
 import { getPlugin, toPublicPlugin } from '@/modules/plugins/server';
-import type { PublicPlugin } from '@/modules/plugins/types';
 import { NotFoundError } from '@/utils/errors/http';
 import { metaObject } from '@/utils/helpers/meta.helper';
+import { Trans } from '@lingui/react/macro';
 import { useLoaderData } from 'react-router';
 
 export const loader = async ({ params }: Route.LoaderArgs) => {
@@ -28,15 +34,28 @@ export const loader = async ({ params }: Route.LoaderArgs) => {
     throw new NotFoundError('Plugin not found');
   }
 
-  return { plugin };
+  // `slug`/`splat` feed the breadcrumb; the splat changes on every in-plugin
+  // navigation, so the loader reruns (cheap, in-memory lookup).
+  return { plugin, slug, splat: params['*'] ?? '' };
 };
+
+type LoaderData = Awaited<ReturnType<typeof loader>>;
 
 export const meta: Route.MetaFunction = ({ loaderData }) => {
   return metaObject(loaderData?.plugin.displayName ?? 'Plugin');
 };
 
 export const handle = {
-  breadcrumb: (data?: { plugin: PublicPlugin }) => data?.plugin.displayName ?? 'Plugin',
+  breadcrumb: (data?: LoaderData) =>
+    (data &&
+      platformPluginBreadcrumbs({
+        plugin: data.plugin,
+        slug: data.slug,
+        splat: data.splat,
+        sectionLabel: <Trans>Operations</Trans>,
+      })) ??
+    data?.plugin.displayName ??
+    'Plugin',
 };
 
 export default function PluginMount() {

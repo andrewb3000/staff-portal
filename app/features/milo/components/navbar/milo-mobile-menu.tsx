@@ -1,5 +1,6 @@
-import { type NavSubItem } from '../../lib/nav-config';
+import { type NavSubGroup, type NavSubItem } from '../../lib/nav-config';
 import { useActiveNav, useNavSections } from '../../lib/use-active-section';
+import { useActiveSubNavItem } from '../../lib/use-active-subnav-item';
 import { useEntityNav } from '../../lib/use-entity-nav';
 import { miloIconButtonClass } from './milo-icon-button';
 import { LogoIcon } from '@/components/logo/logo-icon';
@@ -19,6 +20,9 @@ import { ArrowLeft, Menu } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink } from 'react-router';
 
+/** Stable empty list while no section rail is active, so the active-item memo doesn't rebuild. */
+const NO_GROUPS: NavSubGroup[] = [];
+
 const itemLinkClass =
   'flex items-center gap-2 rounded-md py-1.5 pr-3 pl-9 text-sm transition-colors';
 const itemIdleClass = 'text-muted-foreground hover:bg-card hover:text-primary';
@@ -29,8 +33,20 @@ const itemActiveClass = 'bg-card text-primary';
  * only) isn't itself a link — a plain group header, its children listed
  * indented below (no collapse/expand here, unlike the desktop rail — a
  * mobile sheet already closes on tap, so there's nothing to save space for).
+ *
+ * `activeChild`, when given, decides which child is lit (the rail's
+ * longest-prefix pick), so a child linking to a plugin's mount root isn't
+ * lit on every page below it. Without it, `NavLink` decides.
  */
-function MobileNavItem({ item, onNavigate }: { item: NavSubItem; onNavigate: () => void }) {
+function MobileNavItem({
+  item,
+  activeChild,
+  onNavigate,
+}: {
+  item: NavSubItem;
+  activeChild?: NavSubItem | null;
+  onNavigate: () => void;
+}) {
   if (item.children?.length) {
     return (
       <div className="flex flex-col gap-0.5">
@@ -48,7 +64,13 @@ function MobileNavItem({ item, onNavigate }: { item: NavSubItem; onNavigate: () 
             to={child.href ?? ''}
             onClick={onNavigate}
             className={({ isActive }) =>
-              cn(itemLinkClass, 'pl-12', isActive ? itemActiveClass : itemIdleClass)
+              cn(
+                itemLinkClass,
+                'pl-12',
+                (activeChild === undefined ? isActive : activeChild === child)
+                  ? itemActiveClass
+                  : itemIdleClass
+              )
             }>
             {child.label}
           </NavLink>
@@ -83,6 +105,8 @@ export function MiloMobileMenu({ className }: { className?: string }) {
   const sections = useNavSections();
   const { section: active } = useActiveNav();
   const entityNav = useEntityNav();
+  // The active section's child (e.g. a plugin entry's page) by the rail's rule.
+  const { item: activeSectionItem } = useActiveSubNavItem(active?.subNav?.groups ?? NO_GROUPS);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<'entity' | 'sections'>(entityNav ? 'entity' : 'sections');
 
@@ -174,6 +198,7 @@ export function MiloMobileMenu({ className }: { className?: string }) {
                     <MobileNavItem
                       key={item.href ?? `${item.label}:${String(item.match ?? '')}`}
                       item={item}
+                      activeChild={active?.id === section.id ? (activeSectionItem ?? null) : null}
                       onNavigate={closeMenu}
                     />
                   ))}

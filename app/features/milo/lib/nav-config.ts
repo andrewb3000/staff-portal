@@ -31,7 +31,11 @@ import { type ReactNode } from 'react';
 
 export interface NavSubItem {
   label: string;
-  /** Omitted when `children` is present — a parent-with-children row is a disclosure, not a link. */
+  /**
+   * The rail ignores it when `children` is present — a parent-with-children
+   * row is a disclosure, not a link. A section item with children may still
+   * set it: the top-bar dropdown lists that item as a link (plugin entries).
+   */
   href?: string;
   icon?: LucideIcon;
   /** Prefix(es) for active detection; defaults to `href`. Array ⇒ active if any matches (e.g. Resources spanning /albs, /dns, /domains). */
@@ -43,7 +47,8 @@ export interface NavSubItem {
   /** When true, the item renders as a non-navigable, muted row (e.g. a not-yet-shipped tab marked "Soon"). */
   disabled?: boolean;
   /**
-   * Nested entries (entity rail only — D1). Renders as a collapsible group,
+   * Nested entries (D1): entity rails, and plugin entries with `items` in the
+   * Operations rail (`toPluginNavItems`). Renders as a collapsible group,
    * auto-expanded when any child is active. The parent item itself is not a
    * link when `children` is present; `match` should span all children's prefixes.
    */
