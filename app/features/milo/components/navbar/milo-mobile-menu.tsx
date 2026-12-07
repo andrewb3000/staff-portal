@@ -18,7 +18,7 @@ import { cn } from '@datum-cloud/datum-ui/utils';
 import { useLingui } from '@lingui/react/macro';
 import { ArrowLeft, Menu } from 'lucide-react';
 import { useState } from 'react';
-import { NavLink } from 'react-router';
+import { Link, NavLink } from 'react-router';
 
 /** Stable empty list while no section rail is active, so the active-item memo doesn't rebuild. */
 const NO_GROUPS: NavSubGroup[] = [];
@@ -29,22 +29,25 @@ const itemIdleClass = 'text-muted-foreground hover:bg-card hover:text-primary';
 const itemActiveClass = 'bg-card text-primary';
 
 /**
- * One sub-nav row. An item with `children` (D1's nested groups, entity rail
- * only) isn't itself a link — a plain group header, its children listed
- * indented below (no collapse/expand here, unlike the desktop rail — a
- * mobile sheet already closes on tap, so there's nothing to save space for).
+ * One sub-nav row. An item with `children` (D1's nested groups: entity rails,
+ * and plugin entries with `items` in Operations) isn't itself a link — a plain
+ * group header, its children listed indented below (no collapse/expand here,
+ * unlike the desktop rail — a mobile sheet already closes on tap, so there's
+ * nothing to save space for).
  *
- * `activeChild`, when given, decides which child is lit (the rail's
- * longest-prefix pick), so a child linking to a plugin's mount root isn't
- * lit on every page below it. Without it, `NavLink` decides.
+ * `activeChildHref` is the rail's longest-prefix winner, resolved from the
+ * same tree this row renders. Only that child is lit and announced as
+ * `aria-current="page"`, so a child linking to a group or plugin mount root
+ * isn't current on every page below it. Children are plain `Link`s because
+ * `NavLink` sets `aria-current` itself on any prefix match.
  */
 function MobileNavItem({
   item,
-  activeChild,
+  activeChildHref,
   onNavigate,
 }: {
   item: NavSubItem;
-  activeChild?: NavSubItem | null;
+  activeChildHref?: string;
   onNavigate: () => void;
 }) {
   if (item.children?.length) {
@@ -58,23 +61,19 @@ function MobileNavItem({
           className="py-1.5 pr-3 pl-9 tracking-wide uppercase">
           {item.label}
         </Text>
-        {item.children.map((child) => (
-          <NavLink
-            key={child.href}
-            to={child.href ?? ''}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              cn(
-                itemLinkClass,
-                'pl-12',
-                (activeChild === undefined ? isActive : activeChild === child)
-                  ? itemActiveClass
-                  : itemIdleClass
-              )
-            }>
-            {child.label}
-          </NavLink>
-        ))}
+        {item.children.map((child) => {
+          const current = child.href !== undefined && child.href === activeChildHref;
+          return (
+            <Link
+              key={child.href}
+              to={child.href ?? ''}
+              onClick={onNavigate}
+              aria-current={current ? 'page' : undefined}
+              className={cn(itemLinkClass, 'pl-12', current ? itemActiveClass : itemIdleClass)}>
+              {child.label}
+            </Link>
+          );
+        })}
       </div>
     );
   }
@@ -105,8 +104,14 @@ export function MiloMobileMenu({ className }: { className?: string }) {
   const sections = useNavSections();
   const { section: active } = useActiveNav();
   const entityNav = useEntityNav();
-  // The active section's child (e.g. a plugin entry's page) by the rail's rule.
-  const { item: activeSectionItem } = useActiveSubNavItem(active?.subNav?.groups ?? NO_GROUPS);
+  // Resolve each view's active child from the tree this menu renders. A
+  // second `useNavSections()` (inside `useActiveNav`) builds its own item
+  // objects, so only the section id and hrefs are compared across the two.
+  const renderedActiveSection = sections.find((s) => s.id === active?.id);
+  const { item: activeSectionItem } = useActiveSubNavItem(
+    renderedActiveSection?.subNav?.groups ?? NO_GROUPS
+  );
+  const { item: activeEntityItem } = useActiveSubNavItem(entityNav?.groups ?? NO_GROUPS);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<'entity' | 'sections'>(entityNav ? 'entity' : 'sections');
 
@@ -162,6 +167,7 @@ export function MiloMobileMenu({ className }: { className?: string }) {
                   <MobileNavItem
                     key={item.href ?? `${item.label}:${String(item.match ?? '')}`}
                     item={item}
+                    activeChildHref={activeEntityItem?.href}
                     onNavigate={closeMenu}
                   />
                 ))}
@@ -198,7 +204,11 @@ export function MiloMobileMenu({ className }: { className?: string }) {
                     <MobileNavItem
                       key={item.href ?? `${item.label}:${String(item.match ?? '')}`}
                       item={item}
-                      activeChild={active?.id === section.id ? (activeSectionItem ?? null) : null}
+                      activeChildHref={
+                        section.id === renderedActiveSection?.id
+                          ? activeSectionItem?.href
+                          : undefined
+                      }
                       onNavigate={closeMenu}
                     />
                   ))}

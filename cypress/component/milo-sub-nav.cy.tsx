@@ -187,11 +187,22 @@ describe('MiloSubNav — Operations rail with a nested plugin entry', () => {
     cy.contains('a', 'Servers').should('not.have.class', 'bg-card');
   });
 
-  it('lights the mount-root item only at the mount', () => {
+  it('announces only Inventory as the current page below it, not the mount-root Servers', () => {
+    mountAt(`${PLUGIN_MOUNT}/inventory/create/Rack`);
+
+    cy.contains('a', 'Inventory').should('have.attr', 'aria-current', 'page');
+    cy.contains('a', 'Servers').should('not.have.attr', 'aria-current');
+    cy.contains('a', 'Offerings').should('not.have.attr', 'aria-current');
+    cy.get('[aria-current="page"]').should('have.length', 1);
+  });
+
+  it('lights and announces the mount-root item only at the mount', () => {
     mountAt(PLUGIN_MOUNT);
 
     cy.contains('a', 'Servers').should('have.class', 'bg-card');
     cy.contains('a', 'Inventory').should('not.have.class', 'bg-card');
+    cy.contains('a', 'Servers').should('have.attr', 'aria-current', 'page');
+    cy.get('[aria-current="page"]').should('have.length', 1);
   });
 
   it('keeps the group collapsed off the plugin', () => {

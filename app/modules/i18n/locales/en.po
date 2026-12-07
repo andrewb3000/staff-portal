@@ -1239,7 +1239,7 @@ msgstr "All ready"
 msgid "All running"
 msgstr "All running"
 
-#: app/features/milo/components/navbar/milo-mobile-menu.tsx:150
+#: app/features/milo/components/navbar/milo-mobile-menu.tsx:155
 msgid "All sections"
 msgstr "All sections"
 
@@ -5002,7 +5002,7 @@ msgstr "Member deleted successfully"
 msgid "Members"
 msgstr "Members"
 
-#: app/features/milo/components/navbar/milo-mobile-menu.tsx:139
+#: app/features/milo/components/navbar/milo-mobile-menu.tsx:144
 msgid "Menu"
 msgstr "Menu"
 
@@ -6273,7 +6273,7 @@ msgstr "Open invoice {label}"
 msgid "Open load balancer"
 msgstr "Open load balancer"
 
-#: app/features/milo/components/navbar/milo-mobile-menu.tsx:130
+#: app/features/milo/components/navbar/milo-mobile-menu.tsx:135
 msgid "Open menu"
 msgstr "Open menu"
 

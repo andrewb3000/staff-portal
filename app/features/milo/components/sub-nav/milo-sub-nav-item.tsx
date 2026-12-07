@@ -13,7 +13,7 @@ import { Text } from '@datum-cloud/datum-ui/typography';
 import { cn } from '@datum-cloud/datum-ui/utils';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-import { NavLink } from 'react-router';
+import { Link } from 'react-router';
 
 interface MiloSubNavItemProps {
   item: NavSubItem;
@@ -76,6 +76,12 @@ function ItemAdornments({ item }: { item: NavSubItem }) {
  * disclosure) — that's a real behavioral fork, not leftover duplication, but
  * the *content* rendered is identical either way (`content` below), which is
  * what lets the fade apply uniformly regardless of which fork is active.
+ *
+ * Links are plain `Link`s with `aria-current` set from the rail's own winner
+ * (`active` / `activeChildHref`), not `NavLink`s: `NavLink` marks every link
+ * whose `href` prefixes the URL as `aria-current="page"`, so a group- or
+ * mount-root child (a plugin's Servers at `/plugins/<slug>`) would be
+ * announced as current on every page below it.
  */
 export function MiloSubNavItem({ item, active, activeChildHref }: MiloSubNavItemProps) {
   const { state } = useSidebar();
@@ -134,21 +140,34 @@ export function MiloSubNavItem({ item, active, activeChildHref }: MiloSubNavItem
           onClick={collapsed ? undefined : () => setExpanded((e) => !e)}
           tooltip={collapsed ? tooltip : undefined}
           className={cn(groupActive ? activeClass : idleClass)}>
-          {collapsed ? <NavLink to={children[0].href ?? ''}>{content}</NavLink> : content}
+          {collapsed ? (
+            <Link
+              to={children[0].href ?? ''}
+              aria-current={
+                children[0].href !== undefined && children[0].href === activeChildHref
+                  ? 'page'
+                  : undefined
+              }>
+              {content}
+            </Link>
+          ) : (
+            content
+          )}
         </SidebarMenuButton>
         {!collapsed && expanded && (
           <SidebarMenuSub>
-            {children.map((child) => (
-              <SidebarMenuSubItem key={child.href}>
-                <SidebarMenuSubButton
-                  asChild
-                  className={cn(child.href === activeChildHref ? activeClass : idleClass)}>
-                  <NavLink to={child.href ?? ''}>
-                    <span className="truncate">{child.label}</span>
-                  </NavLink>
-                </SidebarMenuSubButton>
-              </SidebarMenuSubItem>
-            ))}
+            {children.map((child) => {
+              const current = child.href !== undefined && child.href === activeChildHref;
+              return (
+                <SidebarMenuSubItem key={child.href}>
+                  <SidebarMenuSubButton asChild className={cn(current ? activeClass : idleClass)}>
+                    <Link to={child.href ?? ''} aria-current={current ? 'page' : undefined}>
+                      <span className="truncate">{child.label}</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              );
+            })}
           </SidebarMenuSub>
         )}
       </SidebarMenuItem>
@@ -182,13 +201,13 @@ export function MiloSubNavItem({ item, active, activeChildHref }: MiloSubNavItem
         asChild
         tooltip={collapsed ? item.label : undefined}
         className={cn(active ? activeClass : idleClass)}>
-        <NavLink to={item.href ?? ''}>
+        <Link to={item.href ?? ''} aria-current={active ? 'page' : undefined}>
           {item.icon && <Icon icon={item.icon} size={20} className="shrink-0" />}
           <span className="flex min-w-0 flex-1 items-center justify-between gap-2 truncate">
             <span className="truncate">{item.label}</span>
             <ItemAdornments item={item} />
           </span>
-        </NavLink>
+        </Link>
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
