@@ -19,6 +19,8 @@ export interface DomainRow {
 export interface DomainListProps {
   data: DomainRow[];
   loading: boolean;
+  /** The list query's error; the table then says the list failed to load. */
+  error?: unknown;
   /**
    * Returns the detail URL for a row, or `null` to render the domain name as
    * non-clickable text. Used by the global view to skip rows that lack a
@@ -48,6 +50,7 @@ const columnHelper = createColumnHelper<DomainRow>();
 export function DomainList({
   data,
   loading,
+  error,
   linkBuilder,
   showProjectColumn = false,
   emptyMessage,
@@ -114,6 +117,7 @@ export function DomainList({
     <SearchResourceTable
       data={data}
       loading={loading}
+      error={error}
       columns={columns}
       getRowId={(row) =>
         `${row.domain.metadata?.namespace ?? ''}/${row.domain.metadata?.name ?? ''}`

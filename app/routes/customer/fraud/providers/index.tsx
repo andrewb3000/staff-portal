@@ -147,6 +147,7 @@ export default function Page() {
             </Button>
           }
           loading={tableQuery.isLoading}
+          error={tableQuery.error}
           data={tableQuery.data?.items ?? []}
           columns={columns}
           pageSize={50}

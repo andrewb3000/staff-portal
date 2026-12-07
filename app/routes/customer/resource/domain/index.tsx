@@ -28,7 +28,7 @@ export default function Page() {
     return () => clearTimeout(id);
   }, [search]);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['domains', 'search-list', debouncedSearch],
     queryFn: () => searchDomainsListQuery(debouncedSearch),
     staleTime: 30_000,
@@ -48,6 +48,7 @@ export default function Page() {
     <DomainList
       data={rows}
       loading={isLoading}
+      error={error}
       showProjectColumn
       hasMore={data?.hasMore ?? false}
       controlledSearch={{ value: search, onChange: setSearch }}

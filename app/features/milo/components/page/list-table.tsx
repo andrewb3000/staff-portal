@@ -17,6 +17,7 @@ import {
 import { useActiveNav } from '../../lib/use-active-section';
 import { useEntityNav } from '../../lib/use-entity-nav';
 import { ListPagination } from './list-pagination';
+import { ListTableError } from './list-table-error';
 import {
   buildFilterFns,
   FilterGroup,
@@ -177,6 +178,8 @@ interface ListTableProps<TData extends RowData> {
   readonly actions?: ReactNode;
   readonly searchPlaceholder?: string;
   readonly emptyMessage?: ReactNode;
+  /** The list query's error. When set, the table says the list failed to load instead of showing `emptyMessage`. */
+  readonly error?: unknown;
   /** Drive the search input externally (server-side search). When set, client `searchFn` is bypassed — `data` is rendered as-is. */
   readonly controlledSearch?: ControlledSearch;
   /** Show a "more results exist" hint by the pagination (e.g. server caps responses). */
@@ -209,6 +212,7 @@ export function ListTable<TData extends RowData>({
   actions,
   searchPlaceholder,
   emptyMessage,
+  error,
   filters,
   filterLayout = 'sidebar',
   inset = 'page',
@@ -434,7 +438,13 @@ export function ListTable<TData extends RowData>({
                     cell.column.columnDef.meta?.cellClassName
                   )
                 }
-                emptyMessage={emptyMessage}
+                emptyMessage={
+                  error ? (
+                    <ListTableError error={error} resourceLabel={resourceLabel} />
+                  ) : (
+                    emptyMessage
+                  )
+                }
               />
             )}
           </div>

@@ -94,4 +94,21 @@ describe('ApplicationList', () => {
     );
     cy.screenshot('application-list');
   });
+
+  it('says the list failed to load instead of showing it as empty', () => {
+    cy.intercept('GET', '**/billingarrangementapplications*', {
+      statusCode: 500,
+      body: { message: 'upstream unavailable' },
+    });
+    cy.intercept('GET', '**/billingaccounts*', proxyList([]));
+    cy.intercept('POST', '**/graphql*', { statusCode: 500, body: {} });
+
+    mountList();
+
+    cy.get('tbody [role="alert"]')
+      .should('contain.text', "Couldn't load")
+      .and('contain.text', 'upstream unavailable');
+    cy.contains('No payment terms applications yet').should('not.exist');
+    cy.screenshot('application-list-error');
+  });
 });

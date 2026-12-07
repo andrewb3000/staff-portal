@@ -29,6 +29,7 @@ export default function Page() {
     <EdgeList
       data={rows}
       loading={tableQuery.isLoading}
+      error={tableQuery.error}
       linkBuilder={(row) => projectRoutes.edge.detail(projectName, row.edge.metadata?.name ?? '')}
     />
   );

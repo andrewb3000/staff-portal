@@ -28,7 +28,7 @@ export default function Page() {
     return () => clearTimeout(id);
   }, [search]);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['dns-zones', 'search-list', debouncedSearch],
     queryFn: () => searchDnsZonesListQuery(debouncedSearch),
     staleTime: 30_000,
@@ -48,6 +48,7 @@ export default function Page() {
     <DnsZoneList
       data={rows}
       loading={isLoading}
+      error={error}
       showProjectColumn
       hasMore={data?.hasMore ?? false}
       controlledSearch={{ value: search, onChange: setSearch }}

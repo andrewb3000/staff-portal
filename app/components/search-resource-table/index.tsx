@@ -11,6 +11,8 @@ export interface ControlledSearch {
 export interface SearchResourceTableProps<TData extends RowData> {
   data: TData[];
   loading?: boolean;
+  /** The list query's error; the table then says the list failed to load. */
+  error?: unknown;
   columns: ColumnDef<TData, any>[];
   getRowId?: (row: TData) => string;
   defaultSort?: SortingState;
@@ -56,6 +58,7 @@ export interface SearchResourceTableProps<TData extends RowData> {
 export function SearchResourceTable<TData extends RowData>({
   data,
   loading = false,
+  error,
   columns,
   getRowId,
   defaultSort,
@@ -73,6 +76,7 @@ export function SearchResourceTable<TData extends RowData>({
     <ListTable
       inset="tab"
       loading={loading}
+      error={error}
       data={data}
       columns={columns}
       pageSize={pageSize}

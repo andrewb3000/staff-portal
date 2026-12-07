@@ -42,6 +42,7 @@ export default function Page() {
   return (
     <ListTable
       loading={tableQuery.isLoading}
+      error={tableQuery.error}
       data={rows}
       columns={columns}
       pageSize={50}

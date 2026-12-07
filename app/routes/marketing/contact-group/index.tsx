@@ -191,6 +191,7 @@ export default function Page() {
       <ListPage>
         <ListTable
           loading={tableQuery.isLoading}
+          error={tableQuery.error}
           data={tableQuery.data?.items ?? []}
           columns={columns}
           pageSize={50}

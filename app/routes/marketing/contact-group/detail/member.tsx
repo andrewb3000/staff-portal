@@ -383,6 +383,7 @@ export default function Page() {
 
       <ListTable
         loading={tableQuery.isLoading}
+        error={tableQuery.error}
         data={items}
         columns={columns}
         pageSize={50}

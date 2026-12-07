@@ -117,6 +117,7 @@ export default function EmailList({
   return (
     <ListTable
       loading={tableQuery.isLoading}
+      error={tableQuery.error}
       data={data}
       columns={columns}
       pageSize={20}

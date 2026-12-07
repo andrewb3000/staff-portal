@@ -136,6 +136,7 @@ export default function Page() {
     <ListPage>
       <ListTable
         loading={tableQuery.isPending || billingQuery.isPending || paymentMethodsQuery.isPending}
+        error={tableQuery.error}
         data={rows}
         columns={columns}
         pageSize={100}
