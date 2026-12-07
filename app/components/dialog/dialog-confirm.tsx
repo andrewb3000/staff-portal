@@ -1,3 +1,4 @@
+import { toastUnreportedError } from '@/components/error/toast-unreported-error';
 import { logger } from '@/utils/logger';
 import { Button } from '@datum-cloud/datum-ui/button';
 import { Dialog } from '@datum-cloud/datum-ui/dialog';
@@ -54,6 +55,8 @@ export default function DialogConfirm({
         title,
         action: 'confirm',
       });
+      // The dialog stays open, so say why; a failed request already has its toast.
+      toastUnreportedError(error);
     } finally {
       setIsLoading(false);
     }

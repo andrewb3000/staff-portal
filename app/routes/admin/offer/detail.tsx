@@ -217,15 +217,10 @@ export default function Page() {
   const [displayNameDialogOpen, setDisplayNameDialogOpen] = useState(false);
   const launchStage = offer?.spec?.launchStage ?? '';
 
+  // A failure throws: DialogConfirm stays open and shows its one error toast.
   const handlePublishConfirm = async () => {
-    try {
-      await publishMutation.mutateAsync(offerName);
-      toast.success(t`Offer published`);
-    } catch (err) {
-      // The API client already shows the error toast.
-      toastUnreportedError(err);
-      throw err;
-    }
+    await publishMutation.mutateAsync(offerName);
+    toast.success(t`Offer published`);
   };
 
   const handleDisplayNameSubmit = async (values: z.infer<typeof displayNameSchema>) => {

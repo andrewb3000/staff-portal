@@ -12,7 +12,6 @@ import { DEFAULT_SERVICE_PRICING_NAMESPACE } from '../../utils';
 import { ContractFees, InvoicePreviewDialog } from './billing-account-contract-card';
 import { InlineDate, PlanSection } from './card-parts';
 import { DialogConfirm } from '@/components/dialog';
-import { toastUnreportedError } from '@/components/error/toast-unreported-error';
 import {
   type ContractDraftPreview,
   useContractDraftQuery,
@@ -87,20 +86,14 @@ export function BillingAccountContractDraftCard({
       ? { offerName: draftName, startsAt, ...getDraftBillingDay(raw) }
       : undefined;
 
+  // A failure throws: DialogConfirm stays open and shows its one error toast.
   const run = async (action: 'publish' | 'discard') => {
-    try {
-      if (action === 'publish') {
-        await publish.mutateAsync(draftName);
-        toast.success(contract ? t`New offer fees published` : t`Offer published`);
-      } else {
-        await discard.mutateAsync(draftName);
-        toast.success(t`Draft discarded`);
-      }
-    } catch (err) {
-      // The API client already shows the error toast.
-      toastUnreportedError(err);
-      // DialogConfirm stays open on a throw; the toast says why.
-      throw err;
+    if (action === 'publish') {
+      await publish.mutateAsync(draftName);
+      toast.success(contract ? t`New offer fees published` : t`Offer published`);
+    } else {
+      await discard.mutateAsync(draftName);
+      toast.success(t`Draft discarded`);
     }
   };
 
