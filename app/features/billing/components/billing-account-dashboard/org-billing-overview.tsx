@@ -7,7 +7,6 @@ import {
 } from '../../utils';
 import { AccountPriceList } from './account-price-list';
 import { AccountStatusBadge } from './account-status-badge';
-import { BillingAccountChargesCard } from './billing-account-charges-card';
 import { BillingAccountHealthCards } from './billing-account-health-cards';
 import { BillingAccountPlanCard } from './billing-account-plan-card';
 import { CardLink, CardMessage } from './card-parts';
@@ -100,7 +99,7 @@ function OrgBillingAccount({ orgName, account }: { orgName: string; account: Bil
             <AccountStatusBadge orgName={orgName} account={account} />
           </div>
           <Text size="sm" textColor="muted">
-            {contract ? <Trans>On a contract</Trans> : <Trans>Pay as you go</Trans>}
+            {contract ? <Trans>Custom offer</Trans> : <Trans>Pay as you go</Trans>}
             {' · '}
             {mode === 'invoice' ? (
               <Trans>billed by invoice</Trans>
@@ -126,8 +125,6 @@ function OrgBillingAccount({ orgName, account }: { orgName: string; account: Bil
 
       <div className="grid grid-cols-1 items-start gap-4 @5xl/main:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-4">
-          {/* Charges are acted on; prices are for reference, so they follow. */}
-          <BillingAccountChargesCard orgName={orgName} account={account} readOnly />
           <SectionCard
             title={<Trans>Prices</Trans>}
             description={

@@ -1,14 +1,13 @@
 import { getContractState } from '../../lib/contract';
 import { getBillingAccountDisplayName, type BillingAccount } from '../../utils';
 import { BillingAccountActivityCard } from './billing-account-activity-card';
-import { BillingAccountChargesCard } from './billing-account-charges-card';
 import { BillingAccountInvoicesCard } from './billing-account-invoices-card';
 import { PageHeader } from '@/components/page-header';
 import { useBillingEntitlementForAccountQuery } from '@/resources/request/client';
 import { t } from '@lingui/core/macro';
 import { useMemo, useState } from 'react';
 
-export type BillingAccountSection = 'invoices' | 'charges' | 'activity';
+export type BillingAccountSection = 'invoices' | 'activity';
 
 /**
  * One of the account's sections on a page of its own, reached from the left
@@ -32,14 +31,8 @@ export function BillingAccountSectionPage({
     () => getContractState(entitlementQuery.data ?? null, now),
     [entitlementQuery.data, now]
   );
-  const [addingCharge, setAddingCharge] = useState(false);
   const name = getBillingAccountDisplayName(account);
-  const title =
-    section === 'invoices'
-      ? t`${name} invoices`
-      : section === 'charges'
-        ? t`${name} charges`
-        : t`${name} activity`;
+  const title = section === 'invoices' ? t`${name} invoices` : t`${name} activity`;
 
   return (
     <div className="m-4 flex flex-col gap-4">
@@ -51,13 +44,6 @@ export function BillingAccountSectionPage({
           now={now}
           contract={contract}
           full
-        />
-      ) : section === 'charges' ? (
-        <BillingAccountChargesCard
-          orgName={orgName}
-          account={account}
-          adding={addingCharge}
-          onAddingChange={setAddingCharge}
         />
       ) : (
         <BillingAccountActivityCard orgName={orgName} accountName={accountName} full />

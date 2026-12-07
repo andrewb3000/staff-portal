@@ -15,6 +15,7 @@ import {
   chargeDraftListForAccountQuery,
   chargeListForAccountQuery,
   contractDraftQuery,
+  contractOfferListQuery,
   createCharge,
   createBillingArrangement,
   createBillingArrangementDecline,
@@ -80,6 +81,8 @@ export const billingQueryKeys = {
     detail: (name: string) => ['offers', 'detail', name] as const,
     contractDraft: (orgName: string, accountName: string) =>
       ['offers', 'contract-draft', orgName, accountName] as const,
+    contractOffers: (orgName: string, accountName: string) =>
+      ['offers', 'contract-offers', orgName, accountName] as const,
   },
   servicePricings: {
     list: (namespace: string) => ['service-pricings', 'list', namespace] as const,
@@ -361,6 +364,18 @@ export const useContractDraftQuery = (orgName: string, accountName: string) =>
   useQuery({
     queryKey: billingQueryKeys.offers.contractDraft(orgName, accountName),
     queryFn: () => contractDraftQuery(orgName, accountName),
+    enabled: !!orgName && !!accountName,
+  });
+
+/**
+ * Every Offer made for the account's contract: its current fees, the
+ * versions before them and any draft. Under `offers.all`, so saving,
+ * publishing or discarding a contract refetches it.
+ */
+export const useContractOffersQuery = (orgName: string, accountName: string) =>
+  useQuery({
+    queryKey: billingQueryKeys.offers.contractOffers(orgName, accountName),
+    queryFn: () => contractOfferListQuery(orgName, accountName),
     enabled: !!orgName && !!accountName,
   });
 

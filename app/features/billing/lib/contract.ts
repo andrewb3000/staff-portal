@@ -2,7 +2,6 @@ import type { ServicePeriod } from './charges';
 import type { PaymentTermsInput } from '@/modules/billing/billing-cycle';
 import type {
   ComMiloapisBillingV1Alpha1BillingEntitlement,
-  ComMiloapisBillingV1Alpha1Invoice,
   ComMiloapisBillingV1Alpha1Offer,
   ComMiloapisBillingV1Alpha1ServicePricing,
 } from '@openapi/billing.miloapis.com/v1alpha1';
@@ -272,6 +271,33 @@ export const getContractState = (
     changeAt: changeAt && !Number.isNaN(changeAt.getTime()) ? changeAt : undefined,
   };
 };
+
+/**
+ * How an account without a contract is billed, as a contract would be: by
+ * its entitlement's Offer, from when the entitlement was created, on the
+ * account's invoice day (the 1st under the standard terms). Null for an
+ * account on a contract (see getContractState), or without an entitlement.
+ */
+export const standardOfferState = (
+  entitlement: ComMiloapisBillingV1Alpha1BillingEntitlement | null | undefined,
+  now: Date
+): ContractState | null => {
+  if (!entitlement || entitlement.spec?.contract) return null;
+  const created = new Date(entitlement.metadata?.creationTimestamp ?? '');
+  if (Number.isNaN(created.getTime())) return null;
+  const startsAt = startOfUtcDay(created);
+  return { startsAt, billingDay: 'InvoiceDay', started: startsAt <= now };
+};
+
+/**
+ * An account without an entitlement isn't billed. To show what it would be
+ * on, its offer is read as if it were given one today.
+ */
+export const unbilledOfferState = (now: Date): ContractState => ({
+  startsAt: startOfUtcDay(now),
+  billingDay: 'InvoiceDay',
+  started: false,
+});
 
 /** Why a draft can't be published as it is, so it needs editing first. */
 export type DraftPublishProblem =
@@ -736,25 +762,6 @@ export const contractFirstInvoiceTotal = (
         );
       }, 0)
   );
-
-/**
- * The invoice a contract's first charges went on: the account's first
- * invoice since the contract started with something to pay. Moving an
- * existing account onto a contract also invoices the old subscription's
- * last usage, usually at zero, which this passes over.
- */
-export const getContractFirstInvoice = (
-  invoices: ComMiloapisBillingV1Alpha1Invoice[],
-  startsAt: Date
-): ComMiloapisBillingV1Alpha1Invoice | undefined =>
-  invoices
-    .filter((invoice) => {
-      const created = new Date(invoice.metadata?.creationTimestamp ?? '');
-      return created >= startsAt && Number.parseFloat(invoice.status?.total ?? '0') > 0;
-    })
-    .sort((a, b) =>
-      (a.metadata?.creationTimestamp ?? '').localeCompare(b.metadata?.creationTimestamp ?? '')
-    )[0];
 
 /**
  * The day of the month a contract bills on: its UTC start date's, or the

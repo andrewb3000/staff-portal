@@ -1,11 +1,9 @@
 import { useBillingAccountHeaderActions } from '../../hooks/use-billing-account-header-actions';
-import { isInvoiceWriterReady } from '../../lib/charges';
 import { getContractState, offerBillsUsage } from '../../lib/contract';
 import type { BillingAccount } from '../../utils';
 import { usePaymentTerms } from '../payment-terms';
 import { BillingAccountActivityCard } from './billing-account-activity-card';
 import { BillingAccountAttentionBanner } from './billing-account-attention-banner';
-import { BillingAccountChargesCard } from './billing-account-charges-card';
 import { BillingAccountContactCard } from './billing-account-details-cards';
 import { BillingAccountHeader } from './billing-account-header';
 import { BillingAccountHealthCards } from './billing-account-health-cards';
@@ -65,7 +63,6 @@ export function BillingAccountDashboard({
     contract && contractOfferQuery.data && !offerBillsUsage(contractOfferQuery.data)
   );
   // Opened from the header, shown by the cards that own them.
-  const [addingCharge, setAddingCharge] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const headerActions = useBillingAccountHeaderActions({
     orgName,
@@ -82,7 +79,6 @@ export function BillingAccountDashboard({
         account={account}
         cloudPortalUrl={cloudPortalUrl}
         actions={headerActions}
-        onAddCharge={isInvoiceWriterReady(account) ? () => setAddingCharge(true) : undefined}
         onPreviewInvoice={contract ? () => setPreviewOpen(true) : undefined}
         previewsFirstInvoice={Boolean(contract && !contract.started)}
       />
@@ -125,12 +121,6 @@ export function BillingAccountDashboard({
             account={account}
             now={now}
             contract={contract}
-          />
-          <BillingAccountChargesCard
-            orgName={orgName}
-            account={account}
-            adding={addingCharge}
-            onAddingChange={setAddingCharge}
           />
           <BillingAccountProjectsCard orgName={orgName} account={account} />
         </div>

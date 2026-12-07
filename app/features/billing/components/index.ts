@@ -2,6 +2,7 @@ export { ApplicationList } from './application-list';
 export { ApplicationPhaseBadge, useApplicationLabels } from './application-labels';
 export { ApplicationReview, DeclineApplicationDialog } from './application-review';
 export {
+  BillingAccountContractPage,
   BillingAccountDashboard,
   BillingAccountSectionPage,
   OrgBillingOverview,

@@ -872,7 +872,7 @@ describe('charge status', () => {
           charge({ status: { phase: 'Pending', conditions: [condition(reason, 'Waiting for x')] } })
         )
       );
-    expect(waitingFor('WaitingForProvider')).toBe('Waiting for the billing provider');
+    expect(waitingFor('WaitingForProvider')).toBe('Waiting for billing');
     expect(waitingFor('WaitingForCustomer')).toBe("Waiting for the account's billing customer");
     expect(waitingFor('WaitingForAmounts')).toBe('Waiting for billing to work out the amount');
     expect(waitingFor('WaitingForInvoiceGroup')).toBe('Waiting for the other lines on its invoice');

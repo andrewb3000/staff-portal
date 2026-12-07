@@ -94,7 +94,7 @@ export function BillingDayField({ invoiceDay }: { invoiceDay: number }) {
               invoiceDay={invoiceDay}
               dayOfMonth={Number.isNaN(dayOfMonth) ? undefined : dayOfMonth}
             />{' '}
-            <Trans>Can&apos;t be changed once the contract is saved.</Trans>
+            <Trans>Can&apos;t be changed once the offer is saved.</Trans>
           </>
         }>
         <Form.Select>

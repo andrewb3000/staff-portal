@@ -919,7 +919,7 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
           url: billingAccountRoutes.detail(name, billingAccountName),
           // Where staff set the contract up or change its fees; a draft is
           // published from the account's page.
-          editUrl: billingAccountRoutes.contract(name, billingAccountName),
+          editUrl: billingAccountRoutes.contract.edit(name, billingAccountName),
         };
       },
     }),
@@ -949,7 +949,8 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
           datumGet(orgBillingPath(name, 'invoices?limit=500'), accessToken),
         ]);
         if (accountResult.error) return accountResult;
-        const url = billingAccountRoutes.charges(name, billingAccountName);
+        // The account's page: charges have no page of their own in the portal.
+        const url = billingAccountRoutes.detail(name, billingAccountName);
         if ('error' in chargesResult) {
           // A control plane without the Charge resource has no charges to show.
           return chargesResult.status === 404

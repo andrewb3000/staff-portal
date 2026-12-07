@@ -85,8 +85,8 @@ export function ContractScheduleList({ upcoming }: { upcoming: ScheduledInvoice[
       ) : null}
       <Text size="xs" textColor="muted">
         <Trans>
-          Estimated from the contract&apos;s fees, before tax and any offer-wide discount. Invoices
-          can arrive a little after their date.
+          Estimated from the offer&apos;s fees, before tax and any offer-wide discount. Invoices can
+          arrive a little after their date.
         </Trans>
       </Text>
     </div>

@@ -1,7 +1,7 @@
 import type { UsageSpendComparison } from '../lib/account-health';
 import { getAccountCurrency, type BillingAccount } from '../utils';
 import type { LoadState } from './load-state';
-import type { OrgUsageDashboardData } from '@/modules/billing/usage.types';
+import type { OrgUsageDashboardData, UsageSpend } from '@/modules/billing/usage.types';
 import { useOrgUsageDashboardQueries, useOrgUsageDashboardQuery } from '@/resources/request/client';
 import { useMemo } from 'react';
 
@@ -64,6 +64,14 @@ export const MAX_PROJECT_SPEND_REQUESTS = 25;
 export interface ProjectSpend extends LoadState {
   /** This cycle's spend; `undefined` while loading or when it couldn't be priced. */
   amount?: number;
+  /**
+   * What its usage costs before the Offer's discounts: what it used, in
+   * money. The same as `amount` when nothing was taken off, or the API
+   * doesn't say.
+   */
+  beforeDiscounts?: number;
+  /** The spend as the usage API reports it, with any discount. */
+  usage?: UsageSpend;
   /** Past MAX_PROJECT_SPEND_REQUESTS, so not fetched. */
   skipped?: boolean;
 }
@@ -86,11 +94,17 @@ export function useAccountProjectSpend(
   return new Map(
     projects.map((project, index): [string, ProjectSpend] => {
       const result = results[index];
+      const amount = spendAmount(result?.data);
+      const usage = amount === undefined ? undefined : result?.data?.usage.spend;
       return result
         ? [
             project,
             {
-              amount: spendAmount(result.data),
+              amount,
+              ...(amount === undefined
+                ? {}
+                : { beforeDiscounts: usage?.beforeDiscounts ?? amount }),
+              ...(usage ? { usage } : {}),
               isLoading: result.isLoading,
               isError: result.isError,
             },

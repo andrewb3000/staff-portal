@@ -150,9 +150,11 @@ export default [
           [
             index('routes/customer/billing-account/detail/index.tsx'),
             route('invoices', 'routes/customer/billing-account/detail/invoices.tsx'),
-            route('charges', 'routes/customer/billing-account/detail/charges.tsx'),
+            route('contract', 'routes/customer/billing-account/detail/contract/layout.tsx', [
+              index('routes/customer/billing-account/detail/contract/index.tsx'),
+              route('edit', 'routes/customer/billing-account/detail/contract/edit.tsx'),
+            ]),
             route('activity', 'routes/customer/billing-account/detail/activity.tsx'),
-            route('contract', 'routes/customer/billing-account/detail/contract.tsx'),
           ]
         ),
       ]),

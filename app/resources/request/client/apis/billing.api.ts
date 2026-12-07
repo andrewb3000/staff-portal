@@ -674,7 +674,7 @@ const createContractPricings = async (
 const contractSaveError = async (
   err: unknown,
   created: { offer?: string; pricings: string[] },
-  outcome = "The contract wasn't saved"
+  outcome = "The offer wasn't saved"
 ) => {
   const message = err instanceof Error ? err.message : String(err);
   const left = await removeContractResources(created);
@@ -824,7 +824,7 @@ export const createBillingEntitlementWithContract = async (
     if (!existingName) throw err;
     if (existing.spec?.contract) {
       throw new Error(
-        `The account was put on a contract meanwhile, by entitlement ${existingName}. Reload to see it.`,
+        `The account was given a custom offer meanwhile, by entitlement ${existingName}. Reload to see it.`,
         { cause: err }
       );
     }
@@ -908,13 +908,19 @@ export const changeContractFees = async ({
 const contractSelector = (orgName: string, accountName: string) =>
   `${CONTRACT_BILLING_ACCOUNT_LABEL}=${accountName},${CONTRACT_ORGANIZATION_LABEL}=${orgName}`;
 
-/** The account's contract Offers, published or not. */
-const contractOffersForAccount = async (orgName: string, accountName: string) => {
+/**
+ * The account's contract Offers, published or not: every version of its
+ * contract's fees that was published is a new Offer, and the earlier ones
+ * are kept, so the list says whether the contract was amended.
+ */
+export const contractOfferListQuery = async (orgName: string, accountName: string) => {
   const response = await listBillingMiloapisComV1Alpha1Offer({
     query: { labelSelector: contractSelector(orgName, accountName), limit: 500 },
   });
   return filterNotDeleting(response.data?.data?.items ?? []);
 };
+
+const contractOffersForAccount = contractOfferListQuery;
 
 /** The account's draft contract, or null when it has none. */
 export const contractDraftQuery = async (
@@ -1096,9 +1102,9 @@ const DRAFT_PUBLISH_PROBLEMS: Record<DraftPublishProblem, string> = {
     "The draft's start date is more than 31 days ago, too far back for billing. Edit it to pick another.",
   'start-too-far': "The draft's start date is too far ahead. Edit it to pick another.",
   'contract-exists':
-    "The account was put on a contract after this draft was saved, so the draft can't set one up. Edit it to change the contract's fees instead.",
+    "The account was given a custom offer after this draft was saved, so the draft can't set one up. Edit it to change the offer's fees instead.",
   'one-time-after-start':
-    'The contract has started since this draft was saved, so its one-time fees would be charged again. Edit the draft to remove them.',
+    'The offer has started since this draft was saved, so its one-time fees would be charged again. Edit the draft to remove them.',
 };
 
 /**
@@ -1221,7 +1227,7 @@ export const previewNextInvoice = async (
     if (request && (phase === 'Succeeded' || phase === 'Failed')) return request;
     await sleep(intervalMs);
   }
-  throw new Error('The billing provider has not answered the preview yet. Try again shortly.');
+  throw new Error("The preview isn't ready yet. Try again shortly.");
 };
 
 export const invoiceRequestDetailQuery = async (

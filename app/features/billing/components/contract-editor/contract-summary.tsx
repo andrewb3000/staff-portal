@@ -167,7 +167,7 @@ export function ContractSummary({
     : feeCount === 0 && !usageRows.some((row) => row.selected)
       ? t`Add a fee, or tick something on the price list.`
       : feeCount > MAX_CONTRACT_FEES
-        ? t`A contract can have at most ${MAX_CONTRACT_FEES} fees, counting those from the price list.`
+        ? t`An offer can have at most ${MAX_CONTRACT_FEES} fees, counting those from the price list.`
         : null;
 
   const fees = summaryFees(rows, listRows, feeOptions);
@@ -288,7 +288,7 @@ export function ContractSummary({
           <Alert variant="warning">
             <AlertDescription>
               <Trans>
-                No usage is billed: the account&apos;s usage will be free under this contract. Tick
+                No usage is billed: the account&apos;s usage will be free under this offer. Tick
                 usage on the price list to bill it.
               </Trans>
             </AlertDescription>

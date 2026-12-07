@@ -1,4 +1,4 @@
-import { getBillingAccountDetailMetadata, useBillingAccountDetailData } from '../shared';
+import { getBillingAccountDetailMetadata, useBillingAccountDetailData } from '../../shared';
 import { PageHeader } from '@/components/page-header';
 import { ContractEditor } from '@/features/billing';
 import { SectionCard } from '@/features/milo';
@@ -8,13 +8,14 @@ import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { type MetaFunction } from 'react-router';
 
+// Under the Contract page's crumb: … / {account} / Contract / Edit.
 export const handle = {
-  breadcrumb: () => <Trans>Contract</Trans>,
+  breadcrumb: () => <Trans>Edit</Trans>,
 };
 
 export const meta: MetaFunction = ({ matches }) => {
   const { displayName } = getBillingAccountDetailMetadata(matches);
-  return metaObject(displayName ? `${displayName} - Contract` : t`Contract`);
+  return metaObject(displayName ? `${displayName} - Edit offer` : t`Edit offer`);
 };
 
 export default function Page() {
@@ -23,7 +24,7 @@ export default function Page() {
   if (!account) {
     return (
       <div className="m-4">
-        <PageHeader title={t`Contract`} />
+        <PageHeader title={t`Offer`} />
         <SectionCard className="mt-4" contentClassName="py-6">
           <Text>
             <Trans>Billing account not found or you do not have permission to view it.</Trans>
