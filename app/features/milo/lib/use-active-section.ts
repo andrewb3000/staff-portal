@@ -49,22 +49,28 @@ export interface ActiveNav {
 export function useNavSections(): NavSection[] {
   const pluginItems = usePluginNavItems();
 
-  return useMemo(() => {
-    if (pluginItems.length === 0) return NAV_SECTIONS;
+  return useMemo(() => withPluginNavItems(NAV_SECTIONS, pluginItems), [pluginItems]);
+}
 
-    return NAV_SECTIONS.map((section) => {
-      if (section.id !== 'operations' || !section.subNav) return section;
+/** `sections` with `pluginItems` appended to Operations' first group (pure; see {@link useNavSections}). */
+export function withPluginNavItems(
+  sections: NavSection[],
+  pluginItems: NavSubItem[]
+): NavSection[] {
+  if (pluginItems.length === 0) return sections;
 
-      const [firstGroup, ...restGroups] = section.subNav.groups;
-      return {
-        ...section,
-        subNav: {
-          ...section.subNav,
-          groups: [{ ...firstGroup, items: [...firstGroup.items, ...pluginItems] }, ...restGroups],
-        },
-      };
-    });
-  }, [pluginItems]);
+  return sections.map((section) => {
+    if (section.id !== 'operations' || !section.subNav) return section;
+
+    const [firstGroup, ...restGroups] = section.subNav.groups;
+    return {
+      ...section,
+      subNav: {
+        ...section.subNav,
+        groups: [{ ...firstGroup, items: [...firstGroup.items, ...pluginItems] }, ...restGroups],
+      },
+    };
+  });
 }
 
 /**
@@ -77,29 +83,32 @@ export function useActiveNav(): ActiveNav {
   const { pathname } = useLocation();
   const sections = useNavSections();
 
-  return useMemo(() => {
-    // A section is active when the URL matches the section's own prefix OR any of
-    // its sub-items — sub-items can live outside the section prefix (e.g. Contacts
-    // → Lists at /contact-groups). Score each section by its best match across
-    // both, and pick the strongest.
-    let activeSection: NavSection | undefined;
-    let bestLen = 0;
-    for (const section of sections) {
-      const items = section.subNav?.groups.flatMap((g) => g.items) ?? [];
-      const len = Math.max(
-        matchLength(pathname, section.match ?? section.href),
-        ...items.map((i) => matchLength(pathname, i.match ?? i.href ?? ''))
-      );
-      if (len > bestLen) {
-        activeSection = section;
-        bestLen = len;
-      }
+  return useMemo(() => resolveActiveNav(sections, pathname), [pathname, sections]);
+}
+
+/** {@link useActiveNav} for a given section list and pathname (pure). */
+export function resolveActiveNav(sections: NavSection[], pathname: string): ActiveNav {
+  // A section is active when the URL matches the section's own prefix OR any of
+  // its sub-items — sub-items can live outside the section prefix (e.g. Contacts
+  // → Lists at /contact-groups). Score each section by its best match across
+  // both, and pick the strongest.
+  let activeSection: NavSection | undefined;
+  let bestLen = 0;
+  for (const section of sections) {
+    const items = section.subNav?.groups.flatMap((g) => g.items) ?? [];
+    const len = Math.max(
+      matchLength(pathname, section.match ?? section.href),
+      ...items.map((i) => matchLength(pathname, i.match ?? i.href ?? ''))
+    );
+    if (len > bestLen) {
+      activeSection = section;
+      bestLen = len;
     }
+  }
 
-    if (!activeSection?.subNav) return { section: activeSection };
+  if (!activeSection?.subNav) return { section: activeSection };
 
-    const items = activeSection.subNav.groups.flatMap((g) => g.items);
-    const subItem = bestMatch(pathname, items);
-    return { section: activeSection, subItem };
-  }, [pathname, sections]);
+  const items = activeSection.subNav.groups.flatMap((g) => g.items);
+  const subItem = bestMatch(pathname, items);
+  return { section: activeSection, subItem };
 }

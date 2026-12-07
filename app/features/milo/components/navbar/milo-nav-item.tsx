@@ -1,11 +1,67 @@
-import { type NavSection } from '../../lib/nav-config';
+import { type NavSection, type NavSubItem } from '../../lib/nav-config';
+import { matchLength } from '../../lib/use-active-section';
 import { Icon } from '@datum-cloud/datum-ui/icons';
 import { Popover, PopoverContent, PopoverTrigger } from '@datum-cloud/datum-ui/popover';
 import { Text } from '@datum-cloud/datum-ui/typography';
 import { cn } from '@datum-cloud/datum-ui/utils';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { NavLink } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
+
+const dropdownItemClass =
+  'flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors';
+const dropdownIdleClass = 'text-white/80 hover:bg-white/10 hover:text-white';
+const dropdownActiveClass = 'bg-white/15 font-medium text-white';
+
+/**
+ * Whether a collapsible entry (a plugin nav entry with `items`) is active: on
+ * every page its `match` spans, not just at its own link. The dropdown lists
+ * the entry, never its children, so it stands for the whole group.
+ */
+function isGroupItemActive(item: NavSubItem, pathname: string): boolean {
+  return Boolean(item.match && matchLength(pathname, item.match) > 0);
+}
+
+/**
+ * One dropdown entry. A leaf keeps `NavLink`'s own match for both the
+ * highlight and `aria-current`. A collapsible entry is a plain `Link` whose
+ * highlight and `aria-current` both come from {@link isGroupItemActive}:
+ * `NavLink` would set `aria-current` from its `href` prefix alone, which
+ * disagrees with the highlight when the entry's `path` is not the mount root.
+ */
+function DropdownItem({ item, onNavigate }: { item: NavSubItem; onNavigate: () => void }) {
+  const { pathname } = useLocation();
+  const body = (
+    <>
+      {item.icon && <Icon icon={item.icon} className="shrink-0 text-white/60" />}
+      <span className="truncate">{item.label}</span>
+    </>
+  );
+
+  if (item.children?.length) {
+    const active = isGroupItemActive(item, pathname);
+    return (
+      <Link
+        to={item.href ?? ''}
+        onClick={onNavigate}
+        aria-current={active ? 'page' : undefined}
+        className={cn(dropdownItemClass, active ? dropdownActiveClass : dropdownIdleClass)}>
+        {body}
+      </Link>
+    );
+  }
+
+  return (
+    <NavLink
+      to={item.href ?? ''}
+      onClick={onNavigate}
+      className={({ isActive }) =>
+        cn(dropdownItemClass, isActive ? dropdownActiveClass : dropdownIdleClass)
+      }>
+      {body}
+    </NavLink>
+  );
+}
 
 interface MiloNavItemProps {
   section: NavSection;
@@ -81,21 +137,7 @@ export function MiloNavItem({ section, active }: MiloNavItemProps) {
               </Text>
             )}
             {group.items.map((item) => (
-              <NavLink
-                key={item.href}
-                to={item.href ?? ''}
-                onClick={() => setOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors',
-                    isActive
-                      ? 'bg-white/15 font-medium text-white'
-                      : 'text-white/80 hover:bg-white/10 hover:text-white'
-                  )
-                }>
-                {item.icon && <Icon icon={item.icon} className="shrink-0 text-white/60" />}
-                <span className="truncate">{item.label}</span>
-              </NavLink>
+              <DropdownItem key={item.href} item={item} onNavigate={() => setOpen(false)} />
             ))}
           </div>
         ))}

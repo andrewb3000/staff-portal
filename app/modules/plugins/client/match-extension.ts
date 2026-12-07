@@ -24,6 +24,7 @@ import {
   EXTENSION_PAGE_SERVICE,
   EXTENSION_RESOURCE_PLATFORM,
   type NavPlatformExtension,
+  type NavPlatformItem,
   type PagePlatformExtension,
   type PageProjectExtension,
   type PageServiceExtension,
@@ -96,6 +97,60 @@ export function getServicePageExtensions(manifest: ClientPluginManifest): PageSe
 /** Extract the `portal.nav/platform` extensions, sorted by `order` then title. */
 export function getNavExtensions(manifest: ClientPluginManifest): NavPlatformExtension[] {
   return manifest.extensions.filter(isNavExtension).sort(byOrderThenTitle);
+}
+
+/**
+ * The nav extension whose `items` name the plugin's pages: the first (by
+ * `order`, then title) `portal.nav/platform` extension with at least one
+ * item. `undefined` when none declares `items`.
+ */
+export function getSubNavExtension(
+  manifest: ClientPluginManifest
+): NavPlatformExtension | undefined {
+  return getNavExtensions(manifest).find((ext) => (ext.properties.items?.length ?? 0) > 0);
+}
+
+/**
+ * A nav extension's `items` in rail order: items with an `order` first,
+ * ascending; the rest after them in declared order.
+ */
+export function sortNavItems(items: readonly NavPlatformItem[]): NavPlatformItem[] {
+  const rank = (item: NavPlatformItem): number => item.order ?? Number.MAX_SAFE_INTEGER;
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * How specifically a sub-nav `path` matches a splat: the path's length when
+ * the splat is that page or below it, `0` for the mount root (`""`, which
+ * matches every page), `-1` for no match.
+ */
+function navPathScore(path: string, splat: string): number {
+  const prefix = normalizePagePath(path);
+  if (prefix === '') return 0;
+  return splat === prefix || splat.startsWith(`${prefix}/`) ? prefix.length : -1;
+}
+
+/**
+ * Which nav item a splat (the path under the plugin mount) belongs to. An
+ * item is active on its page and every page below it; the most specific path
+ * wins. The mount-root item (`path: ""`) scores lowest, so it is active only
+ * when no other item matches. `null` when no item matches (no root item and
+ * no matching path). The same rule the rail applies through
+ * `resolveActiveSubNavItem`'s longest prefix.
+ */
+export function matchPluginNavItem(
+  items: readonly NavPlatformItem[],
+  splat: string
+): NavPlatformItem | null {
+  const target = normalizePagePath(splat);
+  const best = items.reduce<{ item: NavPlatformItem | null; score: number }>(
+    (acc, item) => {
+      const score = navPathScore(item.path, target);
+      return score > acc.score ? { item, score } : acc;
+    },
+    { item: null, score: -1 }
+  );
+  return best.item;
 }
 
 /** Extract the `portal.resource/platform` extensions, sorted by label. */
