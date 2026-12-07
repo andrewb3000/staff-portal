@@ -38,6 +38,7 @@ import {
 } from '@/features/billing/utils';
 import { PROXY_URL } from '@/modules/axios/axios.client';
 import { ListQueryParams } from '@/resources/schemas';
+import { ReportableError } from '@/utils/errors/reportable-error';
 import { walkCursorPages } from '@/utils/helpers';
 import {
   createBillingMiloapisComV1Alpha1NamespacedBillingArrangement,
@@ -670,20 +671,25 @@ const createContractPricings = async (
   return contractOfferPlan({ namespace: DEFAULT_SERVICE_PRICING_NAMESPACE, fees, usageRefs });
 };
 
-/** Removes what a failed save created, and says so in the error. */
+/**
+ * Removes what a failed save created, and says so in the error. When
+ * something couldn't be removed, the error is reportable: the API client's
+ * toast for the failed request cannot list what was left behind.
+ */
 const contractSaveError = async (
   err: unknown,
   created: { offer?: string; pricings: string[] },
   outcome = "The offer wasn't saved"
 ) => {
-  const message = err instanceof Error ? err.message : String(err);
   const left = await removeContractResources(created);
-  return new Error(
-    left.length > 0
-      ? `${message}. ${outcome}, and these couldn't be deleted again: ${left.join(', ')}.`
-      : `${message}. ${outcome}.`,
-    { cause: err }
-  );
+  if (left.length > 0) {
+    return new ReportableError(
+      `${outcome}, and these couldn't be deleted again: ${left.join(', ')}.`,
+      { cause: err }
+    );
+  }
+  const message = err instanceof Error ? err.message : String(err);
+  return new Error(`${message}. ${outcome}.`, { cause: err });
 };
 
 // ─── BillingEntitlement (org-namespaced) ─────────────────────────────────────
@@ -823,7 +829,7 @@ export const createBillingEntitlementWithContract = async (
     const existingName = existing?.metadata?.name;
     if (!existingName) throw err;
     if (existing.spec?.contract) {
-      throw new Error(
+      throw new ReportableError(
         `The account was given a custom offer meanwhile, by entitlement ${existingName}. Reload to see it.`,
         { cause: err }
       );

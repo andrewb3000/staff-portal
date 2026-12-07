@@ -12,6 +12,7 @@ import {
   CONTRACT_BILLING_DAY_OF_MONTH_ANNOTATION,
   CONTRACT_STARTS_AT_ANNOTATION,
 } from '@/features/billing/lib/contract';
+import { ReportableError } from '@/utils/errors/reportable-error';
 import {
   createBillingMiloapisComV1Alpha1NamespacedBillingEntitlement,
   createBillingMiloapisComV1Alpha1NamespacedServicePricing,
@@ -261,9 +262,17 @@ describe('setUpContract', () => {
       },
     } as never);
 
-    await expect(
-      setUpContract({ orgName: ORG, accountName: ACCOUNT, startsAt: STARTS_AT, offer })
-    ).rejects.toThrow(/given a custom offer meanwhile/);
+    const error = await setUpContract({
+      orgName: ORG,
+      accountName: ACCOUNT,
+      startsAt: STARTS_AT,
+      offer,
+    }).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toMatch(/given a custom offer meanwhile/);
+    // Not just a failed request: the toast must still say what happened.
+    expect((error as Error).cause).toBeInstanceOf(ReportableError);
 
     expect(patchBillingMiloapisComV1Alpha1NamespacedBillingEntitlement).not.toHaveBeenCalled();
     expect(deleteBillingMiloapisComV1Alpha1Offer).toHaveBeenCalledWith({
@@ -283,6 +292,43 @@ describe('setUpContract', () => {
 
     expect(patchBillingMiloapisComV1Alpha1NamespacedBillingEntitlement).not.toHaveBeenCalled();
     expect(deleteBillingMiloapisComV1Alpha1Offer).toHaveBeenCalled();
+  });
+
+  it('reports what a failed save left behind, without the request text', async () => {
+    vi.mocked(createBillingMiloapisComV1Alpha1NamespacedBillingEntitlement).mockRejectedValue(
+      httpError(403)
+    );
+    vi.mocked(deleteBillingMiloapisComV1Alpha1Offer).mockRejectedValueOnce(httpError(500));
+
+    const failure = setUpContract({
+      orgName: ORG,
+      accountName: ACCOUNT,
+      startsAt: STARTS_AT,
+      offer,
+    });
+
+    await expect(failure).rejects.toBeInstanceOf(ReportableError);
+    await expect(failure).rejects.toThrow(
+      new RegExp(`offer wasn't saved, and these couldn't be deleted again: ${createdOfferName()}`)
+    );
+    await expect(failure).rejects.not.toThrow(/request failed/i);
+  });
+
+  it('leaves a failed save with nothing left behind to the API client', async () => {
+    const request = httpError(403);
+    vi.mocked(createBillingMiloapisComV1Alpha1NamespacedBillingEntitlement).mockRejectedValue(
+      request
+    );
+
+    const error = await setUpContract({
+      orgName: ORG,
+      accountName: ACCOUNT,
+      startsAt: STARTS_AT,
+      offer,
+    }).catch((e: unknown) => e);
+
+    expect(error).not.toBeInstanceOf(ReportableError);
+    expect((error as Error).cause).toBe(request);
   });
 
   it("doesn't look for another entitlement on other errors", async () => {

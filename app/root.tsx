@@ -12,6 +12,8 @@ import { useNonce } from '@/providers/nonce.provider';
 import styles from '@/styles/root.css?url';
 import { env } from '@/utils/config/env.server';
 import { getSidebarState, localeCookie } from '@/utils/cookies';
+import { API_GROUP_LABELS } from '@/utils/errors/api-group-labels';
+import { ErrorDescriptionProvider } from '@datum-cloud/datum-ui/error-content';
 import { RHFAdapter } from '@datum-cloud/datum-ui/form/adapters/rhf';
 import { configureProgress, startProgress, stopProgress } from '@datum-cloud/datum-ui/nprogress';
 import { ThemeProvider, ThemeScript, useTheme } from '@datum-cloud/datum-ui/theme';
@@ -184,7 +186,9 @@ export default function AppWithProviders() {
       <GraphQLProvider scope={{ type: 'global' }} urqlState={urqlState}>
         <RHFAdapter>
           <NuqsAdapter>
-            <App />
+            <ErrorDescriptionProvider apiGroupLabels={API_GROUP_LABELS}>
+              <App />
+            </ErrorDescriptionProvider>
           </NuqsAdapter>
         </RHFAdapter>
       </GraphQLProvider>
@@ -219,6 +223,8 @@ export function ErrorBoundary() {
   const error = useRouteError();
   let message = "We've encountered a problem, please try again. Sorry!";
   let requestId: string | undefined;
+  let status: number | undefined;
+  let detail: unknown = error;
 
   if (isRouteErrorResponse(error)) {
     if (error.statusText === 'AUTH_ERROR') {
@@ -233,6 +239,8 @@ export function ErrorBoundary() {
     } else {
       message = `${error.status} ${error.statusText}`;
     }
+    status = error.status;
+    detail = { ...(typeof error.data === 'object' ? error.data : {}), message };
   } else if (error instanceof Error) {
     // you only want to capture non 404-errors that reach the boundary
     Sentry.captureException(error);
@@ -241,7 +249,7 @@ export function ErrorBoundary() {
 
   return (
     <ErrorLayout>
-      <GenericError message={message} requestId={requestId} />
+      <GenericError message={message} requestId={requestId} error={detail} status={status} />
     </ErrorLayout>
   );
 }

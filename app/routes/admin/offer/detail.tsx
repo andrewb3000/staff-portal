@@ -3,6 +3,7 @@ import { BadgeCondition, BadgeState } from '@/components/badge';
 import { DateTime } from '@/components/date';
 import { DescriptionList } from '@/components/description-list';
 import { DialogConfirm, DialogForm } from '@/components/dialog';
+import { toastUnreportedError } from '@/components/error/toast-unreported-error';
 import { PageHeader } from '@/components/page-header';
 import {
   DefaultOfferHeaderActions,
@@ -122,7 +123,8 @@ function DraftConfigEditor({
       });
       toast.success(t`Draft Offer updated`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t`Failed to update Offer`);
+      // The API client already shows the error toast.
+      toastUnreportedError(err);
     }
   };
 
@@ -220,7 +222,8 @@ export default function Page() {
       await publishMutation.mutateAsync(offerName);
       toast.success(t`Offer published`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t`Failed to publish Offer`);
+      // The API client already shows the error toast.
+      toastUnreportedError(err);
       throw err;
     }
   };
@@ -233,7 +236,8 @@ export default function Page() {
       });
       toast.success(t`Display name updated`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t`Failed to update display name`);
+      // The API client already shows the error toast.
+      toastUnreportedError(err);
       throw err;
     }
   };

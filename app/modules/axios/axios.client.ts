@@ -1,8 +1,9 @@
 import { getAuthErrorRedirectUrl } from './auth-error-redirect';
+import { toastApiError } from '@/components/error/toast-api-error';
 import { parseK8sMessage } from '@/utils/errors';
+import { toApiErrorLike } from '@/utils/errors/api-error-like';
 import { logger } from '@/utils/logger';
 import { captureApiError } from '@/utils/logger';
-import { toast } from '@datum-cloud/datum-ui/toast';
 import Axios, {
   AxiosError,
   AxiosRequestConfig,
@@ -126,8 +127,7 @@ export const onResponseError = (error: AxiosError): Promise<AxiosError> => {
   // For all other errors, show toast with meaningful info, unless the
   // caller shows its own.
   if (!error.config?.skipErrorToast) {
-    const title = errorInfo.requestId ? `Request ID: ${errorInfo.requestId}` : 'Error';
-    toast.error(title, { description: errorInfo.message });
+    toastApiError(toApiErrorLike(error));
   }
 
   return Promise.reject(error);
