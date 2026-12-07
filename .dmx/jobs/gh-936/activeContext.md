@@ -11,3 +11,4 @@
 ## Session Notes
 - Search index helper, fuzzy org and project search, and member identities in `listOrgMembers` — Phase 1 complete.
 - `findBillingAccounts`, `summarizeOrganizationOverview` and `getOrganizationOverview` — Phase 2 complete.
+- System prompt routes single-org questions through search, then `getOrganizationOverview`; full test, typecheck, lint and format checks pass — Phase 3 complete.
