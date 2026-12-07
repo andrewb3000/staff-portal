@@ -151,6 +151,11 @@ msgstr "{0} entries per evaluation"
 msgid "{0} in the last 30 days"
 msgstr "{0} in the last 30 days"
 
+#. placeholder {0}: userLabel(pendingUser)
+#: app/routes/customer/user/index.tsx:274
+msgid "{0} loses platform access until someone approves them again."
+msgstr "{0} loses platform access until someone approves them again."
+
 #. placeholder {0}: onboarding.complete
 #. placeholder {1}: onboarding.total
 #: app/features/organization/components/org-account-card.tsx:113
@@ -383,6 +388,14 @@ msgstr "{discount}% off {list}"
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-card.tsx:430
 msgid "{discount}% off."
 msgstr "{discount}% off."
+
+#: app/routes/customer/organization/detail/member.tsx:241
+msgid "{email} can no longer join {orgName} with the invitation they have."
+msgstr "{email} can no longer join {orgName} with the invitation they have."
+
+#: app/routes/customer/organization/detail/member.tsx:240
+msgid "{email} gets a new invitation email, and the link in the one they have stops working."
+msgstr "{email} gets a new invitation email, and the link in the one they have stops working."
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-attention-banner.tsx:328
 msgid "{failed, plural, one {# check couldn't run} other {# checks couldn't run}}"
@@ -911,8 +924,8 @@ msgid "Access revoked"
 msgstr "Access revoked"
 
 #: app/routes/customer/user/detail/account-risk.tsx:228
-#: app/routes/customer/user/index.tsx:153
-#: app/routes/customer/user/index.tsx:305
+#: app/routes/customer/user/index.tsx:152
+#: app/routes/customer/user/index.tsx:319
 msgid "Access State"
 msgstr "Access State"
 
@@ -1152,7 +1165,7 @@ msgid "Adds to this resource's limit. You can lower it later from Edit Quota on 
 msgstr "Adds to this resource's limit. You can lower it later from Edit Quota on the Usage tab."
 
 #: app/routes/admin/layout.tsx:7
-#: app/routes/customer/organization/detail/member.tsx:187
+#: app/routes/customer/organization/detail/member.tsx:189
 msgid "Admin"
 msgstr "Admin"
 
@@ -1435,7 +1448,7 @@ msgstr "Approvals"
 #: app/features/service-catalog/hooks/useApprovalDialog.tsx:38
 #: app/routes/admin/service-catalog/detail/approvals.tsx:51
 #: app/routes/admin/service-catalog/detail/consumers.tsx:76
-#: app/routes/customer/user/index.tsx:68
+#: app/routes/customer/user/index.tsx:75
 msgid "Approve"
 msgstr "Approve"
 
@@ -1904,9 +1917,11 @@ msgstr "Can't go below {floor} here"
 #: app/routes/customer/fraud/providers/detail.tsx:168
 #: app/routes/customer/fraud/providers/detail.tsx:189
 #: app/routes/customer/fraud/providers/index.tsx:127
-#: app/routes/customer/organization/detail/member.tsx:78
+#: app/routes/customer/organization/detail/member.tsx:73
+#: app/routes/customer/organization/detail/member.tsx:244
 #: app/routes/customer/user/detail/account-risk.tsx:422
-#: app/routes/customer/user/index.tsx:206
+#: app/routes/customer/user/index.tsx:205
+#: app/routes/customer/user/index.tsx:276
 #: app/routes/marketing/contact-group/detail/member.tsx:345
 #: app/routes/marketing/contact-group/detail/member.tsx:362
 #: app/routes/marketing/contact-group/index.tsx:115
@@ -1914,6 +1929,11 @@ msgstr "Can't go below {floor} here"
 #: app/routes/profile/session.tsx:105
 msgid "Cancel"
 msgstr "Cancel"
+
+#: app/routes/customer/organization/detail/member.tsx:237
+#: app/routes/customer/organization/detail/member.tsx:243
+msgid "Cancel invitation"
+msgstr "Cancel invitation"
 
 #: app/features/billing/components/application-review.tsx:184
 #: app/features/billing/components/billing-account-dashboard/billing-account-invoices-card.tsx:163
@@ -2653,8 +2673,8 @@ msgstr "created"
 #: app/routes/customer/resource/index.tsx:419
 #: app/routes/customer/user/detail/account-risk.tsx:232
 #: app/routes/customer/user/detail/overview.tsx:43
-#: app/routes/customer/user/index.tsx:158
-#: app/routes/customer/user/index.tsx:328
+#: app/routes/customer/user/index.tsx:157
+#: app/routes/customer/user/index.tsx:342
 #: app/routes/marketing/contact-group/index.tsx:91
 #: app/routes/marketing/contact-group/index.tsx:259
 #: app/routes/profile/session.tsx:72
@@ -3392,12 +3412,12 @@ msgstr "Education or research"
 #: app/features/organization/components/org-members-preview-card.tsx:57
 #: app/routes/customer/fraud/index.tsx:124
 #: app/routes/customer/fraud/index.tsx:266
-#: app/routes/customer/organization/detail/member.tsx:115
+#: app/routes/customer/organization/detail/member.tsx:114
 #: app/routes/customer/user/detail/account-risk.tsx:224
 #: app/routes/customer/user/detail/overview.tsx:41
-#: app/routes/customer/user/index.tsx:134
-#: app/routes/customer/user/index.tsx:244
-#: app/routes/customer/user/index.tsx:302
+#: app/routes/customer/user/index.tsx:133
+#: app/routes/customer/user/index.tsx:243
+#: app/routes/customer/user/index.tsx:316
 #: app/routes/marketing/contact-group/detail/member.tsx:202
 msgid "Email"
 msgstr "Email"
@@ -3431,7 +3451,7 @@ msgstr "Email First Seen"
 msgid "Email HTML preview"
 msgstr "Email HTML preview"
 
-#: app/routes/customer/user/index.tsx:182
+#: app/routes/customer/user/index.tsx:181
 msgid "Email is required"
 msgstr "Email is required"
 
@@ -3580,7 +3600,7 @@ msgstr "Enter an amount, such as 1000 or 1000.00."
 msgid "Enter an email for the billing contact"
 msgstr "Enter an email for the billing contact"
 
-#: app/routes/customer/user/index.tsx:239
+#: app/routes/customer/user/index.tsx:238
 msgid "Enter first name"
 msgstr "Enter first name"
 
@@ -3744,11 +3764,11 @@ msgstr "Expand sidebar"
 msgid "Expiration Date"
 msgstr "Expiration Date"
 
-#: app/routes/customer/organization/detail/member.tsx:131
+#: app/routes/customer/organization/detail/member.tsx:130
 msgid "Expired <0/>"
 msgstr "Expired <0/>"
 
-#: app/routes/customer/organization/detail/member.tsx:124
+#: app/routes/customer/organization/detail/member.tsx:123
 msgid "Expires"
 msgstr "Expires"
 
@@ -3943,13 +3963,13 @@ msgstr "First name"
 
 #: app/features/contact/components/contact-form.tsx:131
 #: app/features/profile/components/profile-form.tsx:46
-#: app/routes/customer/user/index.tsx:238
+#: app/routes/customer/user/index.tsx:237
 msgid "First Name"
 msgstr "First Name"
 
 #: app/features/contact/components/contact-form.tsx:51
 #: app/features/profile/components/profile-form.tsx:15
-#: app/routes/customer/user/index.tsx:180
+#: app/routes/customer/user/index.tsx:179
 msgid "First name is required"
 msgstr "First name is required"
 
@@ -4036,7 +4056,7 @@ msgstr "Fraud check"
 msgid "Fraud check · score {score}"
 msgstr "Fraud check · score {score}"
 
-#: app/routes/customer/user/index.tsx:317
+#: app/routes/customer/user/index.tsx:331
 msgid "Fraud Decision"
 msgstr "Fraud Decision"
 
@@ -4424,30 +4444,30 @@ msgid "Internal notes"
 msgstr "Internal notes"
 
 #: app/features/contact/components/contact-form.tsx:53
-#: app/routes/customer/user/index.tsx:182
+#: app/routes/customer/user/index.tsx:181
 msgid "Invalid email address"
 msgstr "Invalid email address"
 
 #: app/features/activity/components/activity-list.tsx:397
 #: app/features/activity/components/activity-list.tsx:496
-#: app/routes/customer/organization/detail/member.tsx:177
+#: app/routes/customer/organization/detail/member.tsx:179
 msgid "Invitation"
 msgstr "Invitation"
 
-#: app/routes/customer/organization/detail/member.tsx:86
+#: app/routes/customer/organization/detail/member.tsx:91
 msgid "Invitation cancelled successfully"
 msgstr "Invitation cancelled successfully"
 
-#: app/routes/customer/organization/detail/member.tsx:68
+#: app/routes/customer/organization/detail/member.tsx:88
 msgid "Invitation resend successfully"
 msgstr "Invitation resend successfully"
 
-#: app/routes/customer/user/index.tsx:205
+#: app/routes/customer/user/index.tsx:204
 msgid "Invite"
 msgstr "Invite"
 
-#: app/routes/customer/user/index.tsx:204
-#: app/routes/customer/user/index.tsx:285
+#: app/routes/customer/user/index.tsx:203
+#: app/routes/customer/user/index.tsx:299
 msgid "Invite User"
 msgstr "Invite User"
 
@@ -4624,6 +4644,10 @@ msgstr "Joined {0}"
 msgid "Joined {0} as {1}"
 msgstr "Joined {0} as {1}"
 
+#: app/routes/customer/organization/detail/member.tsx:244
+msgid "Keep invitation"
+msgstr "Keep invitation"
+
 #: app/features/billing/components/contract-editor/schema.ts:181
 msgid "Keep the SKU to 64 characters."
 msgstr "Keep the SKU to 64 characters."
@@ -4681,13 +4705,13 @@ msgstr "Last name"
 
 #: app/features/contact/components/contact-form.tsx:134
 #: app/features/profile/components/profile-form.tsx:49
-#: app/routes/customer/user/index.tsx:241
+#: app/routes/customer/user/index.tsx:240
 msgid "Last Name"
 msgstr "Last Name"
 
 #: app/features/contact/components/contact-form.tsx:52
 #: app/features/profile/components/profile-form.tsx:16
-#: app/routes/customer/user/index.tsx:181
+#: app/routes/customer/user/index.tsx:180
 msgid "Last name is required"
 msgstr "Last name is required"
 
@@ -4700,7 +4724,7 @@ msgid "Last seen"
 msgstr "Last seen"
 
 #. placeholder {0}: providerMeta.label
-#: app/routes/customer/user/index.tsx:142
+#: app/routes/customer/user/index.tsx:141
 msgid "Last signed in with {0}"
 msgstr "Last signed in with {0}"
 
@@ -4765,7 +4789,7 @@ msgstr "Limited to 10,000 organizations. Refine your search to surface others."
 msgid "Limited to 10,000 projects. Refine your search to surface others."
 msgstr "Limited to 10,000 projects. Refine your search to surface others."
 
-#: app/routes/customer/user/index.tsx:291
+#: app/routes/customer/user/index.tsx:305
 msgid "Limited to 10,000 users. Refine your search to surface others."
 msgstr "Limited to 10,000 users. Refine your search to surface others."
 
@@ -4942,7 +4966,7 @@ msgid "Making a draft in Stripe…"
 msgstr "Making a draft in Stripe…"
 
 #: app/features/user/components/user-identity-card.tsx:213
-#: app/routes/customer/user/index.tsx:63
+#: app/routes/customer/user/index.tsx:70
 msgid "Manage"
 msgstr "Manage"
 
@@ -4984,7 +5008,7 @@ msgstr "Max Ejected"
 
 #: app/features/activity/components/activity-list.tsx:398
 #: app/features/activity/components/activity-list.tsx:497
-#: app/routes/customer/organization/detail/member.tsx:188
+#: app/routes/customer/organization/detail/member.tsx:190
 msgid "Member"
 msgstr "Member"
 
@@ -5085,7 +5109,9 @@ msgstr "More results available"
 msgid "Move this billing account to another published Offer. The customer's plan and quota grants update on reconcile."
 msgstr "Move this billing account to another published Offer. The customer's plan and quota grants update on reconcile."
 
-#: app/routes/customer/user/index.tsx:90
+#: app/routes/customer/user/index.tsx:97
+#: app/routes/customer/user/index.tsx:273
+#: app/routes/customer/user/index.tsx:275
 msgid "Move to Pending"
 msgstr "Move to Pending"
 
@@ -5113,7 +5139,7 @@ msgstr "My Profile"
 #: app/routes/customer/fraud/providers/create.tsx:86
 #: app/routes/customer/fraud/providers/index.tsx:56
 #: app/routes/customer/fraud/providers/index.tsx:159
-#: app/routes/customer/organization/detail/member.tsx:99
+#: app/routes/customer/organization/detail/member.tsx:98
 #: app/routes/customer/organization/detail/project.tsx:62
 #: app/routes/customer/organization/index.tsx:102
 #: app/routes/customer/organization/index.tsx:154
@@ -5128,8 +5154,8 @@ msgstr "My Profile"
 #: app/routes/customer/resource/index.tsx:319
 #: app/routes/customer/resource/index.tsx:395
 #: app/routes/customer/user/detail/organization.tsx:34
-#: app/routes/customer/user/index.tsx:108
-#: app/routes/customer/user/index.tsx:297
+#: app/routes/customer/user/index.tsx:107
+#: app/routes/customer/user/index.tsx:311
 #: app/routes/marketing/contact-group/detail/member.tsx:181
 #: app/routes/marketing/contact-group/index.tsx:64
 #: app/routes/marketing/contact-group/index.tsx:230
@@ -5584,7 +5610,7 @@ msgstr "No matches."
 msgid "No members"
 msgstr "No members"
 
-#: app/routes/customer/organization/detail/member.tsx:171
+#: app/routes/customer/organization/detail/member.tsx:173
 #: app/routes/marketing/contact-group/detail/member.tsx:393
 msgid "No members found."
 msgstr "No members found."
@@ -5838,7 +5864,7 @@ msgstr "No usage recorded this cycle"
 msgid "No usage to display"
 msgstr "No usage to display"
 
-#: app/routes/customer/user/index.tsx:293
+#: app/routes/customer/user/index.tsx:307
 msgid "No users found."
 msgstr "No users found."
 
@@ -6726,7 +6752,7 @@ msgstr "Pick a tax type"
 msgid "Pick an end date."
 msgstr "Pick an end date."
 
-#: app/routes/customer/user/index.tsx:254
+#: app/routes/customer/user/index.tsx:253
 msgid "Pick date and time Test"
 msgstr "Pick date and time Test"
 
@@ -6810,7 +6836,7 @@ msgid "Please select an existing contact or provide details to create a new one"
 msgstr "Please select an existing contact or provide details to create a new one"
 
 #. placeholder {0}: remainingMinutes !== 1 ? 's' : ''
-#: app/routes/customer/organization/detail/member.tsx:60
+#: app/routes/customer/organization/detail/member.tsx:64
 msgid "Please wait {remainingMinutes} more minute{0} before resending this invitation"
 msgstr "Please wait {remainingMinutes} more minute{0} before resending this invitation"
 
@@ -7296,7 +7322,7 @@ msgid "Reinstate authority"
 msgstr "Reinstate authority"
 
 #: app/features/user/components/user-reject-dialog.tsx:29
-#: app/routes/customer/user/index.tsx:83
+#: app/routes/customer/user/index.tsx:90
 msgid "Reject"
 msgstr "Reject"
 
@@ -7380,9 +7406,14 @@ msgstr "Requesting a TLS certificate from the certificate authority"
 msgid "Required"
 msgstr "Required"
 
-#: app/routes/customer/organization/detail/member.tsx:49
+#: app/routes/customer/organization/detail/member.tsx:55
+#: app/routes/customer/organization/detail/member.tsx:243
 msgid "Resend"
 msgstr "Resend"
+
+#: app/routes/customer/organization/detail/member.tsx:237
+msgid "Resend invitation"
+msgstr "Resend invitation"
 
 #: app/features/contact/components/contact-about-card.tsx:39
 #: app/features/quota/components/create-grant-dialog.tsx:101
@@ -7496,8 +7527,8 @@ msgstr "Risk score: 0 = low risk, 100 = high risk"
 #: app/features/activity/components/activity-list.tsx:395
 #: app/features/activity/components/activity-list.tsx:494
 #: app/features/organization/components/org-members-preview-card.tsx:71
-#: app/routes/customer/organization/detail/member.tsx:141
-#: app/routes/customer/organization/detail/member.tsx:185
+#: app/routes/customer/organization/detail/member.tsx:140
+#: app/routes/customer/organization/detail/member.tsx:187
 msgid "Role"
 msgstr "Role"
 
@@ -7538,15 +7569,15 @@ msgstr "Save draft"
 msgid "Saved {saved}."
 msgstr "Saved {saved}."
 
-#: app/routes/customer/user/index.tsx:251
+#: app/routes/customer/user/index.tsx:250
 msgid "Schedule At"
 msgstr "Schedule At"
 
-#: app/routes/customer/user/index.tsx:194
+#: app/routes/customer/user/index.tsx:193
 msgid "Schedule date and time is required"
 msgstr "Schedule date and time is required"
 
-#: app/routes/customer/user/index.tsx:248
+#: app/routes/customer/user/index.tsx:247
 msgid "Schedule invitation to be sent at specific time"
 msgstr "Schedule invitation to be sent at specific time"
 
@@ -7675,7 +7706,7 @@ msgid "Search is temporarily unavailable. Please try again."
 msgstr "Search is temporarily unavailable. Please try again."
 
 #: app/routes/admin/group/detail/member.tsx:214
-#: app/routes/customer/organization/detail/member.tsx:170
+#: app/routes/customer/organization/detail/member.tsx:172
 #: app/routes/marketing/contact-group/detail/member.tsx:392
 msgid "Search members..."
 msgstr "Search members..."
@@ -7762,7 +7793,7 @@ msgstr "Search users, organizations, and projects"
 msgid "Search users, organizations, projects, domains…"
 msgstr "Search users, organizations, projects, domains…"
 
-#: app/routes/customer/user/index.tsx:292
+#: app/routes/customer/user/index.tsx:306
 msgid "Search users..."
 msgstr "Search users..."
 
@@ -9240,7 +9271,7 @@ msgstr "User"
 msgid "User deleted successfully"
 msgstr "User deleted successfully"
 
-#: app/routes/customer/user/index.tsx:232
+#: app/routes/customer/user/index.tsx:231
 msgid "User invited successfully"
 msgstr "User invited successfully"
 
