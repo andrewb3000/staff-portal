@@ -20,9 +20,16 @@ import {
   summarizeInvoice,
   summarizeInvoiceTotals,
   summarizeOffer,
+  summarizeOrganizationOverview,
   summarizeUsage,
   type BillingAccountBalance,
 } from './billing-summaries';
+import {
+  findOrganizations,
+  listOrganizationMembers,
+  toOrganizationResult,
+  type OrganizationResult,
+} from './customer-tools';
 import { projectDisplayName } from './display-name';
 import {
   isInvoiceWriterReady,
@@ -164,6 +171,50 @@ function isWholeList(result: { metadata?: { continue?: string } }): boolean {
 /** Most activity entries one call returns, and how far back the feed looks. */
 const MAX_ACTIVITY_LIMIT = 50;
 const ACTIVITY_RANGE = 'now-30d';
+
+/** How far back the organization overview's billing activity looks. */
+const OVERVIEW_ACTIVITY_RANGE = 'now-7d';
+/** Most billing activity entries the overview lists. */
+const OVERVIEW_ACTIVITY_LIMIT = 25;
+/** Most members the overview lists. */
+const MAX_OVERVIEW_MEMBERS = 25;
+/** Most billing accounts findBillingAccounts returns. */
+const MAX_FOUND_ACCOUNTS = 25;
+
+/** Which of an account's fields matched a findBillingAccounts query. */
+type AccountMatchField =
+  'name' | 'displayName' | 'businessName' | 'contactEmail' | 'contactName' | 'organization';
+
+const accountMatchFields = (
+  account: ComMiloapisBillingV1Alpha1BillingAccount,
+  query: string
+): { field: AccountMatchField; value: string }[] => {
+  const contact = account.spec?.contactInfo;
+  const fields: { field: AccountMatchField; value: string | undefined }[] = [
+    { field: 'name', value: account.metadata?.name },
+    { field: 'displayName', value: getBillingAccountDisplayName(account) },
+    { field: 'businessName', value: contact?.businessName },
+    { field: 'contactEmail', value: contact?.email },
+    { field: 'contactName', value: contact?.name },
+  ];
+  return fields
+    .filter((f): f is { field: AccountMatchField; value: string } =>
+      Boolean(f.value?.toLowerCase().includes(query))
+    )
+    .map((f) => ({ field: f.field, value: f.value.toLowerCase() }));
+};
+
+/** 0 for an exact match, 1 for a prefix, 2 for anywhere in a field, 3 for its org only. */
+const matchRank = (matches: { value: string }[], query: string): number =>
+  matches.length === 0
+    ? 3
+    : Math.min(...matches.map((m) => (m.value === query ? 0 : m.value.startsWith(query) ? 1 : 2)));
+
+/** A list result's items, or its error. */
+const listOrError = <T>(result: any): { items: T[] } | { error: string } =>
+  result?.error
+    ? { error: result.error }
+    : { items: filterNotDeleting((result?.items ?? []) as any[]) as T[] };
 
 function isActiveBinding(binding: ComMiloapisBillingV1Alpha1BillingAccountBinding): boolean {
   return !binding.status?.phase || binding.status.phase === 'Active';
@@ -1098,6 +1149,224 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
           url: billingAccountName
             ? billingAccountRoutes.activity(name, billingAccountName)
             : orgRoutes.activity.root(name),
+        };
+      },
+    }),
+
+    findBillingAccounts: tool({
+      description:
+        'Find billing accounts across the whole platform by account name, display name, business' +
+        ' name, contact email or contact name, or by the name of the organization that owns them' +
+        ' (partial and case-insensitive). Each result names its organization, so the per-account' +
+        ' billing tools can be called next. Use when the operator names a company, a customer or an' +
+        " account and the organization isn't known.",
+      inputSchema: z.object({
+        query: z
+          .string()
+          .min(2)
+          .describe('Account or business name, contact email or name, or organization name'),
+      }),
+      execute: async ({ query }: { query: string }) => {
+        const q = query.trim().toLowerCase();
+        const [accountsResult, orgsResult] = await Promise.all([
+          datumListAll(`${BILLING_ROOT}/billingaccounts?limit=500`, accessToken),
+          findOrganizations(query, accessToken),
+        ]);
+        if ('error' in accountsResult) return accountsResult;
+
+        const orgs = new Map<string, OrganizationResult>(
+          'error' in orgsResult ? [] : orgsResult.results.map((org) => [org.name, org])
+        );
+        const matched = filterNotDeleting(
+          accountsResult.items as ComMiloapisBillingV1Alpha1BillingAccount[]
+        )
+          .map((account) => {
+            const orgName = orgNameFromNamespace(account.metadata?.namespace);
+            const matches = accountMatchFields(account, q);
+            const org = orgs.get(orgName);
+            return { account, orgName, org, matches, rank: matchRank(matches, q) };
+          })
+          .filter(({ matches, org }) => matches.length > 0 || org)
+          .sort((a, b) => a.rank - b.rank);
+
+        return {
+          results: matched
+            .slice(0, MAX_FOUND_ACCOUNTS)
+            .map(({ account, orgName, org, matches }) => ({
+              ...sanitizeBillingAccountSummary(
+                account,
+                account.status?.linkedProjectsCount ?? 0,
+                orgName
+              ),
+              businessName: account.spec?.contactInfo?.businessName ?? null,
+              contactEmail: account.spec?.contactInfo?.email ?? null,
+              orgDisplayName: org?.displayName ?? null,
+              orgUrl: orgRoutes.detail(orgName),
+              matchedOn: [
+                ...matches.map((m) => m.field),
+                ...(org ? (['organization'] as const) : []),
+              ],
+            })),
+          moreResults: Math.max(0, matched.length - MAX_FOUND_ACCOUNTS),
+          // The organization search failed, so accounts matching only by their org are missing.
+          ...('error' in orgsResult ? { organizationSearchError: orgsResult.error } : {}),
+          // Stopped paging before the end of the platform's billing accounts.
+          truncatedList: accountsResult.truncated,
+          query,
+        };
+      },
+    }),
+
+    getOrganizationOverview: tool({
+      description:
+        'Get everything about one organization in a single call: who it is (display name, company,' +
+        ' type, onboarding), its members, its projects and which billing account funds each, every' +
+        ' billing account that is not archived with its standing, offer or contract and what needs' +
+        ' attention, the last 7 days of billing activity, and `needsAction`: what staff should act' +
+        ' on, most urgent first. Use for "tell me about <org>", "what\'s going on with <org>" and' +
+        ' "what needs doing for <org>". Find the organization with searchOrganizations first.',
+      inputSchema: z.object({
+        orgName: z.string().describe('The organization resource name'),
+      }),
+      execute: async ({ orgName }: { orgName: string }) => {
+        const name = normalizeOrgName(orgName);
+        const [
+          orgResult,
+          membersResult,
+          projectsResult,
+          accountsResult,
+          bindingsResult,
+          paymentMethodsResult,
+          entitlementsResult,
+          invoicesResult,
+          activityResult,
+        ] = await Promise.all([
+          datumGet(
+            `/apis/resourcemanager.miloapis.com/v1alpha1/organizations/${name}`,
+            accessToken
+          ),
+          listOrganizationMembers(name, accessToken),
+          datumGet(
+            `${orgControlPlanePath(name)}/apis/resourcemanager.miloapis.com/v1alpha1/projects`,
+            accessToken
+          ),
+          datumGet(orgBillingPath(name, 'billingaccounts'), accessToken),
+          datumGet(orgBillingPath(name, 'billingaccountbindings'), accessToken),
+          datumGet(orgBillingPath(name, 'paymentmethods'), accessToken),
+          datumGet(orgBillingPath(name, 'billingentitlements'), accessToken),
+          datumGet(orgBillingPath(name, 'invoices?limit=500'), accessToken),
+          datumPost(
+            `${orgControlPlanePath(name)}/apis/activity.miloapis.com/v1alpha1/activityqueries`,
+            {
+              apiVersion: 'activity.miloapis.com/v1alpha1',
+              kind: 'ActivityQuery',
+              spec: {
+                startTime: OVERVIEW_ACTIVITY_RANGE,
+                endTime: 'now',
+                limit: OVERVIEW_ACTIVITY_LIMIT,
+                filter: billingActivityFilter(name),
+              },
+            },
+            accessToken
+          ),
+        ]);
+        // Without the organization there's nothing to give an overview of.
+        if (orgResult.error) return orgResult;
+
+        const projects = listOrError<any>(projectsResult);
+        const accounts = listOrError<ComMiloapisBillingV1Alpha1BillingAccount>(accountsResult);
+        const entitlements = listOrError<BillingEntitlement>(entitlementsResult);
+
+        const projectList =
+          'items' in projects
+            ? projects.items.map((p) => ({
+                name: (p.metadata?.name ?? '') as string,
+                displayName: projectDisplayName(p.metadata),
+              }))
+            : undefined;
+
+        const offerNames = [
+          ...new Set(
+            ('items' in entitlements ? entitlements.items : [])
+              .map((e) => e.spec?.offerRef?.name)
+              .filter((offer): offer is string => Boolean(offer))
+          ),
+        ];
+        const offerResults = await Promise.all(
+          offerNames.map((offer) => datumGet(`${BILLING_ROOT}/offers/${offer}`, accessToken))
+        );
+        const offers = new Map<string, ComMiloapisBillingV1Alpha1Offer>(
+          offerNames.flatMap((offer, i) =>
+            offerResults[i]?.error ? [] : [[offer, offerResults[i]]]
+          )
+        );
+
+        const overview =
+          'items' in accounts
+            ? summarizeOrganizationOverview({
+                orgName: name,
+                accounts: accounts.items,
+                bindings: bindingsResult.error ? undefined : itemsOrNone(bindingsResult),
+                paymentMethods: paymentMethodsResult.error
+                  ? undefined
+                  : itemsOrNone<ComMiloapisBillingV1Alpha1PaymentMethod>(paymentMethodsResult),
+                entitlements: 'items' in entitlements ? entitlements.items : undefined,
+                offers,
+                invoices: invoicesResult.error ? undefined : liveInvoices(invoicesResult.items),
+                projects: projectList,
+                paymentMethodsComplete:
+                  !paymentMethodsResult.error && isWholeList(paymentMethodsResult),
+                entitlementsComplete: !entitlementsResult.error && isWholeList(entitlementsResult),
+                invoicesComplete: !invoicesResult.error && isWholeList(invoicesResult),
+                now: new Date(),
+              })
+            : null;
+
+        const activityCursor: string | undefined = activityResult.status?.continue || undefined;
+        return {
+          organization: {
+            ...toOrganizationResult(orgResult),
+            contactEmail: orgResult.spec?.contactInfo?.email ?? null,
+            createdAt: orgResult.metadata?.creationTimestamp ?? null,
+          },
+          members:
+            'error' in membersResult
+              ? { error: membersResult.error }
+              : {
+                  items: membersResult.members.slice(0, MAX_OVERVIEW_MEMBERS),
+                  moreMembers: Math.max(0, membersResult.members.length - MAX_OVERVIEW_MEMBERS),
+                },
+          projects: projectList
+            ? {
+                items:
+                  overview?.projects ??
+                  projectList.map((p) => ({
+                    ...p,
+                    url: `/customers/projects/${encodeURIComponent(p.name)}`,
+                  })),
+              }
+            : { error: 'error' in projects ? projects.error : 'unknown' },
+          billing: overview
+            ? {
+                accounts: overview.billingAccounts,
+                archivedAccountCount: overview.archivedAccountCount,
+                unboundProjectCount: overview.unboundProjectCount,
+                notChecked: overview.notChecked,
+              }
+            : { error: 'error' in accounts ? accounts.error : 'unknown' },
+          needsAction: overview?.needsAction ?? null,
+          billingActivity: activityResult.error
+            ? { error: activityResult.error }
+            : {
+                window: '7d',
+                activities: (
+                  (activityResult.status?.results ??
+                    []) as ComMiloapisGoActivityPkgApisActivityV1Alpha1Activity[]
+                ).map(summarizeBillingActivity),
+                hasMore: Boolean(activityCursor),
+                url: orgRoutes.activity.root(name),
+              },
+          url: orgRoutes.detail(name),
         };
       },
     }),

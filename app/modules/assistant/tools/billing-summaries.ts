@@ -55,9 +55,12 @@ import {
   buildOrganizationNamespace,
   describeServicePricingRates,
   formatChargeTypes,
+  getActiveBindingsForAccount,
+  getActiveProjectBinding,
   getBillingAccountDisplayName,
   getEffectiveNetDays,
   getOfferDisplayName,
+  getPaymentMethodsForAccount,
   getStripeInvoiceNumber,
   isStaleInvoice,
   orgNameFromNamespace,
@@ -72,6 +75,7 @@ import { billingAccountRoutes, offerRoutes } from '@/utils/config/routes.config'
 import { DAY_MS } from '@/utils/helpers/time.helper';
 import type { ComMiloapisGoActivityPkgApisActivityV1Alpha1Activity } from '@openapi/activity.miloapis.com/v1alpha1';
 import type {
+  ComMiloapisBillingV1Alpha1BillingAccountBinding,
   ComMiloapisBillingV1Alpha1BillingArrangement,
   ComMiloapisBillingV1Alpha1CreditGrant,
   ComMiloapisBillingV1Alpha1Offer,
@@ -1201,6 +1205,170 @@ export function summarizeFleetAttention({
     notChecked,
     // Finding nothing in some of the invoices isn't a pass.
     invoicesComplete,
+  };
+}
+
+/** A project of an organization, as the overview reads it. */
+export interface OverviewProject {
+  name: string;
+  displayName: string;
+}
+
+/**
+ * Something an operator should act on in an organization: an account's
+ * attention issue, or a gap the overview finds itself.
+ */
+export type OverviewAction =
+  | (AttentionIssue & { billingAccountName: string; billingAccountUrl: string })
+  | { key: 'noBillingAccount'; severity: 'warning'; projectCount: number }
+  | { key: 'projectsWithoutBillingAccount'; severity: 'warning'; projects: string[] };
+
+/** Most projects named in one projectsWithoutBillingAccount action. */
+const MAX_UNBOUND_PROJECT_NAMES = 10;
+
+const actionPastDue = (action: OverviewAction) =>
+  action.key === 'invoicePastDue' ? action.amount : 0;
+
+const byUrgency = (a: OverviewAction, b: OverviewAction) =>
+  SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || actionPastDue(b) - actionPastDue(a);
+
+/**
+ * One organization's billing at a glance: each account that isn't archived
+ * with its standing, offer or contract and attention issues, which account
+ * funds each project, and a list of what needs doing, most urgent first.
+ *
+ * The account checks are the billing account dashboard's (as getBillingAccount
+ * runs them). A list that couldn't be read is passed as undefined, and a
+ * list that stopped before its end says so, so the checks it feeds are left
+ * in `notChecked` instead of passing or failing.
+ */
+export function summarizeOrganizationOverview({
+  orgName,
+  accounts,
+  bindings,
+  paymentMethods,
+  entitlements,
+  offers,
+  invoices,
+  projects,
+  paymentMethodsComplete = true,
+  entitlementsComplete = true,
+  invoicesComplete = true,
+  now,
+}: {
+  orgName: string;
+  accounts: BillingAccount[];
+  /** Undefined when the bindings couldn't be read. */
+  bindings?: ComMiloapisBillingV1Alpha1BillingAccountBinding[];
+  paymentMethods?: PaymentMethod[];
+  entitlements?: BillingEntitlement[];
+  /** The offers the entitlements point at, by name. */
+  offers: ReadonlyMap<string, ComMiloapisBillingV1Alpha1Offer>;
+  invoices?: Invoice[];
+  /** Undefined when the projects couldn't be read. */
+  projects?: OverviewProject[];
+  paymentMethodsComplete?: boolean;
+  entitlementsComplete?: boolean;
+  invoicesComplete?: boolean;
+  now: Date;
+}) {
+  const live = accounts.filter((account) => account.status?.phase !== 'Archived');
+
+  const billingAccounts = live.map((account) => {
+    const name = account.metadata?.name ?? '';
+    const entitlement = entitlements?.find((e) => e.spec?.billingAccountRef?.name === name);
+    const offerName = entitlement?.spec?.offerRef?.name;
+    const attention = summarizeAccountAttention({
+      account,
+      invoices: invoices
+        ?.filter((invoice) => !isStaleInvoice(invoice))
+        .filter((invoice) => invoice.spec?.billingAccountRef?.name === name),
+      paymentMethods: paymentMethods
+        ? confirmedPaymentMethods(
+            account,
+            getPaymentMethodsForAccount(paymentMethods, name),
+            paymentMethodsComplete
+          )
+        : undefined,
+      entitlement: entitlements
+        ? confirmedEntitlement(entitlement, entitlementsComplete)
+        : undefined,
+      invoicesComplete,
+      now,
+    });
+    return {
+      name,
+      displayName: getBillingAccountDisplayName(account),
+      phase: account.status?.phase ?? 'Provisioning',
+      currencyCode: account.spec?.currencyCode ?? 'USD',
+      linkedProjectCount: bindings
+        ? getActiveBindingsForAccount(bindings, name).length
+        : (account.status?.linkedProjectsCount ?? 0),
+      standing: summarizeAccountStanding(account),
+      offer: summarizeEntitlement(
+        entitlement,
+        (offerName && offers.get(offerName)) || null,
+        account,
+        now
+      ),
+      issues: attention.issues,
+      notChecked: attention.notChecked,
+      url: billingAccountRoutes.detail(orgName, name),
+    };
+  });
+
+  const displayNames = new Map(billingAccounts.map((a) => [a.name, a.displayName]));
+  const projectRows = projects?.map((project) => {
+    const accountName = bindings
+      ? (getActiveProjectBinding(bindings, project.name)?.spec?.billingAccountRef?.name ?? null)
+      : undefined;
+    return {
+      name: project.name,
+      displayName: project.displayName,
+      // undefined: the bindings couldn't be read, so it isn't known.
+      billingAccountName: accountName,
+      billingAccountDisplayName: accountName ? (displayNames.get(accountName) ?? null) : null,
+      url: `/customers/projects/${encodeURIComponent(project.name)}`,
+    };
+  });
+
+  const unbound = (projectRows ?? []).filter((project) => project.billingAccountName === null);
+  const gaps: OverviewAction[] =
+    projects && projects.length > 0 && live.length === 0
+      ? [{ key: 'noBillingAccount', severity: 'warning', projectCount: projects.length }]
+      : unbound.length > 0
+        ? [
+            {
+              key: 'projectsWithoutBillingAccount',
+              severity: 'warning',
+              projects: unbound.slice(0, MAX_UNBOUND_PROJECT_NAMES).map((p) => p.name),
+            },
+          ]
+        : [];
+
+  const needsAction: OverviewAction[] = [
+    ...billingAccounts.flatMap((account) =>
+      account.issues.map((issue) => ({
+        ...issue,
+        billingAccountName: account.name,
+        billingAccountUrl: account.url,
+      }))
+    ),
+    ...gaps,
+  ].sort(byUrgency);
+
+  return {
+    billingAccounts,
+    archivedAccountCount: accounts.length - live.length,
+    projects: projectRows ?? null,
+    unboundProjectCount: unbound.length,
+    needsAction,
+    // Whole checks that couldn't run for the organization: which accounts
+    // fund which projects needs the bindings and the projects.
+    notChecked: [
+      ...(bindings ? [] : (['projectBindings'] as const)),
+      ...(projects ? [] : (['projects'] as const)),
+    ],
   };
 }
 

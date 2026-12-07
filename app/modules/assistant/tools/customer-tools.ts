@@ -140,6 +140,23 @@ async function toMember(membership: any, token: string) {
   };
 }
 
+export type OrganizationMember = Awaited<ReturnType<typeof toMember>>;
+
+/** An organization's members, each with their user's email, name and roles. */
+export async function listOrganizationMembers(
+  orgName: string,
+  token: string
+): Promise<{ members: OrganizationMember[] } | { error: string }> {
+  const name = stripPrefix(orgName, 'organizations/');
+  const result = await datumGet(
+    `${RESOURCE_MANAGER}/organizations/${name}/control-plane/apis/resourcemanager.miloapis.com/v1alpha1/organizationmemberships`,
+    token
+  );
+  if (result?.error) return { error: result.error };
+  const items: any[] = Array.isArray(result?.items) ? result.items : [];
+  return { members: await Promise.all(items.map((m) => toMember(m, token))) };
+}
+
 export function createCustomerTools({ accessToken }: CustomerToolDeps) {
   return {
     searchUsers: tool({
@@ -348,16 +365,8 @@ export function createCustomerTools({ accessToken }: CustomerToolDeps) {
       inputSchema: z.object({
         orgName: z.string().describe('The organization resource name'),
       }),
-      execute: async ({ orgName }: { orgName: string }) => {
-        const name = stripPrefix(orgName, 'organizations/');
-        const result = await datumGet(
-          `${RESOURCE_MANAGER}/organizations/${name}/control-plane/apis/resourcemanager.miloapis.com/v1alpha1/organizationmemberships`,
-          accessToken
-        );
-        if (result.error) return result;
-        const items: any[] = Array.isArray(result?.items) ? result.items : [];
-        return { members: await Promise.all(items.map((m) => toMember(m, accessToken))) };
-      },
+      execute: async ({ orgName }: { orgName: string }) =>
+        listOrganizationMembers(orgName, accessToken),
     }),
 
     listUserOrganizations: tool({
