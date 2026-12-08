@@ -7,9 +7,8 @@ import { toastUnreportedError } from '@/components/error/toast-unreported-error'
 import { PageHeader } from '@/components/page-header';
 import {
   DefaultOfferHeaderActions,
-  OfferDiscountsFields,
   OfferIncludedPricingList,
-  ServicePricingChecklist,
+  OfferPricingTable,
   useDefaultOfferControl,
 } from '@/features/billing';
 import { isContractResource } from '@/features/billing/lib/contract';
@@ -17,17 +16,16 @@ import {
   buildOfferDiscountSpec,
   isOfferDiscountFormValid,
   offerDiscountFormFromSpec,
-  withoutOverride,
-  type OfferDiscountFormValues,
 } from '@/features/billing/lib/offer-discounts';
 import {
-  CHARGE_TYPES,
+  chargeTypesForPricings,
+  type OfferItemsFormValues,
+} from '@/features/billing/lib/offer-form';
+import {
   DEFAULT_SERVICE_PRICING_NAMESPACE,
-  formatChargeType,
   formatChargeTypes,
   formatLaunchStage,
   getOfferDisplayName,
-  type ChargeType,
 } from '@/features/billing/utils';
 import { SectionCard } from '@/features/milo';
 import {
@@ -82,29 +80,18 @@ function DraftConfigEditor({
   const offerName = offer.metadata?.name ?? '';
   const displayName = getOfferDisplayName(offer);
   const updateDraftMutation = useUpdateDraftOfferMutation();
-  const [chargeTypes, setChargeTypes] = useState<ChargeType[]>(
-    () => (offer.spec?.chargeTypes ?? []) as ChargeType[]
-  );
-  const [servicePricingNames, setServicePricingNames] = useState<string[]>(() =>
-    (offer.spec?.servicePricingRefs ?? []).map((ref) => ref.name)
-  );
-  const [discounts, setDiscounts] = useState<OfferDiscountFormValues>(() =>
-    offerDiscountFormFromSpec(offer.spec)
-  );
-
-  const togglePricing = (name: string, next: boolean) => {
-    setServicePricingNames((current) =>
-      next ? [...current, name] : current.filter((n) => n !== name)
-    );
-    if (!next) setDiscounts((current) => withoutOverride(current, name));
-  };
+  // Every ref is kept, in the catalog or not, so saving doesn't drop one.
+  const [items, setItems] = useState<OfferItemsFormValues>(() => ({
+    servicePricingNames: (offer.spec?.servicePricingRefs ?? []).map((ref) => ref.name),
+    discounts: offerDiscountFormFromSpec(offer.spec),
+  }));
 
   const handleSaveDraft = async () => {
-    if (chargeTypes.length === 0 || servicePricingNames.length === 0) {
-      toast.error(t`Charge types and ServicePricings are required`);
+    if (items.servicePricingNames.length === 0) {
+      toast.error(t`Tick at least one service pricing`);
       return;
     }
-    if (!isOfferDiscountFormValid(discounts, servicePricingNames)) {
+    if (!isOfferDiscountFormValid(items.discounts, items.servicePricingNames)) {
       toast.error(t`Fix the discounts before saving`);
       return;
     }
@@ -112,10 +99,11 @@ function DraftConfigEditor({
       await updateDraftMutation.mutateAsync({
         name: offerName,
         displayName,
-        chargeTypes,
+        // An Offer lists the charge types of what it includes.
+        chargeTypes: chargeTypesForPricings(pricings, items.servicePricingNames),
         ...buildOfferDiscountSpec(
-          discounts,
-          servicePricingNames.map((name) => ({
+          items.discounts,
+          items.servicePricingNames.map((name) => ({
             name,
             namespace: DEFAULT_SERVICE_PRICING_NAMESPACE,
           }))
@@ -141,55 +129,14 @@ function DraftConfigEditor({
         </Button>
       }
       contentClassName="pt-3">
-      <Row type="flex" gutter={[20, 20]}>
-        <Col span={24} lg={8}>
-          <Text size="sm" weight="medium" className="mb-2">
-            <Trans>Charge types</Trans>
-          </Text>
-          <div className="flex flex-col gap-1.5">
-            {CHARGE_TYPES.map((chargeType) => (
-              <label key={chargeType} className="flex items-center gap-2 text-sm">
-                <Checkbox
-                  checked={chargeTypes.includes(chargeType)}
-                  onCheckedChange={(next) =>
-                    setChargeTypes((current) =>
-                      next ? [...current, chargeType] : current.filter((c) => c !== chargeType)
-                    )
-                  }
-                />
-                {formatChargeType(chargeType)}
-              </label>
-            ))}
-          </div>
-        </Col>
-        <Col span={24} lg={16}>
-          <Text size="sm" weight="medium" className="mb-2">
-            <Trans>Service pricing refs</Trans>
-            <span className="text-muted-foreground ml-1 font-normal">
-              ({servicePricingNames.length})
-            </span>
-          </Text>
-          <ServicePricingChecklist
-            pricings={pricings}
-            selectedNames={servicePricingNames}
-            onToggle={togglePricing}
-            isLoading={pricingsLoading}
-            isError={pricingsError}
-            errorMessage={pricingsErrorMessage}
-          />
-        </Col>
-      </Row>
-      <div className="mt-5 border-t pt-4">
-        <Text size="sm" weight="medium" className="mb-3">
-          <Trans>Discounts</Trans>
-        </Text>
-        <OfferDiscountsFields
-          value={discounts}
-          onChange={setDiscounts}
-          pricings={pricings}
-          selectedNames={servicePricingNames}
-        />
-      </div>
+      <OfferPricingTable
+        pricings={pricings}
+        value={items}
+        onChange={setItems}
+        isLoading={pricingsLoading}
+        isError={pricingsError}
+        errorMessage={pricingsErrorMessage}
+      />
     </SectionCard>
   );
 }
