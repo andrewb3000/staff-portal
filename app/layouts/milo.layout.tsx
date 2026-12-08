@@ -4,7 +4,7 @@ import { MiloShell } from '@/features/milo';
 import { useEnv } from '@/hooks';
 import { requireStaffUser } from '@/modules/auth/require-staff.server';
 import { AppProvider } from '@/providers/app.provider';
-import { metaObject } from '@/utils/helpers';
+import { metaObject, revalidateOnParamChange } from '@/utils/helpers';
 import { SidebarProvider } from '@datum-cloud/datum-ui/sidebar';
 import { TaskQueueProvider } from '@datum-cloud/datum-ui/task-queue';
 import { data, useLoaderData } from 'react-router';
@@ -16,6 +16,9 @@ export const meta: Route.MetaFunction = () => {
 export async function loader({ request, url }: Route.LoaderArgs) {
   return data(await requireStaffUser(request, url));
 }
+
+// Staff user is resolved once per document load; skip it on client navigation.
+export const shouldRevalidate = revalidateOnParamChange();
 
 export default function MiloLayout() {
   const data = useLoaderData<typeof loader>();

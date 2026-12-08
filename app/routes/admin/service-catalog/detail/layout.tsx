@@ -11,6 +11,7 @@ import { type PublicPlugin } from '@/modules/plugins/types';
 import { serviceDetailQuery } from '@/resources/request/server';
 import { ENTITY_ICONS, TAB_ICONS } from '@/utils/config/icons.config';
 import { serviceCatalogRoutes } from '@/utils/config/routes.config';
+import { revalidateOnParamChange } from '@/utils/helpers';
 import { ComMiloapisServicesV1Alpha1Service } from '@openapi/services.miloapis.com/v1alpha1';
 import { Blocks, CheckSquare, Info, Users } from 'lucide-react';
 import { useLoaderData } from 'react-router';
@@ -118,6 +119,9 @@ export const loader = async ({ params, request }: Route.LoaderArgs) => {
 
   return { service, plugins };
 };
+
+// Tab switches and search-param changes keep the same entity: don't reload it.
+export const shouldRevalidate = revalidateOnParamChange(['name']);
 
 export default function ServiceDetailLayout() {
   const { service } = useLoaderData<typeof loader>();

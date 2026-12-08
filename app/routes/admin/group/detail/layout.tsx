@@ -4,6 +4,7 @@ import { authenticator } from '@/modules/auth';
 import { groupDetailQuery } from '@/resources/request/server';
 import { ENTITY_ICONS, TAB_ICONS } from '@/utils/config/icons.config';
 import { groupRoutes } from '@/utils/config/routes.config';
+import { revalidateOnParamChange } from '@/utils/helpers';
 import { ComMiloapisIamV1Alpha1Group } from '@openapi/iam.miloapis.com/v1alpha1';
 import { useLoaderData } from 'react-router';
 
@@ -58,6 +59,9 @@ export const loader = async ({ params, request }: Route.LoaderArgs) => {
 
   return data;
 };
+
+// Tab switches and search-param changes keep the same entity: don't reload it.
+export const shouldRevalidate = revalidateOnParamChange(['namespace', 'groupName']);
 
 export default function Layout() {
   const data = useLoaderData<typeof loader>();

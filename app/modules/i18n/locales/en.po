@@ -2104,7 +2104,7 @@ msgstr "City is too long (128 characters max)"
 msgid "Classification"
 msgstr "Classification"
 
-#: app/routes/customer/project/detail/layout.tsx:171
+#: app/routes/customer/project/detail/layout.tsx:175
 msgid "Cleanup finished and the project is no longer available."
 msgstr "Cleanup finished and the project is no longer available."
 
@@ -2776,7 +2776,7 @@ msgid "Customer rates"
 msgstr "Customer rates"
 
 #: app/routes/customer/layout.tsx:7
-#: app/routes/customer/project/detail/layout.tsx:122
+#: app/routes/customer/project/detail/layout.tsx:123
 msgid "Customers"
 msgstr "Customers"
 
@@ -4114,7 +4114,7 @@ msgstr "Full Name"
 msgid "Full response from the provider"
 msgstr "Full response from the provider"
 
-#: app/routes/customer/organization/detail/layout.tsx:145
+#: app/routes/customer/organization/detail/layout.tsx:149
 #: app/routes/customer/organization/index.tsx:83
 msgid "Fully onboarded"
 msgstr "Fully onboarded"
@@ -6226,7 +6226,7 @@ msgstr "Oldest first ↑"
 msgid "Onboarding"
 msgstr "Onboarding"
 
-#: app/routes/customer/organization/detail/layout.tsx:148
+#: app/routes/customer/organization/detail/layout.tsx:152
 #: app/routes/customer/organization/index.tsx:84
 msgid "Onboarding incomplete"
 msgstr "Onboarding incomplete"
@@ -6397,7 +6397,7 @@ msgstr "organizations"
 #: app/routes/customer/breadcrumb-switchers.tsx:14
 #: app/routes/customer/organization/index.tsx:30
 #: app/routes/customer/organization/layout.tsx:8
-#: app/routes/customer/project/detail/layout.tsx:123
+#: app/routes/customer/project/detail/layout.tsx:124
 #: app/routes/customer/user/detail/organization.tsx:18
 msgid "Organizations"
 msgstr "Organizations"
@@ -7004,7 +7004,7 @@ msgstr "Programming DNS records for this hostname"
 msgid "Project"
 msgstr "Project"
 
-#: app/routes/customer/project/detail/layout.tsx:170
+#: app/routes/customer/project/detail/layout.tsx:174
 msgid "Project deleted"
 msgstr "Project deleted"
 
@@ -7019,7 +7019,7 @@ msgstr "Project suspended"
 #: app/features/organization/components/org-projects-card.tsx:142
 #: app/routes/customer/breadcrumb-switchers.tsx:15
 #: app/routes/customer/organization/detail/project.tsx:22
-#: app/routes/customer/project/detail/layout.tsx:129
+#: app/routes/customer/project/detail/layout.tsx:130
 #: app/routes/customer/project/index.tsx:27
 #: app/routes/customer/project/layout.tsx:8
 msgid "Projects"
@@ -9344,8 +9344,8 @@ msgstr "View evaluation"
 msgid "View Evaluation"
 msgstr "View Evaluation"
 
-#: app/routes/customer/organization/detail/layout.tsx:166
-#: app/routes/customer/project/detail/layout.tsx:228
+#: app/routes/customer/organization/detail/layout.tsx:170
+#: app/routes/customer/project/detail/layout.tsx:232
 msgid "View in Cloud Portal"
 msgstr "View in Cloud Portal"
 

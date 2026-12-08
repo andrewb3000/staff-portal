@@ -4,6 +4,7 @@ import { authenticator } from '@/modules/auth';
 import { contactGroupDetailQuery } from '@/resources/request/server';
 import { ENTITY_ICONS, TAB_ICONS } from '@/utils/config/icons.config';
 import { contactGroupRoutes } from '@/utils/config/routes.config';
+import { revalidateOnParamChange } from '@/utils/helpers';
 import { ComMiloapisNotificationV1Alpha1ContactGroup } from '@openapi/notification.miloapis.com/v1alpha1';
 import { useLoaderData } from 'react-router';
 
@@ -51,6 +52,9 @@ export const loader = async ({ params, request }: Route.LoaderArgs) => {
 
   return data;
 };
+
+// Tab switches and search-param changes keep the same entity: don't reload it.
+export const shouldRevalidate = revalidateOnParamChange(['contactGroupName']);
 
 export default function Layout() {
   const data = useLoaderData<typeof loader>();
