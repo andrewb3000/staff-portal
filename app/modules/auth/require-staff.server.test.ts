@@ -1,5 +1,9 @@
 import { getStaffUser, staffAccessMiddleware, staffSessionContext } from './require-staff.server';
-import { clearStaffMembershipCache, STAFF_MEMBERSHIP_TTL_MS } from './staff-access.server';
+import {
+  clearStaffMembershipCache,
+  STAFF_MEMBERSHIP_TTL_MS,
+  staffMembershipForSession,
+} from './staff-access.server';
 import { authenticator } from '@/modules/auth';
 import { redirectToReauth } from '@/modules/auth/reauth.server';
 import { userDetailQuery } from '@/resources/request/server';
@@ -7,7 +11,7 @@ import { userGroupMembershipsQuery } from '@/resources/request/server/group.requ
 import { env } from '@/utils/config/env.server';
 import { AuthorizationError } from '@/utils/errors';
 import { createStaticHandler, RouterContextProvider, type MiddlewareFunction } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const STAFF_GROUP = 'staff-users';
 const TOKEN = 'access-token';
@@ -152,11 +156,11 @@ describe('staffAccessMiddleware', () => {
       expect(userDetail).not.toHaveBeenCalled();
     });
 
-    it('reuses the shared decision for the next request of the same session', async () => {
+    it('asks Milo again on every request, without reusing a decision', async () => {
       await gate('/customers/users');
       await gate('/customers/organizations');
 
-      expect(memberships).toHaveBeenCalledOnce();
+      expect(memberships).toHaveBeenCalledTimes(2);
     });
 
     it.each([
@@ -359,10 +363,6 @@ describe('staff gate on route-data requests', () => {
     projectLoader.mockReturnValue({ project: 'private project data' });
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it('returns the entity data to a staff member without running the shell loader', async () => {
     memberships.mockResolvedValue([membership(STAFF_GROUP)]);
 
@@ -382,17 +382,27 @@ describe('staff gate on route-data requests', () => {
     expect(projectLoader).not.toHaveBeenCalled();
   });
 
-  it('stops returning private data once a revoked membership expires from the shared decision', async () => {
-    vi.useFakeTimers();
+  it('denies the very next navigation after staff access is revoked', async () => {
     memberships.mockResolvedValue([membership(STAFF_GROUP)]);
     expect((await navigateTo('/customers/projects/alpha')).status).toBe(200);
 
-    // Removed from the staff group: the next decision after the TTL denies.
+    // Removed from the staff group. No cache window: the next navigation denies.
     memberships.mockResolvedValue([]);
-    vi.advanceTimersByTime(STAFF_MEMBERSHIP_TTL_MS + 1);
     projectLoader.mockClear();
 
     const res = await navigateTo('/customers/projects/beta');
+
+    expectRedirect(res, '/error/unauthorized');
+    expect(projectLoader).not.toHaveBeenCalled();
+  });
+
+  it('ignores an allow decision the API still has cached', async () => {
+    memberships.mockResolvedValue([membership(STAFF_GROUP)]);
+    // The /api/* middleware remembered "staff" for this session moments ago.
+    await staffMembershipForSession(TOKEN, USER_ID, STAFF_MEMBERSHIP_TTL_MS);
+
+    memberships.mockResolvedValue([]);
+    const res = await navigateTo('/customers/projects/alpha');
 
     expectRedirect(res, '/error/unauthorized');
     expect(projectLoader).not.toHaveBeenCalled();

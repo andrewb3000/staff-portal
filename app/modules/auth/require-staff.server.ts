@@ -1,4 +1,8 @@
-import { isStaffCheckSkipped, staffMembershipForSession } from './staff-access.server';
+import {
+  isStaffCheckSkipped,
+  PAGE_STAFF_MAX_AGE_MS,
+  staffMembershipForSession,
+} from './staff-access.server';
 import { authenticator } from '@/modules/auth';
 import { redirectToReauth } from '@/modules/auth/reauth.server';
 import { userDetailQuery } from '@/resources/request/server';
@@ -26,8 +30,9 @@ export const staffSessionContext = createContext<StaffSession>();
  * returned without a staff check on that same request.
  *
  * Throws redirect Responses for the unauthenticated, invalid-session,
- * rejected-token and non-staff cases. Membership comes from the shared staff
- * decision (`staff-access.server`), the same one the `/api/*` middleware uses.
+ * rejected-token and non-staff cases. Membership is asked of Milo on every
+ * request (`PAGE_STAFF_MAX_AGE_MS`), as the page check always did; concurrent
+ * requests of one session share the lookup.
  *
  * `url` is the normalized URL: on client navigations the raw `request` URL
  * carries `.data` and `_routes`.
@@ -54,7 +59,8 @@ export const staffAccessMiddleware: MiddlewareFunction<Response> = async (
   const skipped = isStaffCheckSkipped();
 
   if (!skipped) {
-    const membership = await staffMembershipForSession(accessToken, userId);
+    // Always a fresh answer: revoking staff access applies on the next request.
+    const membership = await staffMembershipForSession(accessToken, userId, PAGE_STAFF_MAX_AGE_MS);
     // The API refused the token although the cookie hasn't expired, so the
     // session is dead: sign in again instead of showing Access Denied.
     if (membership === 'token-rejected') {

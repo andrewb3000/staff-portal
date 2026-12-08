@@ -3,22 +3,27 @@ import { env } from '@/utils/config/env.server';
 import { createHash } from 'node:crypto';
 
 /**
- * The one staff decision for the server. The route middleware on the Milo shell
- * (`require-staff.server`) and the `/api/*` middleware (`server/middleware/auth`)
- * both ask here, so pages, route data and API calls apply the same rule.
+ * The one staff-membership lookup for the server. The route middleware on the
+ * Milo shell (`require-staff.server`) and the `/api/*` middleware
+ * (`server/middleware/auth`) both ask here, each with its own freshness rule:
  *
- * Policy: a decision is reused for `STAFF_MEMBERSHIP_TTL_MS` per access token,
- * so removing someone from the staff group takes effect within that window on
- * every private request.
+ * - Pages and route data (`PAGE_STAFF_MAX_AGE_MS`, 0): always a fresh answer
+ *   from Milo, so removing someone from the staff group takes effect on their
+ *   next page or navigation. Concurrent requests share one lookup.
+ * - `/api/*` (`STAFF_MEMBERSHIP_TTL_MS`): may reuse a decision up to 60 s old,
+ *   as before this module existed.
  */
 
-/** How long one staff-membership decision is reused before Milo is asked again. */
+/** How long the `/api/*` middleware may reuse a staff-membership decision. */
 export const STAFF_MEMBERSHIP_TTL_MS = 60_000;
+
+/** Pages and route data never reuse a decision: revocation applies on the next request. */
+export const PAGE_STAFF_MAX_AGE_MS = 0;
 
 /** Upper bound on cached decisions, so the cache can't grow without limit. */
 const STAFF_MEMBERSHIP_CACHE_MAX = 1_000;
 
-type StaffDecision = { isStaff: boolean; expiresAt: number };
+type StaffDecision = { isStaff: boolean; decidedAt: number };
 
 /** Keyed by a hash of the access token, so each session (and each refresh) has its own entry. */
 const staffDecisions = new Map<string, StaffDecision>();
@@ -31,13 +36,13 @@ const sessionKey = (accessToken: string): string =>
 
 function rememberDecision(key: string, isStaff: boolean, now: number): void {
   staffDecisions.forEach((entry, k) => {
-    if (entry.expiresAt <= now) staffDecisions.delete(k);
+    if (now - entry.decidedAt >= STAFF_MEMBERSHIP_TTL_MS) staffDecisions.delete(k);
   });
   if (staffDecisions.size >= STAFF_MEMBERSHIP_CACHE_MAX) {
     const oldest = staffDecisions.keys().next().value;
     if (oldest !== undefined) staffDecisions.delete(oldest);
   }
-  staffDecisions.set(key, { isStaff, expiresAt: now + STAFF_MEMBERSHIP_TTL_MS });
+  staffDecisions.set(key, { isStaff, decidedAt: now });
 }
 
 async function lookUpAndRemember(key: string, accessToken: string, userId: string) {
@@ -50,16 +55,21 @@ async function lookUpAndRemember(key: string, accessToken: string, userId: strin
 }
 
 /**
- * Staff membership for this session: from the cache while the decision is
- * fresh, otherwise one lookup shared by every request that asks meanwhile.
+ * Staff membership for this session. A remembered decision is used only if it
+ * is younger than `maxAgeMs`; otherwise Milo is asked, with one lookup shared by
+ * every request that asks meanwhile. Every fresh answer is remembered, so page
+ * checks also keep the API's decision current.
  */
 export async function staffMembershipForSession(
   accessToken: string,
-  userId: string
+  userId: string,
+  maxAgeMs: number
 ): Promise<StaffMembership> {
   const key = sessionKey(accessToken);
   const cached = staffDecisions.get(key);
-  if (cached && cached.expiresAt > Date.now()) return cached.isStaff ? 'staff' : 'not-staff';
+  if (cached && Date.now() - cached.decidedAt < maxAgeMs) {
+    return cached.isStaff ? 'staff' : 'not-staff';
+  }
 
   const pending = pendingLookups.get(key);
   if (pending) return pending;

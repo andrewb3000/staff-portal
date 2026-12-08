@@ -1,6 +1,10 @@
 import { assertSameOrigin } from './same-origin';
 import { authenticator } from '@/modules/auth';
-import { isStaffCheckSkipped, staffMembershipForSession } from '@/modules/auth/staff-access.server';
+import {
+  isStaffCheckSkipped,
+  STAFF_MEMBERSHIP_TTL_MS,
+  staffMembershipForSession,
+} from '@/modules/auth/staff-access.server';
 import { EnvVariables } from '@/server/iface';
 import { logApiError } from '@/server/logger';
 import { createErrorResponse } from '@/server/response';
@@ -58,10 +62,15 @@ export function authMiddleware() {
         throw new AuthenticationError('No access token available', reqId);
       }
 
-      // Same staff decision as the route middleware on the Milo shell
-      // (`staffAccessMiddleware`), including its Cypress rule.
+      // Same membership lookup and Cypress rule as the route middleware on the
+      // Milo shell (`staffAccessMiddleware`).
       if (!isStaffCheckSkipped()) {
-        const membership = await staffMembershipForSession(session.accessToken, session.sub);
+        // The API may reuse a decision for up to 60 s, as it always has.
+        const membership = await staffMembershipForSession(
+          session.accessToken,
+          session.sub,
+          STAFF_MEMBERSHIP_TTL_MS
+        );
         // A 401 AUTH_ERROR makes the axios client re-authenticate; a 403 would
         // leave a staff user with a dead token stuck on "Staff access required".
         if (membership === 'token-rejected') {
