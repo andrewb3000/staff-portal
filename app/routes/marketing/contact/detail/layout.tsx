@@ -16,6 +16,7 @@ import {
 import { ContactDetailLoaderData } from '@/routes/marketing/contact/shared';
 import { ENTITY_ICONS, TAB_ICONS } from '@/utils/config/icons.config';
 import { contactRoutes } from '@/utils/config/routes.config';
+import { revalidateOnParamChange } from '@/utils/helpers';
 import { logger } from '@/utils/logger';
 import { Avatar, AvatarFallback } from '@datum-cloud/datum-ui/avatar';
 import { ComMiloapisIamV1Alpha1User } from '@openapi/iam.miloapis.com/v1alpha1';
@@ -127,6 +128,9 @@ export const loader = async ({ params, request }: Route.LoaderArgs) => {
 const userNameOf = (user?: ComMiloapisIamV1Alpha1User): string =>
   [user?.spec?.givenName, user?.spec?.familyName].filter(Boolean).join(' ') ||
   (user?.spec?.email ?? '');
+
+// Tab switches and search-param changes keep the same entity: don't reload it.
+export const shouldRevalidate = revalidateOnParamChange(['namespace', 'contactName']);
 
 export default function Layout() {
   const data = useLoaderData<typeof loader>();

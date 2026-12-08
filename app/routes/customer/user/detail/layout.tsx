@@ -9,6 +9,7 @@ import {
 } from '@/resources/request/server';
 import { ENTITY_ICONS, TAB_ICONS } from '@/utils/config/icons.config';
 import { userRoutes } from '@/utils/config/routes.config';
+import { revalidateOnParamChange } from '@/utils/helpers';
 import { useLoaderData } from 'react-router';
 
 const fullNameOf = (data: UserWithLinkedContacts): string =>
@@ -87,6 +88,9 @@ export const loader = async ({
   const session = await authenticator.getSession(request);
   return userWithLinkedContactsQuery(session?.accessToken ?? '', params?.userId ?? '');
 };
+
+// Tab switches and search-param changes keep the same entity: don't reload it.
+export const shouldRevalidate = revalidateOnParamChange(['userId']);
 
 export default function Layout() {
   const data = useLoaderData<typeof loader>();

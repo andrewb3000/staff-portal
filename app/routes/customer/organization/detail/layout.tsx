@@ -7,6 +7,7 @@ import { useOrganizationQuery } from '@/resources/request/client';
 import { orgDetailQuery } from '@/resources/request/server';
 import { ACTION_ICONS, ENTITY_ICONS, TAB_ICONS } from '@/utils/config/icons.config';
 import { orgRoutes, cloudPortalUrls } from '@/utils/config/routes.config';
+import { revalidateOnParamChange } from '@/utils/helpers';
 import { LinkButton } from '@datum-cloud/datum-ui/button';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { ComMiloapisResourcemanagerV1Alpha1Organization } from '@openapi/resourcemanager.miloapis.com/v1alpha1';
@@ -93,6 +94,9 @@ export const loader = async ({ params, request }: Route.LoaderArgs) => {
 
   return data;
 };
+
+// Tab switches and search-param changes keep the same entity: don't reload it.
+export const shouldRevalidate = revalidateOnParamChange(['orgName']);
 
 export default function Layout() {
   const { t } = useLingui();

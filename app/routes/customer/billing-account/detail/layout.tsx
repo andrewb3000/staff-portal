@@ -4,6 +4,7 @@ import { authenticator } from '@/modules/auth';
 import { billingAccountDetailRequest, orgDetailQuery } from '@/resources/request/server';
 import { ENTITY_ICONS } from '@/utils/config/icons.config';
 import { billingAccountRoutes } from '@/utils/config/routes.config';
+import { revalidateOnParamChange } from '@/utils/helpers';
 import { Activity, FileText, Handshake, LayoutDashboard } from 'lucide-react';
 import { Outlet, useLoaderData, type LoaderFunctionArgs } from 'react-router';
 
@@ -93,6 +94,9 @@ export const loader = async ({ params, request }: LoaderFunctionArgs) => {
 function isMissingOrForbidden(error: unknown): boolean {
   return error instanceof Response && (error.status === 404 || error.status === 403);
 }
+
+// Tab switches and search-param changes keep the same entity: don't reload it.
+export const shouldRevalidate = revalidateOnParamChange(['orgName', 'accountName']);
 
 export default function Layout() {
   useLoaderData<typeof loader>();

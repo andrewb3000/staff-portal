@@ -1,67 +1,17 @@
 import { assertSameOrigin } from './same-origin';
 import { authenticator } from '@/modules/auth';
-import { checkStaffMembership, StaffMembership } from '@/modules/auth/require-staff.server';
+import {
+  isStaffCheckSkipped,
+  STAFF_MEMBERSHIP_TTL_MS,
+  staffMembershipForSession,
+} from '@/modules/auth/staff-access.server';
 import { EnvVariables } from '@/server/iface';
 import { logApiError } from '@/server/logger';
 import { createErrorResponse } from '@/server/response';
-import { env } from '@/utils/config/env.server';
 import { AuthenticationError, AuthorizationError } from '@/utils/errors';
 import { createRequestLogger } from '@/utils/logger';
 import { Context, Next } from 'hono';
 import { createMiddleware } from 'hono/factory';
-import { createHash } from 'node:crypto';
-
-/** How long one staff-membership decision is reused before the IdP is asked again. */
-export const STAFF_MEMBERSHIP_TTL_MS = 60_000;
-
-/** Upper bound on cached decisions, so the cache can't grow without limit. */
-const STAFF_MEMBERSHIP_CACHE_MAX = 1_000;
-
-type StaffDecision = { isStaff: boolean; expiresAt: number };
-
-/** Keyed by a hash of the access token, so each session (and each refresh) has its own entry. */
-const staffDecisions = new Map<string, StaffDecision>();
-
-const sessionKey = (accessToken: string): string =>
-  createHash('sha256').update(accessToken).digest('hex');
-
-function rememberDecision(key: string, isStaff: boolean, now: number): void {
-  staffDecisions.forEach((entry, k) => {
-    if (entry.expiresAt <= now) staffDecisions.delete(k);
-  });
-  if (staffDecisions.size >= STAFF_MEMBERSHIP_CACHE_MAX) {
-    const oldest = staffDecisions.keys().next().value;
-    if (oldest !== undefined) staffDecisions.delete(oldest);
-  }
-  staffDecisions.set(key, { isStaff, expiresAt: now + STAFF_MEMBERSHIP_TTL_MS });
-}
-
-/**
- * Same staff-group check the page layouts run (`requireStaffUser`), cached per
- * session for `STAFF_MEMBERSHIP_TTL_MS`. Only staff and not-staff decisions are
- * cached: a rejected token and lookup failures (network, 500) are asked again
- * next time.
- */
-async function staffSessionMembership(
-  accessToken: string,
-  userId: string
-): Promise<StaffMembership> {
-  const key = sessionKey(accessToken);
-  const now = Date.now();
-  const cached = staffDecisions.get(key);
-  if (cached && cached.expiresAt > now) return cached.isStaff ? 'staff' : 'not-staff';
-
-  const membership = await checkStaffMembership(accessToken, userId);
-  if (membership !== 'token-rejected') {
-    rememberDecision(key, membership === 'staff', Date.now());
-  }
-  return membership;
-}
-
-/** Test hook: forget every cached staff decision. */
-export function clearStaffMembershipCache(): void {
-  staffDecisions.clear();
-}
 
 /**
  * Hono middleware for authentication
@@ -98,17 +48,29 @@ export function authMiddleware() {
         throw new AuthenticationError('Authentication required', reqId);
       }
 
+      // An expired session (no refresh token, or the refresh failed) gets the
+      // same answer as on pages: a 401 AUTH_ERROR, which the axios client turns
+      // into a re-auth, like `staffAccessMiddleware`'s redirect.
+      const isValid = await authenticator.isValidSession(request);
+      if (!isValid) {
+        throw new AuthenticationError('Session expired', reqId);
+      }
+
       // Get the session with access token
       const session = await authenticator.getSession(request);
       if (!session?.accessToken) {
         throw new AuthenticationError('No access token available', reqId);
       }
 
-      // Under Cypress the caller is a CI service account outside the staff
-      // group, matching the bypass in requireStaffUser. Never in production.
-      const skipStaffCheck = env.isCypress && !env.isProd;
-      if (!skipStaffCheck) {
-        const membership = await staffSessionMembership(session.accessToken, session.sub);
+      // Same membership lookup and Cypress rule as the route middleware on the
+      // Milo shell (`staffAccessMiddleware`).
+      if (!isStaffCheckSkipped()) {
+        // The API may reuse a decision for up to 60 s, as it always has.
+        const membership = await staffMembershipForSession(
+          session.accessToken,
+          session.sub,
+          STAFF_MEMBERSHIP_TTL_MS
+        );
         // A 401 AUTH_ERROR makes the axios client re-authenticate; a 403 would
         // leave a staff user with a dead token stuck on "Staff access required".
         if (membership === 'token-rejected') {

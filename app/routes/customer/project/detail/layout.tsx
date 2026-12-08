@@ -13,6 +13,7 @@ import { useLiveProject } from '@/resources/request/client';
 import { orgDetailQuery, projectDetailQuery } from '@/resources/request/server';
 import { ACTION_ICONS, ENTITY_ICONS, TAB_ICONS } from '@/utils/config/icons.config';
 import { orgRoutes, projectRoutes } from '@/utils/config/routes.config';
+import { revalidateOnParamChange } from '@/utils/helpers';
 import { LinkButton } from '@datum-cloud/datum-ui/button';
 import { toast } from '@datum-cloud/datum-ui/toast';
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -149,6 +150,9 @@ export const loader = async ({ params, request }: Route.LoaderArgs) => {
 
   return { project, organization };
 };
+
+// Tab switches and search-param changes keep the same entity: don't reload it.
+export const shouldRevalidate = revalidateOnParamChange(['projectName']);
 
 export default function Layout() {
   const { t } = useLingui();
