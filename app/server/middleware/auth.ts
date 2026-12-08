@@ -44,6 +44,14 @@ export function authMiddleware() {
         throw new AuthenticationError('Authentication required', reqId);
       }
 
+      // An expired session (no refresh token, or the refresh failed) gets the
+      // same answer as on pages: a 401 AUTH_ERROR, which the axios client turns
+      // into a re-auth, like `staffAccessMiddleware`'s redirect.
+      const isValid = await authenticator.isValidSession(request);
+      if (!isValid) {
+        throw new AuthenticationError('Session expired', reqId);
+      }
+
       // Get the session with access token
       const session = await authenticator.getSession(request);
       if (!session?.accessToken) {

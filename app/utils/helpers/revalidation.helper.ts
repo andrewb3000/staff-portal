@@ -23,7 +23,11 @@ const hasSameParams = (
  * submissions, explicit revalidations and navigations to another entity.
  *
  * Pass no params for a layout whose data never changes on client navigation.
- * Staff access is still enforced on every `/api/*` call by the server middleware.
+ *
+ * Skipping a loader is only safe because access control doesn't live in loaders:
+ * `staffAccessMiddleware` on the Milo shell checks staff access on every
+ * document and `.data` request under it, whichever loaders run. Don't use this
+ * on a route whose loader is the only thing guarding its data.
  */
 export const revalidateOnParamChange =
   (paramNames: readonly string[] = []): ShouldRevalidateFunction =>

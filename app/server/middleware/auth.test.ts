@@ -15,7 +15,7 @@ const TOKEN = 'access-token';
 const USER_ID = 'user-123';
 
 vi.mock('@/modules/auth', () => ({
-  authenticator: { isAuthenticated: vi.fn(), getSession: vi.fn() },
+  authenticator: { isAuthenticated: vi.fn(), isValidSession: vi.fn(), getSession: vi.fn() },
 }));
 vi.mock('@/modules/auth/staff-membership.server', () => ({ checkStaffMembership: vi.fn() }));
 vi.mock('@/server/logger', () => ({ logApiError: vi.fn() }));
@@ -25,6 +25,7 @@ vi.mock('@/utils/config/env.server', async (importOriginal) => {
 });
 
 const isAuthenticated = vi.mocked(authenticator.isAuthenticated);
+const isValidSession = vi.mocked(authenticator.isValidSession);
 const getSession = vi.mocked(authenticator.getSession);
 const staffMember = vi.mocked(checkStaffMembership);
 
@@ -53,6 +54,7 @@ describe('authMiddleware', () => {
     env.isCypress = false;
     env.isProd = false;
     isAuthenticated.mockResolvedValue(true);
+    isValidSession.mockResolvedValue(true);
     signIn();
     staffMember.mockResolvedValue('staff');
   });
@@ -85,6 +87,18 @@ describe('authMiddleware', () => {
     const res = await createApp().request('/api/thing');
 
     expect(res.status).toBe(401);
+    expect(staffMember).not.toHaveBeenCalled();
+  });
+
+  // Pages send an expired session to re-auth (`staffAccessMiddleware`); the API
+  // must agree, or the same cookie would still read data through /api/*.
+  it('answers 401 AUTH_ERROR without a membership lookup when the session has expired', async () => {
+    isValidSession.mockResolvedValue(false);
+
+    const res = await createApp().request('/api/thing');
+
+    expect(res.status).toBe(401);
+    expect(await res.json()).toMatchObject({ code: 'AUTH_ERROR', path: '/api/thing' });
     expect(staffMember).not.toHaveBeenCalled();
   });
 
