@@ -17,12 +17,14 @@ export const meta: Route.MetaFunction = ({ matches }) => {
 export default function Page() {
   const data = useOrganizationDetailData();
   const orgName = data?.metadata?.name ?? '';
-  const { rows, isLoading } = useOrgDomainList(orgName);
+  const { rows, isLoading, error, failedProjects } = useOrgDomainList(orgName);
 
   return (
     <DomainList
       data={rows}
       loading={isLoading}
+      error={error}
+      failedProjects={failedProjects}
       showProjectColumn
       linkBuilder={(row) =>
         projectRoutes.domain.detail(

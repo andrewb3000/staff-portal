@@ -1,3 +1,4 @@
+import { toastUnreportedError } from '@/components/error/toast-unreported-error';
 import { Button } from '@datum-cloud/datum-ui/button';
 import { Dialog } from '@datum-cloud/datum-ui/dialog';
 import { Form, type NormalizedFormInstance } from '@datum-cloud/datum-ui/form';
@@ -47,7 +48,8 @@ export default function DialogForm<TValues extends Record<string, unknown>>({
       await onSubmit(data);
       onOpenChange(false);
     } catch (error) {
-      console.error(error);
+      // The dialog stays open, so say why; a failed request already has its toast.
+      toastUnreportedError(error);
     } finally {
       setIsLoading(false);
     }

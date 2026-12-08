@@ -25,8 +25,13 @@ export async function loadOrgUsageSummary(
   token: string,
   cycleParam: string | null = 'current'
 ): Promise<OrgUsageSummary> {
-  // Resolves to null on any error; the UsageQuery below reports permissions.
-  const scopedBillingAccount = await resolveBillingAccountForUsageScope(orgName, token, 'all');
+  // The overview card falls back to calendar months on any error; the
+  // UsageQuery below reports permissions.
+  const scopedBillingAccount = await resolveBillingAccountForUsageScope(
+    orgName,
+    token,
+    'all'
+  ).catch(() => null);
 
   const cycleWindows = buildBillingCycleWindows(scopedBillingAccount?.paymentTerms);
   const cycle = selectBillingCycleWindow(cycleWindows, cycleParam);
