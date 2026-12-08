@@ -1,3 +1,4 @@
+import { respondWithApiError } from '@/server/error-response';
 import { EnvVariables } from '@/server/iface';
 import { computeStepHistory } from '@/server/lib/chainsaw-step-history';
 import { computeStepTiming } from '@/server/lib/chainsaw-step-timing';
@@ -8,11 +9,11 @@ import {
   seriesKey,
 } from '@/server/lib/vm-query';
 import type { PromMatrixSeries, PromVectorSample } from '@/server/lib/vm-query';
-import { logApiError, logApiSuccess } from '@/server/logger';
+import { logApiSuccess } from '@/server/logger';
 import { authMiddleware } from '@/server/middleware';
-import { createErrorResponse, createSuccessResponse } from '@/server/response';
+import { createSuccessResponse } from '@/server/response';
 import { BadRequestError } from '@/utils/errors';
-import { captureApiError, createRequestLogger } from '@/utils/logger';
+import { createRequestLogger } from '@/utils/logger';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -188,24 +189,7 @@ chainsawTestsRoutes.post('/', authMiddleware(), async (c) => {
       Expires: '0',
     });
   } catch (error) {
-    const duration = Math.round(performance.now() - startTime);
-
-    await logApiError(reqLogger, error, {
-      path: c.req.path,
-      method: c.req.method,
-      duration,
-    });
-
-    if (error instanceof Error) {
-      captureApiError(error, {
-        url: c.req.path,
-        method: c.req.method,
-        requestId: reqId,
-      });
-    }
-
-    const { response, status } = await createErrorResponse(reqId, error, '/chainsaw-tests');
-    return c.json(response, status as any);
+    return respondWithApiError(c, error, { startTime, path: '/chainsaw-tests' });
   }
 });
 
@@ -304,28 +288,7 @@ chainsawTestsRoutes.post('/step-timing', authMiddleware(), async (c) => {
       Expires: '0',
     });
   } catch (error) {
-    const duration = Math.round(performance.now() - startTime);
-
-    await logApiError(reqLogger, error, {
-      path: c.req.path,
-      method: c.req.method,
-      duration,
-    });
-
-    if (error instanceof Error) {
-      captureApiError(error, {
-        url: c.req.path,
-        method: c.req.method,
-        requestId: reqId,
-      });
-    }
-
-    const { response, status } = await createErrorResponse(
-      reqId,
-      error,
-      '/chainsaw-tests/step-timing'
-    );
-    return c.json(response, status as any);
+    return respondWithApiError(c, error, { startTime, path: '/chainsaw-tests/step-timing' });
   }
 });
 
@@ -411,27 +374,9 @@ chainsawTestsRoutes.post('/step-timing/history', authMiddleware(), async (c) => 
       Expires: '0',
     });
   } catch (error) {
-    const duration = Math.round(performance.now() - startTime);
-
-    await logApiError(reqLogger, error, {
-      path: c.req.path,
-      method: c.req.method,
-      duration,
+    return respondWithApiError(c, error, {
+      startTime,
+      path: '/chainsaw-tests/step-timing/history',
     });
-
-    if (error instanceof Error) {
-      captureApiError(error, {
-        url: c.req.path,
-        method: c.req.method,
-        requestId: reqId,
-      });
-    }
-
-    const { response, status } = await createErrorResponse(
-      reqId,
-      error,
-      '/chainsaw-tests/step-timing/history'
-    );
-    return c.json(response, status as any);
   }
 });
