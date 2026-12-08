@@ -702,3 +702,314 @@ describe('fleet tools', () => {
     expect(await run('listBillingAccountsNeedingAttention', {})).toEqual(notFound);
   });
 });
+
+describe('findBillingAccounts', () => {
+  const platformAccount = (
+    name: string,
+    org: string,
+    contactInfo: Record<string, string>,
+    displayName?: string
+  ) => ({
+    metadata: {
+      name,
+      namespace: `organization-${org}`,
+      ...(displayName ? { annotations: { 'kubernetes.io/display-name': displayName } } : {}),
+    },
+    spec: { currencyCode: 'USD', contactInfo },
+    status: { phase: 'Ready', linkedProjectsCount: 2 },
+  });
+
+  const accounts = [
+    platformAccount('globex-main', 'org-globex', {
+      email: 'ap@globex.test',
+      businessName: 'Globex',
+    }),
+    platformAccount('ba-7f2k', 'org-acme', { email: 'billing@acme.test', businessName: 'Acme' }),
+    platformAccount('ba-9z1q', 'org-acme-labs', {
+      email: 'labs@example.test',
+      businessName: 'Acme Labs Inc',
+    }),
+    platformAccount('ba-0001', 'org-initech', {
+      email: 'pay@initech.test',
+      businessName: 'Initech',
+    }),
+  ];
+
+  it('matches business names and contact emails, exact matches first', async () => {
+    serve({ [`${BILLING}/billingaccounts`]: { items: accounts, metadata: {} } });
+    datumPost.mockResolvedValue({ status: { results: [] } });
+
+    const result = await run('findBillingAccounts', { query: 'acme' });
+
+    expect(result.results.map((r: any) => r.name)).toEqual(['ba-7f2k', 'ba-9z1q']);
+    expect(result.results[0]).toMatchObject({
+      orgName: 'org-acme',
+      businessName: 'Acme',
+      contactEmail: 'billing@acme.test',
+      // The display name falls back to the business name.
+      matchedOn: ['displayName', 'businessName', 'contactEmail'],
+      url: '/customers/billing-accounts/org-acme/ba-7f2k',
+      orgUrl: '/customers/organizations/org-acme',
+    });
+    expect(result.truncatedList).toBe(false);
+  });
+
+  it("finds an account by its organization's display name", async () => {
+    serve({ [`${BILLING}/billingaccounts`]: { items: accounts, metadata: {} } });
+    datumPost.mockResolvedValue({
+      status: {
+        results: [
+          {
+            resource: {
+              metadata: {
+                name: 'org-initech',
+                annotations: { 'kubernetes.io/display-name': 'Initrode Holdings' },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    const result = await run('findBillingAccounts', { query: 'Initrode' });
+
+    expect(result.results).toEqual([
+      expect.objectContaining({
+        name: 'ba-0001',
+        orgDisplayName: 'Initrode Holdings',
+        matchedOn: ['organization'],
+      }),
+    ]);
+  });
+
+  it('still matches account fields when the organization search fails', async () => {
+    serve({ [`${BILLING}/billingaccounts`]: { items: accounts, metadata: {} } });
+    datumPost.mockResolvedValue({ error: 'API 503: unavailable' });
+
+    const result = await run('findBillingAccounts', { query: 'ap@globex.test' });
+
+    expect(result.results.map((r: any) => r.name)).toEqual(['globex-main']);
+    expect(result.organizationSearchError).toBe('API 503: unavailable');
+  });
+
+  it('passes a billing API error back to the assistant', async () => {
+    serve({ [`${BILLING}/billingaccounts`]: forbidden });
+    datumPost.mockResolvedValue({ status: { results: [] } });
+
+    expect(await run('findBillingAccounts', { query: 'acme' })).toEqual(forbidden);
+  });
+});
+
+describe('getOrganizationOverview', () => {
+  const RM = '/apis/resourcemanager.miloapis.com/v1alpha1';
+  const orgResource = {
+    metadata: {
+      name: 'org-acme',
+      creationTimestamp: '2026-01-02T00:00:00Z',
+      annotations: { 'kubernetes.io/display-name': 'Acme' },
+    },
+    spec: { type: 'Standard', contactInfo: { email: 'owner@acme.test', businessName: 'Acme Ltd' } },
+    status: { conditions: [{ type: 'OnboardingComplete', status: 'True' }] },
+  };
+
+  const routes = (overrides: Record<string, unknown> = {}) => ({
+    [`${RM}/organizations/org-acme`]: orgResource,
+    [`${ORG}/apis/resourcemanager.miloapis.com/v1alpha1/organizationmemberships`]: {
+      items: [
+        {
+          spec: { userRef: { name: '111' }, roles: [{ name: 'owner' }] },
+          status: { user: { email: 'casey@acme.test', givenName: 'Casey' } },
+        },
+      ],
+    },
+    [`${ORG}/apis/resourcemanager.miloapis.com/v1alpha1/projects`]: {
+      items: [
+        { metadata: { name: 'web', annotations: { 'kubernetes.io/display-name': 'Website' } } },
+        { metadata: { name: 'lab' } },
+      ],
+    },
+    [`${ORG_BILLING}/billingaccounts`]: { items: [account('acme')], metadata: {} },
+    [`${ORG_BILLING}/billingaccountbindings`]: {
+      items: [
+        {
+          spec: { projectRef: { name: 'web' }, billingAccountRef: { name: 'acme' } },
+          status: { phase: 'Active' },
+        },
+      ],
+      metadata: {},
+    },
+    [`${ORG_BILLING}/paymentmethods`]: { items: [], metadata: {} },
+    [`${ORG_BILLING}/billingentitlements`]: { items: [contractEntitlement], metadata: {} },
+    [`${ORG_BILLING}/invoices`]: { items: [], metadata: {} },
+    [`${BILLING}/offers/contract-acme-1`]: contractOffer,
+    ...overrides,
+  });
+
+  it('brings the organization, its people, projects, billing and activity together', async () => {
+    serve(routes());
+    datumPost.mockResolvedValue({
+      status: {
+        results: [
+          {
+            metadata: { creationTimestamp: '2026-11-19T10:00:00Z' },
+            spec: {
+              summary: 'Invoice INV-1 was paid',
+              changeSource: 'system',
+              actor: { name: 'billing' },
+              resource: { kind: 'Invoice', name: 'inv-1' },
+            },
+          },
+        ],
+      },
+    });
+
+    const result = await run('getOrganizationOverview', { orgName: 'organizations/org-acme' });
+
+    expect(result.organization).toMatchObject({
+      name: 'org-acme',
+      displayName: 'Acme',
+      businessName: 'Acme Ltd',
+      onboardingComplete: true,
+      contactEmail: 'owner@acme.test',
+      createdAt: '2026-01-02T00:00:00Z',
+    });
+    expect(result.members).toEqual({
+      items: [expect.objectContaining({ userName: '111', email: 'casey@acme.test' })],
+      moreMembers: 0,
+    });
+    expect(result.projects.items).toEqual([
+      expect.objectContaining({ name: 'web', displayName: 'Website', billingAccountName: 'acme' }),
+      expect.objectContaining({ name: 'lab', billingAccountName: null }),
+    ]);
+    expect(result.billing.accounts).toEqual([
+      expect.objectContaining({
+        name: 'acme',
+        linkedProjectCount: 1,
+        offer: expect.objectContaining({ offerName: 'contract-acme-1' }),
+      }),
+    ]);
+    expect(result.needsAction).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: 'projectsWithoutBillingAccount', projects: ['lab'] }),
+      ])
+    );
+    const [activityPath, activityBody] = datumPost.mock.calls[0];
+    expect(activityPath).toBe(`${ORG}/apis/activity.miloapis.com/v1alpha1/activityqueries`);
+    expect(activityBody.spec.startTime).toBe('now-7d');
+    expect(result.billingActivity).toMatchObject({
+      window: '7d',
+      hasMore: false,
+      activities: [expect.objectContaining({ summary: 'Invoice INV-1 was paid' })],
+    });
+    expect(result.url).toBe('/customers/organizations/org-acme');
+  });
+
+  it('reports a part it cannot read on that part and keeps the rest', async () => {
+    serve(
+      routes({
+        [`${ORG_BILLING}/billingaccounts`]: forbidden,
+        [`${ORG}/apis/resourcemanager.miloapis.com/v1alpha1/organizationmemberships`]: forbidden,
+      })
+    );
+    datumPost.mockResolvedValue({ error: 'API 500: activity down' });
+
+    const result = await run('getOrganizationOverview', { orgName: 'org-acme' });
+
+    expect(result.organization.name).toBe('org-acme');
+    expect(result.members).toEqual({ error: forbidden.error });
+    expect(result.billing).toEqual({ error: forbidden.error });
+    expect(result.needsAction).toBeNull();
+    expect(result.projects.items.map((p: any) => p.name)).toEqual(['web', 'lab']);
+    expect(result.billingActivity).toEqual({ error: 'API 500: activity down' });
+  });
+
+  /** Serves each listed path from its pages, one per request, following the continue token. */
+  const servePages = (paged: Record<string, unknown[]>) => {
+    const base = routes() as Record<string, unknown>;
+    datumGet.mockImplementation(async (path: string) => {
+      const [bare, query = ''] = path.split('?');
+      const pages = paged[bare];
+      if (!pages) return base[bare] ?? notFound;
+      const page = Number(new URLSearchParams(query).get('continue') ?? 0);
+      return pages[Math.min(page, pages.length - 1)];
+    });
+  };
+  const serveBindingPages = (pages: unknown[]) =>
+    servePages({ [`${ORG_BILLING}/billingaccountbindings`]: pages });
+
+  /** Pages that never reach their end: `first` on page one, nothing after. */
+  const endlessPages = (first: unknown[]) =>
+    Array.from({ length: 20 }, (_, i) => ({
+      items: i === 0 ? first : [],
+      metadata: { continue: String(i + 1) },
+    }));
+
+  const bindingTo = (project: string) => ({
+    spec: { projectRef: { name: project }, billingAccountRef: { name: 'acme' } },
+    status: { phase: 'Active' },
+  });
+
+  it('reads every page of bindings before calling a project unfunded', async () => {
+    serveBindingPages([
+      { items: [bindingTo('web')], metadata: { continue: '1' } },
+      { items: [bindingTo('lab')], metadata: {} },
+    ]);
+    datumPost.mockResolvedValue({ status: { results: [] } });
+
+    const result = await run('getOrganizationOverview', { orgName: 'org-acme' });
+
+    expect(paths()).toContain(`${ORG_BILLING}/billingaccountbindings?limit=500&continue=1`);
+    expect(result.projects.items).toEqual([
+      expect.objectContaining({ name: 'web', billingAccountName: 'acme' }),
+      expect.objectContaining({ name: 'lab', billingAccountName: 'acme' }),
+    ]);
+    expect(result.billing.accounts[0].linkedProjectCount).toBe(2);
+    expect(result.billing.unboundProjectCount).toBe(0);
+    expect(result.needsAction.map((a: any) => a.key)).not.toContain(
+      'projectsWithoutBillingAccount'
+    );
+    expect(result.truncatedLists).toEqual([]);
+  });
+
+  it('leaves funding unknown when the bindings never reach their end', async () => {
+    serveBindingPages(endlessPages([bindingTo('web')]));
+    datumPost.mockResolvedValue({ status: { results: [] } });
+
+    const result = await run('getOrganizationOverview', { orgName: 'org-acme' });
+
+    expect(result.projects.items).toEqual([
+      expect.objectContaining({ name: 'web', billingAccountName: 'acme' }),
+      expect.objectContaining({ name: 'lab', billingAccountName: undefined }),
+    ]);
+    expect(result.billing.unboundProjectCount).toBe(0);
+    // The binding read names acme as funding web, but the total isn't known.
+    expect(result.billing.accounts[0]).toMatchObject({ name: 'acme', linkedProjectCount: null });
+    expect(result.billing.notChecked).toEqual(['projectBindings']);
+    expect(result.needsAction.map((a: any) => a.key)).not.toContain(
+      'projectsWithoutBillingAccount'
+    );
+    expect(result.truncatedLists).toEqual(['projectBindings']);
+  });
+
+  it('does not say the organization has no billing account when the accounts stopped early', async () => {
+    servePages({
+      [`${ORG_BILLING}/billingaccounts`]: endlessPages([account('old', { phase: 'Archived' })]),
+      [`${ORG_BILLING}/billingaccountbindings`]: [{ items: [], metadata: {} }],
+    });
+    datumPost.mockResolvedValue({ status: { results: [] } });
+
+    const result = await run('getOrganizationOverview', { orgName: 'org-acme' });
+
+    expect(result.billing.accounts).toEqual([]);
+    expect(result.needsAction.map((a: any) => a.key)).not.toContain('noBillingAccount');
+    expect(result.billing.notChecked).toContain('billingAccounts');
+    expect(result.truncatedLists).toEqual(['billingAccounts']);
+  });
+
+  it('fails when the organization does not exist', async () => {
+    serve({});
+    datumPost.mockResolvedValue({ status: { results: [] } });
+
+    expect(await run('getOrganizationOverview', { orgName: 'org-nope' })).toEqual(notFound);
+  });
+});

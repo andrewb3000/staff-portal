@@ -1,5 +1,6 @@
-import { datumGet, datumPost } from './api-helpers';
+import { datumGet } from './api-helpers';
 import { projectDisplayName } from './display-name';
+import { SEARCH_LIMIT, searchIndex } from './search-index';
 import { tool } from 'ai';
 import { z } from 'zod';
 
@@ -7,7 +8,10 @@ interface CustomerToolDeps {
   accessToken: string;
 }
 
-const USER_SEARCH_LIMIT = 20;
+const RESOURCE_MANAGER = '/apis/resourcemanager.miloapis.com/v1alpha1';
+
+/** A Kubernetes resource name: worth an exact lookup when the index finds nothing. */
+const RESOURCE_NAME = /^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$/;
 
 /** Platform user IDs are the identity provider's numeric IDs. */
 const USER_ID = /^\d+$/;
@@ -20,6 +24,138 @@ const toUserResult = (u: any) => ({
   platformAccess: u?.status?.platformAccess,
   url: `/customers/users/${encodeURIComponent(u?.metadata?.name ?? '')}`,
 });
+
+type Condition = { type?: string; status?: string; reason?: string };
+
+const findCondition = (resource: any, type: string): Condition | undefined =>
+  (resource?.status?.conditions as Condition[] | undefined)?.find((c) => c.type === type);
+
+export interface OrganizationResult {
+  name: string;
+  displayName: string;
+  businessName: string | null;
+  type: string | null;
+  onboardingComplete: boolean | null;
+  onboardingReason: string | null;
+  ready: boolean | null;
+  url: string;
+}
+
+const conditionIsTrue = (condition: Condition | undefined): boolean | null =>
+  condition ? condition.status === 'True' : null;
+
+export const toOrganizationResult = (org: any): OrganizationResult => {
+  const name: string = org?.metadata?.name ?? '';
+  const onboarding = findCondition(org, 'OnboardingComplete');
+  return {
+    name,
+    displayName: org?.metadata?.annotations?.['kubernetes.io/display-name'] || name,
+    businessName: org?.spec?.contactInfo?.businessName?.trim() || null,
+    type: org?.spec?.type ?? null,
+    onboardingComplete: conditionIsTrue(onboarding),
+    onboardingReason: onboarding?.reason ?? null,
+    ready: conditionIsTrue(findCondition(org, 'Ready')),
+    url: `/customers/organizations/${encodeURIComponent(name)}`,
+  };
+};
+
+export const toProjectResult = (project: any) => {
+  const name: string = project?.metadata?.name ?? '';
+  const orgName: string | null = project?.spec?.ownerRef?.name ?? null;
+  return {
+    name,
+    displayName: projectDisplayName(project?.metadata),
+    orgName,
+    orgUrl: orgName ? `/customers/organizations/${encodeURIComponent(orgName)}` : null,
+    ready: conditionIsTrue(findCondition(project, 'Ready')),
+    url: `/customers/projects/${encodeURIComponent(name)}`,
+  };
+};
+
+const stripPrefix = (value: string, prefix: string): string =>
+  value.startsWith(prefix) ? value.slice(prefix.length) : value;
+
+/**
+ * Finds organizations or projects in the search index (names, display names,
+ * company names), best match first. When the index finds nothing, or can't be
+ * read, a query that looks like a resource name is tried as an exact ID.
+ */
+async function searchResourceManager(
+  kind: 'Organization' | 'Project',
+  query: string,
+  token: string
+): Promise<{ resources: any[] } | { error: string }> {
+  const trimmed = query.trim();
+  const search = await searchIndex(kind, trimmed, token);
+  if ('hits' in search && search.hits.length > 0) {
+    return { resources: search.hits.map((hit) => hit.resource) };
+  }
+
+  const id = stripPrefix(trimmed, kind === 'Organization' ? 'organizations/' : 'projects/');
+  if (!RESOURCE_NAME.test(id)) return 'error' in search ? search : { resources: [] };
+
+  const plural = kind === 'Organization' ? 'organizations' : 'projects';
+  const exact = await datumGet(`${RESOURCE_MANAGER}/${plural}/${id}`, token);
+  if (!exact?.error) return { resources: [exact] };
+  // A 404 means no such ID. Any other failure, or an index that couldn't be
+  // read, goes back to the assistant rather than reading as "no results".
+  if ('error' in search) return search;
+  return exact.status === 404 ? { resources: [] } : { error: exact.error };
+}
+
+/** Organizations matching a name, display name, company name or ID, best match first. */
+export async function findOrganizations(
+  query: string,
+  token: string
+): Promise<{ results: OrganizationResult[] } | { error: string }> {
+  const found = await searchResourceManager('Organization', query, token);
+  return 'error' in found ? found : { results: found.resources.map(toOrganizationResult) };
+}
+
+/**
+ * A membership's user. The membership status usually carries the user's email and
+ * name; when it doesn't, the user is read from the users API.
+ */
+async function toMember(membership: any, token: string) {
+  const userName: string = membership?.spec?.userRef?.name ?? '';
+  const cached = membership?.status?.user;
+  const user =
+    cached?.email || !userName
+      ? null
+      : await datumGet(
+          `/apis/iam.miloapis.com/v1alpha1/users/${encodeURIComponent(userName)}`,
+          token
+        );
+  const readUser = user && !user.error ? user : null;
+  return {
+    userName,
+    email: cached?.email ?? readUser?.spec?.email ?? null,
+    givenName: cached?.givenName ?? readUser?.spec?.givenName ?? null,
+    familyName: cached?.familyName ?? readUser?.spec?.familyName ?? null,
+    roles: ((membership?.spec?.roles ?? []) as Array<{ name?: string }>)
+      .map((role) => role.name)
+      .filter(Boolean),
+    ...(user?.error ? { userError: user.error } : {}),
+    url: `/customers/users/${encodeURIComponent(userName)}`,
+  };
+}
+
+export type OrganizationMember = Awaited<ReturnType<typeof toMember>>;
+
+/** An organization's members, each with their user's email, name and roles. */
+export async function listOrganizationMembers(
+  orgName: string,
+  token: string
+): Promise<{ members: OrganizationMember[] } | { error: string }> {
+  const name = stripPrefix(orgName, 'organizations/');
+  const result = await datumGet(
+    `${RESOURCE_MANAGER}/organizations/${name}/control-plane/apis/resourcemanager.miloapis.com/v1alpha1/organizationmemberships`,
+    token
+  );
+  if (result?.error) return { error: result.error };
+  const items: any[] = Array.isArray(result?.items) ? result.items : [];
+  return { members: await Promise.all(items.map((m) => toMember(m, token))) };
+}
 
 export function createCustomerTools({ accessToken }: CustomerToolDeps) {
   return {
@@ -45,7 +181,7 @@ export function createCustomerTools({ accessToken }: CustomerToolDeps) {
 
         if (exactSelector) {
           const result = await datumGet(
-            `/apis/iam.miloapis.com/v1alpha1/users?fieldSelector=${encodeURIComponent(exactSelector)}&limit=${USER_SEARCH_LIMIT}`,
+            `/apis/iam.miloapis.com/v1alpha1/users?fieldSelector=${encodeURIComponent(exactSelector)}&limit=${SEARCH_LIMIT}`,
             accessToken
           );
           if (result.error) return result;
@@ -53,27 +189,10 @@ export function createCustomerTools({ accessToken }: CustomerToolDeps) {
           if (items.length > 0) return { results: items.map(toUserResult), query };
         }
 
-        const search = await datumPost(
-          '/apis/search.miloapis.com/v1alpha1/resourcesearchqueries',
-          {
-            apiVersion: 'search.miloapis.com/v1alpha1',
-            kind: 'ResourceSearchQuery',
-            metadata: { name: `assistant-users-${Date.now()}` },
-            spec: {
-              query: trimmed,
-              limit: USER_SEARCH_LIMIT,
-              targetResources: [{ group: 'iam.miloapis.com', version: 'v1alpha1', kind: 'User' }],
-            },
-          },
-          accessToken
-        );
-        if (search.error) return search;
-        const hits: any[] = Array.isArray(search?.status?.results) ? search.status.results : [];
+        const search = await searchIndex('User', trimmed, accessToken);
+        if ('error' in search) return search;
         return {
-          results: hits
-            .slice()
-            .sort((a, b) => (b.relevanceScore ?? 0) - (a.relevanceScore ?? 0))
-            .map((hit) => toUserResult(hit.resource)),
+          results: search.hits.map((hit) => toUserResult(hit.resource)),
           query,
         };
       },
@@ -81,55 +200,30 @@ export function createCustomerTools({ accessToken }: CustomerToolDeps) {
 
     searchOrganizations: tool({
       description:
-        'Search for organizations by name or ID.' +
-        ' Call this when the operator asks about a specific organization.',
+        'Search for organizations by name, display name, company name or ID, best match first.' +
+        ' Partial names work. Each result carries its display name, company, type (Personal or' +
+        ' Standard) and whether onboarding is complete.' +
+        ' Call this when the operator names an organization or a company.',
       inputSchema: z.object({
-        query: z.string().describe('Search query (org name or ID)'),
+        query: z.string().describe('Search query (org name, display name, company name or ID)'),
       }),
       execute: async ({ query }: { query: string }) => {
-        const result = await datumGet(
-          `/apis/resourcemanager.miloapis.com/v1alpha1/organizations?fieldSelector=${encodeURIComponent(`metadata.name=${query}`)}&limit=20`,
-          accessToken
-        );
-        if (result.error) return result;
-        const items = result?.items ?? [];
-        return {
-          results: Array.isArray(items)
-            ? items.slice(0, 20).map((o: any) => ({
-                name: o.metadata?.name,
-                displayName: o.metadata?.annotations?.['kubernetes.io/display-name'],
-                url: `/customers/organizations/${encodeURIComponent(o.metadata?.name)}`,
-              }))
-            : [],
-          query,
-        };
+        const found = await findOrganizations(query, accessToken);
+        return 'error' in found ? found : { results: found.results, query };
       },
     }),
 
     searchProjects: tool({
       description:
-        'Search for projects by name or ID.' +
-        ' Call this when the operator asks about a specific project.',
+        'Search for projects by name, display name or ID, best match first.' +
+        ' Partial names work. Each result carries the organization that owns it.' +
+        ' Call this when the operator names a project.',
       inputSchema: z.object({
-        query: z.string().describe('Search query (project name or ID)'),
+        query: z.string().describe('Search query (project name, display name or ID)'),
       }),
       execute: async ({ query }: { query: string }) => {
-        const result = await datumGet(
-          `/apis/resourcemanager.miloapis.com/v1alpha1/projects?fieldSelector=${encodeURIComponent(`metadata.name=${query}`)}&limit=20`,
-          accessToken
-        );
-        if (result.error) return result;
-        const items = result?.items ?? [];
-        return {
-          results: Array.isArray(items)
-            ? items.slice(0, 20).map((p: any) => ({
-                name: p.metadata?.name,
-                displayName: projectDisplayName(p.metadata),
-                url: `/customers/projects/${encodeURIComponent(p.metadata?.name)}`,
-              }))
-            : [],
-          query,
-        };
+        const found = await searchResourceManager('Project', query, accessToken);
+        return 'error' in found ? found : { results: found.resources.map(toProjectResult), query };
       },
     }),
 
@@ -266,30 +360,13 @@ export function createCustomerTools({ accessToken }: CustomerToolDeps) {
     }),
 
     listOrgMembers: tool({
-      description: 'List members and pending invitations for an organization.',
+      description:
+        'List the members of an organization: each user with their email, name and roles.',
       inputSchema: z.object({
         orgName: z.string().describe('The organization resource name'),
       }),
-      execute: async ({ orgName }: { orgName: string }) => {
-        const name = orgName.startsWith('organizations/')
-          ? orgName.slice('organizations/'.length)
-          : orgName;
-        const result = await datumGet(
-          `/apis/resourcemanager.miloapis.com/v1alpha1/organizations/${name}/control-plane/apis/resourcemanager.miloapis.com/v1alpha1/organizationmemberships`,
-          accessToken
-        );
-        if (result.error) return result;
-        const items = result?.items ?? [];
-        return {
-          members: Array.isArray(items)
-            ? items.map((m: any) => ({
-                name: m.metadata?.name,
-                member: m.spec?.member,
-                roles: m.spec?.roles,
-              }))
-            : [],
-        };
-      },
+      execute: async ({ orgName }: { orgName: string }) =>
+        listOrganizationMembers(orgName, accessToken),
     }),
 
     listUserOrganizations: tool({

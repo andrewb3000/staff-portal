@@ -17,6 +17,7 @@ import {
   summarizeFleetContracts,
   summarizeInvoice,
   summarizeOffer,
+  summarizeOrganizationOverview,
   summarizeUsage,
 } from './billing-summaries';
 import type { Charge, ChargeDraft } from '@/features/billing/lib/charges';
@@ -1788,5 +1789,156 @@ describe('summarizeFleetContracts', () => {
       'stopped',
     ]);
     expect(summary.contracts[5].dueReasons).toEqual([]);
+  });
+});
+
+describe('summarizeOrganizationOverview', () => {
+  const binding = (project: string, accountName: string) =>
+    ({
+      metadata: { name: `${project}-binding` },
+      spec: { projectRef: { name: project }, billingAccountRef: { name: accountName } },
+      status: { phase: 'Active' },
+    }) as any;
+
+  const projects = [
+    { name: 'web', displayName: 'Website' },
+    { name: 'api', displayName: 'API' },
+    { name: 'lab', displayName: 'Lab' },
+  ];
+
+  const overview = (overrides: Partial<Parameters<typeof summarizeOrganizationOverview>[0]> = {}) =>
+    summarizeOrganizationOverview({
+      orgName: 'org-acme',
+      accounts: [
+        cardAccount('main'),
+        cardAccount('debt'),
+        cardAccount('old', { phase: 'Archived' }),
+      ],
+      bindings: [binding('web', 'main'), binding('api', 'debt')],
+      paymentMethods: [cardFor('main'), cardFor('debt')],
+      entitlements: [entitlementFor('main'), entitlementFor('debt')],
+      offers: new Map([
+        [
+          'payg',
+          {
+            metadata: {
+              name: 'payg',
+              annotations: { 'kubernetes.io/display-name': 'Pay as you go' },
+            },
+          } as any,
+        ],
+      ]),
+      invoices: [pastDue('debt', 'i1', '300.00', '2026-11-01T00:00:00Z')],
+      projects,
+      now,
+      ...overrides,
+    });
+
+  it('summarizes each account that is not archived, with its offer and issues', () => {
+    const summary = overview();
+
+    expect(summary.billingAccounts.map((a) => a.name)).toEqual(['main', 'debt']);
+    expect(summary.archivedAccountCount).toBe(1);
+    const main = summary.billingAccounts[0];
+    expect(main).toMatchObject({
+      phase: 'Ready',
+      linkedProjectCount: 1,
+      offer: { offerName: 'payg', offerDisplayName: 'Pay as you go' },
+      issues: [],
+      url: '/customers/billing-accounts/org-acme/main',
+    });
+    expect(summary.billingAccounts[1].issues[0]).toMatchObject({
+      key: 'invoicePastDue',
+      invoiceCount: 1,
+    });
+  });
+
+  it('maps each project to the account that funds it and flags the rest', () => {
+    const summary = overview();
+
+    expect(summary.projects).toEqual([
+      expect.objectContaining({ name: 'web', billingAccountName: 'main' }),
+      expect.objectContaining({ name: 'api', billingAccountName: 'debt' }),
+      expect.objectContaining({ name: 'lab', billingAccountName: null }),
+    ]);
+    expect(summary.unboundProjectCount).toBe(1);
+  });
+
+  it('lists what needs doing, past due before the gaps it finds', () => {
+    const summary = overview();
+
+    expect(summary.needsAction.map((a) => a.key)).toEqual([
+      'invoicePastDue',
+      'projectsWithoutBillingAccount',
+    ]);
+    expect(summary.needsAction[0]).toMatchObject({
+      billingAccountName: 'debt',
+      billingAccountUrl: '/customers/billing-accounts/org-acme/debt',
+    });
+    expect(summary.needsAction[1]).toMatchObject({ projects: ['lab'] });
+  });
+
+  it('flags an organization with projects and no billing account', () => {
+    const summary = overview({ accounts: [], bindings: [] });
+
+    expect(summary.needsAction).toEqual([
+      { key: 'noBillingAccount', severity: 'warning', projectCount: 3 },
+    ]);
+  });
+
+  it('leaves checks that could not run unchecked rather than passing or failing them', () => {
+    const summary = overview({
+      bindings: undefined,
+      paymentMethods: undefined,
+      entitlements: undefined,
+    });
+
+    expect(summary.notChecked).toEqual(['projectBindings']);
+    expect(summary.unboundProjectCount).toBe(0);
+    expect(summary.needsAction.map((a) => a.key)).toEqual(['invoicePastDue']);
+    expect(summary.billingAccounts[0].notChecked).toEqual(
+      expect.arrayContaining(['paymentMethod', 'cardExpiry', 'offer'])
+    );
+  });
+
+  it('only flags an organization with no billing account when every account was read', () => {
+    const summary = overview({
+      accounts: [cardAccount('old', { phase: 'Archived' })],
+      bindings: [],
+      accountsComplete: false,
+    });
+
+    // The bindings were read in full, so the projects are still unfunded.
+    expect(summary.needsAction.map((a) => a.key)).toEqual(['projectsWithoutBillingAccount']);
+    expect(summary.notChecked).toEqual(['billingAccounts']);
+  });
+
+  it('gives an unknown linked project count rather than zero when the bindings stopped early', () => {
+    const counted = overview({
+      accounts: [
+        cardAccount('main', { linkedProjectsCount: 4 }),
+        cardAccount('debt', { linkedProjectsCount: undefined }),
+      ],
+      bindings: [binding('web', 'main'), binding('api', 'debt')],
+      bindingsComplete: false,
+    });
+
+    expect(counted.billingAccounts.map((a) => [a.name, a.linkedProjectCount])).toEqual([
+      ['main', 4],
+      ['debt', null],
+    ]);
+  });
+
+  it('does not call a project unfunded when the bindings stopped before their end', () => {
+    const summary = overview({ bindings: [binding('web', 'main')], bindingsComplete: false });
+
+    expect(summary.projects).toEqual([
+      expect.objectContaining({ name: 'web', billingAccountName: 'main' }),
+      expect.objectContaining({ name: 'api', billingAccountName: undefined }),
+      expect.objectContaining({ name: 'lab', billingAccountName: undefined }),
+    ]);
+    expect(summary.unboundProjectCount).toBe(0);
+    expect(summary.needsAction.map((a) => a.key)).toEqual(['invoicePastDue']);
+    expect(summary.notChecked).toEqual(['projectBindings']);
   });
 });

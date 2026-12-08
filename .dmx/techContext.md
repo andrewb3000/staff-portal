@@ -56,3 +56,4 @@
 - Billing cycle maths (`app/modules/billing/billing-cycle.ts`) runs in the browser as well as the server, so it steps months and formats range labels in UTC. Never use date-fns `addMonths`/`format` for cycle boundaries: they work in local time and land a day early west of UTC. Tests run the same cases under New York and Auckland time. Cycle, period and due dates display with `timezone="UTC"`.
 - The activity API rejects query ranges over 720h, so feeds look back at most `now-30d`.
 - `app/features/billing/components/card-brand-icons/` are copies of cloud-portal's card brand marks (Apache-2.0, attributed in each file); keep the two in step. Neither datum-ui nor another installed package ships them.
+- `.nvmrc` now pins Node 26.14.0; `nvm install` it before running vitest or lingui on a fresh checkout of `main`.
