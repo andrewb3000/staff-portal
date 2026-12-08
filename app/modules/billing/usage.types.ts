@@ -122,4 +122,6 @@ export interface OrgUsageDashboardData {
   selectedProject: string;
   billingCycles: UsageBillingCycleOption[];
   selectedBillingCycle: 'current' | 'previous';
+  /** The billing account couldn't be read, so the cycles are calendar months. */
+  billingCycleUnavailable?: boolean;
 }

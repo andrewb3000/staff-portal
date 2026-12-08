@@ -72,39 +72,30 @@ type UsageScopeBillingAccount = {
   paymentTerms?: PaymentTermsInput;
 };
 
-/**
- * Read one billing account's cycle. With `strict`, a failed read (403, 404,
- * 5xx) throws instead of returning `null`: the caller asked for this account,
- * and falling back to calendar months would mislabel its figures.
- */
+/** Read one billing account's cycle. A failed read (403, 404, 5xx) throws. */
 async function readUsageScopeBillingAccount(
   orgName: string,
   token: string,
-  accountName: string,
-  strict = false
-): Promise<UsageScopeBillingAccount | null> {
-  try {
-    const resp = await readBillingMiloapisComV1Alpha1NamespacedBillingAccount({
-      baseURL: getOrgControlPlaneBaseURL(orgName),
-      path: { namespace: orgNamespace(orgName), name: accountName },
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const account = resp.data as unknown as UnwrapProxyResponse<typeof resp.data>;
-    return {
-      name: account?.metadata?.name,
-      uid: account?.metadata?.uid,
-      paymentTerms: account?.spec?.paymentTerms as PaymentTermsInput | undefined,
-    };
-  } catch (error) {
-    if (strict) throw error;
-    return null;
-  }
+  accountName: string
+): Promise<UsageScopeBillingAccount> {
+  const resp = await readBillingMiloapisComV1Alpha1NamespacedBillingAccount({
+    baseURL: getOrgControlPlaneBaseURL(orgName),
+    path: { namespace: orgNamespace(orgName), name: accountName },
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const account = resp.data as unknown as UnwrapProxyResponse<typeof resp.data>;
+  return {
+    name: account?.metadata?.name,
+    uid: account?.metadata?.uid,
+    paymentTerms: account?.spec?.paymentTerms as PaymentTermsInput | undefined,
+  };
 }
 
 /**
  * The billing account whose cycle a usage view follows: `accountName` when
  * given, else the account `projectId` is bound to, else the organization's
- * first Ready account.
+ * first Ready account. `null` means no account applies; a failed read
+ * throws, so callers can tell "no account" from "couldn't read it".
  */
 export async function resolveBillingAccountForUsageScope(
   orgName: string,
@@ -116,22 +107,17 @@ export async function resolveBillingAccountForUsageScope(
   const namespace = orgNamespace(orgName);
 
   if (accountName) {
-    return readUsageScopeBillingAccount(orgName, token, accountName, true);
+    return readUsageScopeBillingAccount(orgName, token, accountName);
   }
 
   if (projectId !== 'all') {
-    let bindings;
-    try {
-      const resp = await listBillingMiloapisComV1Alpha1NamespacedBillingAccountBinding({
-        baseURL,
-        path: { namespace },
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = resp.data as unknown as UnwrapProxyResponse<typeof resp.data>;
-      bindings = data?.items ?? [];
-    } catch {
-      return null;
-    }
+    const resp = await listBillingMiloapisComV1Alpha1NamespacedBillingAccountBinding({
+      baseURL,
+      path: { namespace },
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = resp.data as unknown as UnwrapProxyResponse<typeof resp.data>;
+    const bindings = data?.items ?? [];
 
     const binding = bindings.find(
       (b) =>
@@ -143,24 +129,20 @@ export async function resolveBillingAccountForUsageScope(
     return readUsageScopeBillingAccount(orgName, token, boundAccountName);
   }
 
-  try {
-    const resp = await listBillingMiloapisComV1Alpha1NamespacedBillingAccount({
-      baseURL,
-      path: { namespace },
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data = resp.data as unknown as UnwrapProxyResponse<typeof resp.data>;
-    const accounts = data?.items ?? [];
-    const ready = accounts.find((a) => a.status?.phase === 'Ready') ?? accounts[0];
-    if (!ready) return null;
-    return {
-      name: ready.metadata?.name,
-      uid: ready.metadata?.uid,
-      paymentTerms: ready.spec?.paymentTerms as PaymentTermsInput | undefined,
-    };
-  } catch {
-    return null;
-  }
+  const resp = await listBillingMiloapisComV1Alpha1NamespacedBillingAccount({
+    baseURL,
+    path: { namespace },
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = resp.data as unknown as UnwrapProxyResponse<typeof resp.data>;
+  const accounts = data?.items ?? [];
+  const ready = accounts.find((a) => a.status?.phase === 'Ready') ?? accounts[0];
+  if (!ready) return null;
+  return {
+    name: ready.metadata?.name,
+    uid: ready.metadata?.uid,
+    paymentTerms: ready.spec?.paymentTerms as PaymentTermsInput | undefined,
+  };
 }
 
 /** Phases `UsageQuery` reads; Draft and Retired meters are rejected. */
@@ -404,16 +386,26 @@ export async function loadOrgUsageDashboard(
   // rejection that lands first from counting as unhandled.
   const meterDefinitions = listMeterDefinitions(token);
   meterDefinitions.catch(() => {});
-  // A named account must be read; otherwise fall back to calendar months.
-  const scopedBillingAccount = await resolveBillingAccountForUsageScope(
-    orgName,
-    token,
-    selectedProject,
-    billingAccountParam ?? undefined
-  ).catch((error: unknown) => {
-    if (billingAccountParam) throw error;
-    return null;
-  });
+  // A named account must be read. Otherwise an unreadable account falls back
+  // to calendar months, and the page says so instead of passing them off as
+  // the account's own cycle.
+  const { account: scopedBillingAccount, unavailable: billingCycleUnavailable } =
+    await resolveBillingAccountForUsageScope(
+      orgName,
+      token,
+      selectedProject,
+      billingAccountParam ?? undefined
+    ).then(
+      (account) => ({ account, unavailable: false }),
+      (error: unknown) => {
+        if (billingAccountParam) throw error;
+        logger.warn('Could not read the billing account for usage; using calendar months', {
+          orgName,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return { account: null, unavailable: true };
+      }
+    );
 
   const now = new Date();
   const terms = scopedBillingAccount?.paymentTerms;
@@ -446,5 +438,6 @@ export async function loadOrgUsageDashboard(
     selectedProject,
     billingCycles,
     selectedBillingCycle,
+    ...(billingCycleUnavailable ? { billingCycleUnavailable } : {}),
   };
 }

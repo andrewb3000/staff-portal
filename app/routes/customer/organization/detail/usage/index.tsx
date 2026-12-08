@@ -93,9 +93,12 @@ function UsagePageHeader({
   isPlaceholder,
   spend,
   spendError,
+  billingCycleUnavailable,
 }: {
   projects: UsageProjectOption[];
   billingCycles: UsageBillingCycleOption[];
+  /** The billing account couldn't be read, so the periods are calendar months. */
+  billingCycleUnavailable?: boolean;
   isLoading?: boolean;
   isPlaceholder?: boolean;
   spend?: UsageSpend;
@@ -110,6 +113,13 @@ function UsagePageHeader({
           isLoading={isLoading}
           isPlaceholder={isPlaceholder}
         />
+        {billingCycleUnavailable && (
+          <Text as="p" size="xs" textColor="muted" className="mt-2">
+            <Trans>
+              Couldn&apos;t read the billing account, so these periods are calendar months.
+            </Trans>
+          </Text>
+        )}
       </div>
       {spend || spendError ? (
         <div className="shrink-0 text-left lg:text-right">
@@ -218,6 +228,7 @@ export default function OrgUsagePage() {
         <UsagePageHeader
           projects={projects}
           billingCycles={billingCycles}
+          billingCycleUnavailable={dashboard?.billingCycleUnavailable}
           isLoading={isRefetching}
         />
         <EmptyState
@@ -240,6 +251,7 @@ export default function OrgUsagePage() {
         <UsagePageHeader
           projects={projects}
           billingCycles={billingCycles}
+          billingCycleUnavailable={dashboard?.billingCycleUnavailable}
           isLoading={isRefetching}
           spend={result.spend}
           spendError={result.spendError}
@@ -266,6 +278,7 @@ export default function OrgUsagePage() {
       <UsagePageHeader
         projects={projects}
         billingCycles={billingCycles}
+        billingCycleUnavailable={dashboard?.billingCycleUnavailable}
         isLoading={isRefetching}
         spend={view.spend}
         spendError={view.spendError}
