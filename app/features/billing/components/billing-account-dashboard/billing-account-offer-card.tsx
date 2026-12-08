@@ -24,7 +24,6 @@ import {
 } from './card-parts';
 import { BadgeState } from '@/components/badge';
 import { DialogForm } from '@/components/dialog';
-import { toastUnreportedError } from '@/components/error/toast-unreported-error';
 import {
   useBillingEntitlementForAccountQuery,
   useOfferDetailQuery,
@@ -352,16 +351,11 @@ function SwitchOfferDialog({
     [offersQuery.data?.items, activeOfferName]
   );
 
+  // A failure throws: DialogForm stays open and shows its one error toast.
   const handleSubmit = async ({ offerName }: z.infer<typeof switchOfferSchema>) => {
     if (!entitlementName) return;
-    try {
-      await switchMutation.mutateAsync({ entitlementName, offerName });
-      toast.success(t`Offer switched`);
-    } catch (err) {
-      // The API client already shows the error toast.
-      toastUnreportedError(err);
-      throw err; // keep the dialog open
-    }
+    await switchMutation.mutateAsync({ entitlementName, offerName });
+    toast.success(t`Offer switched`);
   };
 
   return (

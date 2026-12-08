@@ -223,18 +223,13 @@ export default function Page() {
     toast.success(t`Offer published`);
   };
 
+  // A failure throws: DialogForm stays open and shows its one error toast.
   const handleDisplayNameSubmit = async (values: z.infer<typeof displayNameSchema>) => {
-    try {
-      await updateDisplayNameMutation.mutateAsync({
-        name: offerName,
-        displayName: values.displayName,
-      });
-      toast.success(t`Display name updated`);
-    } catch (err) {
-      // The API client already shows the error toast.
-      toastUnreportedError(err);
-      throw err;
-    }
+    await updateDisplayNameMutation.mutateAsync({
+      name: offerName,
+      displayName: values.displayName,
+    });
+    toast.success(t`Display name updated`);
   };
 
   if (offerQuery.isLoading) {
