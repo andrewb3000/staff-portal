@@ -1309,6 +1309,7 @@ export function createBillingTools({ accessToken }: BillingToolDeps) {
                 orgName: name,
                 accounts: accounts.items,
                 bindings: 'error' in bindingsResult ? undefined : itemsOrNone(bindingsResult),
+                accountsComplete: !('error' in accountsResult) && !accountsResult.truncated,
                 bindingsComplete: !('error' in bindingsResult) && !bindingsResult.truncated,
                 paymentMethods: paymentMethodsResult.error
                   ? undefined

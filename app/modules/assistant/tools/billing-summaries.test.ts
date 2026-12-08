@@ -1901,6 +1901,34 @@ describe('summarizeOrganizationOverview', () => {
     );
   });
 
+  it('only flags an organization with no billing account when every account was read', () => {
+    const summary = overview({
+      accounts: [cardAccount('old', { phase: 'Archived' })],
+      bindings: [],
+      accountsComplete: false,
+    });
+
+    // The bindings were read in full, so the projects are still unfunded.
+    expect(summary.needsAction.map((a) => a.key)).toEqual(['projectsWithoutBillingAccount']);
+    expect(summary.notChecked).toEqual(['billingAccounts']);
+  });
+
+  it('gives an unknown linked project count rather than zero when the bindings stopped early', () => {
+    const counted = overview({
+      accounts: [
+        cardAccount('main', { linkedProjectsCount: 4 }),
+        cardAccount('debt', { linkedProjectsCount: undefined }),
+      ],
+      bindings: [binding('web', 'main'), binding('api', 'debt')],
+      bindingsComplete: false,
+    });
+
+    expect(counted.billingAccounts.map((a) => [a.name, a.linkedProjectCount])).toEqual([
+      ['main', 4],
+      ['debt', null],
+    ]);
+  });
+
   it('does not call a project unfunded when the bindings stopped before their end', () => {
     const summary = overview({ bindings: [binding('web', 'main')], bindingsComplete: false });
 

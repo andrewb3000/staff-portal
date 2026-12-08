@@ -14,3 +14,4 @@
 - System prompt routes single-org questions through search, then `getOrganizationOverview`; full test, typecheck, lint and format checks pass — Phase 3 complete.
 - PR opened for: Patch org and billing account lookup and the org overview tool.
 - Overview walks every page of projects, accounts and bindings; funding is unknown, not unbound, when bindings stop early (review on #941).
+- Overview needs every account before flagging noBillingAccount, and gives a null linked project count when the bindings are incomplete and billing has no count (second review on #941).

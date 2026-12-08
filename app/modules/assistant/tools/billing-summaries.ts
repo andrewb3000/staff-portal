@@ -1251,6 +1251,7 @@ export function summarizeOrganizationOverview({
   offers,
   invoices,
   projects,
+  accountsComplete = true,
   bindingsComplete = true,
   paymentMethodsComplete = true,
   entitlementsComplete = true,
@@ -1259,6 +1260,8 @@ export function summarizeOrganizationOverview({
 }: {
   orgName: string;
   accounts: BillingAccount[];
+  /** False when the accounts stopped before their end, so a live account may be missing. */
+  accountsComplete?: boolean;
   /** Undefined when the bindings couldn't be read. */
   bindings?: ComMiloapisBillingV1Alpha1BillingAccountBinding[];
   /** False when the bindings stopped before their end, so a missing binding proves nothing. */
@@ -1304,10 +1307,12 @@ export function summarizeOrganizationOverview({
       displayName: getBillingAccountDisplayName(account),
       phase: account.status?.phase ?? 'Provisioning',
       currencyCode: account.spec?.currencyCode ?? 'USD',
+      // Counted from the bindings when they were read in full, else billing's
+      // own count; null when neither is known, never a guessed zero.
       linkedProjectCount:
         bindings && bindingsComplete
           ? getActiveBindingsForAccount(bindings, name).length
-          : (account.status?.linkedProjectsCount ?? 0),
+          : (account.status?.linkedProjectsCount ?? null),
       standing: summarizeAccountStanding(account),
       offer: summarizeEntitlement(
         entitlement,
@@ -1340,7 +1345,8 @@ export function summarizeOrganizationOverview({
 
   const unbound = (projectRows ?? []).filter((project) => project.billingAccountName === null);
   const gaps: OverviewAction[] =
-    projects && projects.length > 0 && live.length === 0
+    // An account list cut short may have the live account on a later page.
+    projects && projects.length > 0 && live.length === 0 && accountsComplete
       ? [{ key: 'noBillingAccount', severity: 'warning', projectCount: projects.length }]
       : unbound.length > 0
         ? [
@@ -1370,9 +1376,11 @@ export function summarizeOrganizationOverview({
     unboundProjectCount: unbound.length,
     needsAction,
     // Whole checks that couldn't run for the organization: which accounts
-    // fund which projects needs the bindings and the projects.
+    // fund which projects needs the bindings and the projects, and whether the
+    // organization has a billing account at all needs every account.
     notChecked: [
       ...(bindings && bindingsComplete ? [] : (['projectBindings'] as const)),
+      ...(accountsComplete ? [] : (['billingAccounts'] as const)),
       ...(projects ? [] : (['projects'] as const)),
     ],
   };
