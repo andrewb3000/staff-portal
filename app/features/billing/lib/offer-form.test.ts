@@ -5,6 +5,7 @@ import {
   planOfferSave,
   withPricingsSelected,
   type OfferItemsFormValues,
+  type SavedOfferItems,
 } from './offer-form';
 import type { ComMiloapisBillingV1Alpha1ServicePricing } from '@openapi/billing.miloapis.com/v1alpha1';
 import { describe, expect, it } from 'vitest';
@@ -113,17 +114,19 @@ describe('planOfferSave', () => {
     pricing('setup', 'OneTime'),
     pricing('compute-cpu', 'Usage'),
   ];
+  const without = (name: string) => catalog.filter((item) => item.metadata?.name !== name);
   // A draft saved with a recurring fee and usage, the fee at its own discount.
   const draft: OfferItemsFormValues = {
     servicePricingNames: ['rack', 'compute-cpu'],
     discounts: { general: '10', overrides: { rack: '25' } },
   };
-  const saved = ['Usage', 'Recurring'] as const;
+  const saved: SavedOfferItems = {
+    chargeTypes: ['Usage', 'Recurring'],
+    servicePricingNames: ['rack', 'compute-cpu'],
+  };
 
   it('sends the charge types of what is included, with its refs and discounts', () => {
-    expect(
-      planOfferSave({ items: draft, pricings: catalog, catalogReady: true, savedChargeTypes: [] })
-    ).toEqual({
+    expect(planOfferSave({ items: draft, pricings: catalog, catalogReady: true })).toEqual({
       ready: true,
       unresolved: [],
       spec: {
@@ -142,7 +145,7 @@ describe('planOfferSave', () => {
       items: { ...draft, servicePricingNames: ['compute-cpu'] },
       pricings: catalog,
       catalogReady: true,
-      savedChargeTypes: [...saved],
+      saved,
     });
     expect(plan).toMatchObject({ ready: true, unresolved: [], spec: { chargeTypes: ['Usage'] } });
   });
@@ -152,24 +155,19 @@ describe('planOfferSave', () => {
     ['still loading', []],
     ['failed to load, with an earlier list still held', catalog],
   ])('saves nothing while the catalog is unavailable: %s', (_case, pricings) => {
-    expect(
-      planOfferSave({
-        items: draft,
-        pricings,
-        catalogReady: false,
-        savedChargeTypes: [...saved],
-      })
-    ).toEqual({ ready: false, blocker: 'catalog-unavailable' });
+    expect(planOfferSave({ items: draft, pricings, catalogReady: false, saved })).toEqual({
+      ready: false,
+      blocker: 'catalog-unavailable',
+      blocking: [],
+    });
   });
 
-  it('keeps the saved charge types while the catalog is missing an included pricing', () => {
-    // The catalog no longer has the draft's recurring fee.
-    const incomplete = catalog.filter((item) => item.metadata?.name !== 'rack');
+  it('keeps the saved charge types while the catalog is missing a pricing the draft was saved with', () => {
     const plan = planOfferSave({
       items: draft,
-      pricings: incomplete,
+      pricings: without('rack'),
       catalogReady: true,
-      savedChargeTypes: [...saved],
+      saved,
     });
     expect(plan).toMatchObject({
       ready: true,
@@ -184,41 +182,65 @@ describe('planOfferSave', () => {
     });
   });
 
-  it('adds a newly ticked type to the saved ones while a pricing is unresolved', () => {
+  it('adds a newly ticked type to the saved ones while a saved pricing is unresolved', () => {
     const plan = planOfferSave({
-      items: { ...draft, servicePricingNames: ['retired', 'setup'] },
-      pricings: catalog,
+      items: { ...draft, servicePricingNames: ['rack', 'compute-cpu', 'setup'] },
+      pricings: without('rack'),
       catalogReady: true,
-      savedChargeTypes: ['Usage'],
+      saved,
     });
     expect(plan).toMatchObject({
       ready: true,
-      unresolved: ['retired'],
-      spec: { chargeTypes: ['Usage', 'OneTime'] },
+      unresolved: ['rack'],
+      spec: { chargeTypes: ['Usage', 'OneTime', 'Recurring'] },
     });
   });
 
-  it('saves nothing when no charge type is known and none was saved', () => {
+  // On Create nothing is saved, so the resolved pricing's Usage must not
+  // stand in for the unresolved one's type.
+  it('saves nothing for a new Offer with a resolved and an unresolved pricing', () => {
     expect(
       planOfferSave({
-        items: { ...draft, servicePricingNames: ['retired'], discounts: draft.discounts },
-        pricings: [],
+        items: { ...draft, servicePricingNames: ['compute-cpu', 'rack'] },
+        // A catalog refresh dropped the recurring fee after it was ticked.
+        pricings: without('rack'),
         catalogReady: true,
-        savedChargeTypes: [],
       })
-    ).toEqual({ ready: false, blocker: 'unknown-charge-types' });
+    ).toEqual({ ready: false, blocker: 'unresolved-pricings', blocking: ['rack'] });
+  });
+
+  it('saves nothing when a pricing ticked since the last save is unresolved', () => {
+    expect(
+      planOfferSave({
+        items: { ...draft, servicePricingNames: ['rack', 'compute-cpu', 'setup'] },
+        pricings: without('setup'),
+        catalogReady: true,
+        saved,
+      })
+    ).toEqual({ ready: false, blocker: 'unresolved-pricings', blocking: ['setup'] });
+  });
+
+  it('saves nothing when a saved pricing is unresolved and no charge types were saved', () => {
+    expect(
+      planOfferSave({
+        items: draft,
+        pricings: without('rack'),
+        catalogReady: true,
+        saved: { ...saved, chargeTypes: [] },
+      })
+    ).toEqual({ ready: false, blocker: 'unresolved-pricings', blocking: ['rack'] });
   });
 
   it('saves nothing without a pricing, or with an invalid discount', () => {
     expect(
       planOfferSave({ items: emptyOfferItemsForm, pricings: catalog, catalogReady: true })
-    ).toEqual({ ready: false, blocker: 'no-pricings' });
+    ).toEqual({ ready: false, blocker: 'no-pricings', blocking: [] });
     expect(
       planOfferSave({
         items: { ...draft, discounts: { general: '150', overrides: {} } },
         pricings: catalog,
         catalogReady: true,
       })
-    ).toEqual({ ready: false, blocker: 'invalid-discounts' });
+    ).toEqual({ ready: false, blocker: 'invalid-discounts', blocking: [] });
   });
 });

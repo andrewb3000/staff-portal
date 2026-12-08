@@ -220,6 +220,8 @@ type OfferPricingTableProps = {
   onChange: (next: OfferItemsFormValues) => void;
   /** The charge types saving would give the Offer; none while it can't be saved. */
   chargeTypes: string[];
+  /** Included pricings that can't be found and stop the Offer being saved until removed. */
+  blockingNames?: string[];
   isLoading?: boolean;
   isError?: boolean;
   errorMessage?: string;
@@ -243,6 +245,7 @@ export function OfferPricingTable({
   value,
   onChange,
   chargeTypes,
+  blockingNames = [],
   isLoading,
   isError,
   errorMessage,
@@ -265,6 +268,7 @@ export function OfferPricingTable({
   const catalogNames = new Set(pricings.map((pricing) => pricing.metadata?.name ?? ''));
   const selectedCount = value.servicePricingNames.filter((name) => catalogNames.has(name)).length;
   const notInCatalog = value.servicePricingNames.filter((name) => !catalogNames.has(name));
+  const blocking = new Set(blockingNames);
   const discounts = value.discounts;
   // What an empty override inherits; an invalid general discount counts as none.
   const inherited = (getDiscountError(discounts.general) ? '' : discounts.general.trim()) || '0';
@@ -318,10 +322,18 @@ export function OfferPricingTable({
           </AlertTitle>
           <AlertDescription>
             <p>
-              <Trans>
-                They stay on the Offer until you remove them. While one can&apos;t be found, the
-                Offer also keeps the charge types it was last saved with.
-              </Trans>
+              {blocking.size > 0 ? (
+                <Trans>
+                  The Offer can&apos;t be saved while a pricing marked below can&apos;t be found:
+                  its charge type isn&apos;t known. Remove it, or wait for it to be back in the
+                  catalog.
+                </Trans>
+              ) : (
+                <Trans>
+                  They stay on the Offer until you remove them. While one can&apos;t be found, the
+                  Offer also keeps the charge types it was last saved with.
+                </Trans>
+              )}
             </p>
             <ul className="mt-2 flex flex-col gap-1">
               {notInCatalog.map((name) => (
@@ -329,6 +341,11 @@ export function OfferPricingTable({
                   <Text size="xs" className="font-mono break-all">
                     {name}
                   </Text>
+                  {blocking.has(name) ? (
+                    <Text size="xs" weight="medium">
+                      <Trans>Blocks saving</Trans>
+                    </Text>
+                  ) : null}
                   <button
                     type="button"
                     className="text-xs font-medium underline"

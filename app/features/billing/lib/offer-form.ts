@@ -102,11 +102,16 @@ export type OfferSaveBlocker =
   | 'catalog-unavailable'
   | 'no-pricings'
   | 'invalid-discounts'
-  /** No included pricing's charge type is known, and the Offer has none saved to keep. */
-  | 'unknown-charge-types';
+  /** An included pricing can't be found, and nothing saved says what its charge type is. */
+  | 'unresolved-pricings';
 
 export type OfferSavePlan =
-  | { ready: false; blocker: OfferSaveBlocker }
+  | {
+      ready: false;
+      blocker: OfferSaveBlocker;
+      /** The pricings an 'unresolved-pricings' save waits on; empty for any other blocker. */
+      blocking: string[];
+    }
   | {
       ready: true;
       spec: {
@@ -114,54 +119,74 @@ export type OfferSavePlan =
         discount?: OfferDiscount;
         servicePricingRefs: OfferServicePricingRef[];
       };
-      /** Included pricings the loaded catalog doesn't have, so their charge types are unknown. */
+      /** Included pricings that can't be found, whose types the saved charge types cover. */
       unresolved: string[];
     };
+
+/** The Offer being edited, as it was last saved. */
+export type SavedOfferItems = {
+  chargeTypes: ChargeType[];
+  servicePricingNames: string[];
+};
+
+const blocked = (blocker: OfferSaveBlocker, blocking: string[] = []): OfferSavePlan => ({
+  ready: false,
+  blocker,
+  blocking,
+});
 
 /**
  * What saving an Offer's items would send, or why it can't be saved.
  *
  * The Offer's charge types are read from the catalog, so nothing is saved
  * until the catalog has loaded. An included pricing the catalog doesn't
- * have (deleted since, or the list was cut short) has an unknown type:
- * while there is one, the charge types the Offer was last saved with are
- * kept as well, rather than dropped because they can't be confirmed.
+ * have (deleted since, or dropped by a refresh) has an unknown type, and
+ * its ref is never sent with charge types that might not cover it:
+ *
+ * - One the Offer was last saved with is covered by the charge types it was
+ *   saved with, so those are kept as well as the types that do resolve.
+ * - Any other one blocks the save until it resolves or staff remove it. That
+ *   is every unresolved pricing on a new Offer, which has nothing saved.
  */
 export function planOfferSave({
   items,
   pricings,
   catalogReady,
-  savedChargeTypes = [],
+  saved,
 }: {
   items: OfferItemsFormValues;
   /** Every pricing loaded, to read charge types from. */
   pricings: ComMiloapisBillingV1Alpha1ServicePricing[];
   /** Whether the pricing list has loaded without an error. */
   catalogReady: boolean;
-  /** The charge types on the Offer being edited; none for a new one. */
-  savedChargeTypes?: ChargeType[];
+  /** The Offer being edited as last saved; unset for a new one. */
+  saved?: SavedOfferItems;
 }): OfferSavePlan {
-  if (!catalogReady) return { ready: false, blocker: 'catalog-unavailable' };
-  if (items.servicePricingNames.length === 0) return { ready: false, blocker: 'no-pricings' };
+  if (!catalogReady) return blocked('catalog-unavailable');
+  if (items.servicePricingNames.length === 0) return blocked('no-pricings');
   if (!isOfferDiscountFormValid(items.discounts, items.servicePricingNames)) {
-    return { ready: false, blocker: 'invalid-discounts' };
+    return blocked('invalid-discounts');
   }
 
   const typed = new Set(
     pricings.filter((pricing) => pricing.spec?.chargeType).map((pricing) => pricing.metadata?.name)
   );
   const unresolved = items.servicePricingNames.filter((name) => !typed.has(name));
+  // The saved charge types only vouch for pricings the Offer was saved with.
+  const savedTypes = saved?.chargeTypes ?? [];
+  const covered = new Set(savedTypes.length > 0 ? saved?.servicePricingNames : []);
+  const blocking = unresolved.filter((name) => !covered.has(name));
+  if (blocking.length > 0) return blocked('unresolved-pricings', blocking);
+
   const present = new Set<ChargeType>([
     ...chargeTypesForPricings(pricings, items.servicePricingNames),
-    ...(unresolved.length > 0 ? savedChargeTypes : []),
+    ...(unresolved.length > 0 ? savedTypes : []),
   ]);
-  const chargeTypes = CHARGE_TYPE_ORDER.filter((type) => present.has(type));
-  if (chargeTypes.length === 0) return { ready: false, blocker: 'unknown-charge-types' };
 
   return {
     ready: true,
     spec: {
-      chargeTypes,
+      chargeTypes: CHARGE_TYPE_ORDER.filter((type) => present.has(type)),
       ...buildOfferDiscountSpec(
         items.discounts,
         items.servicePricingNames.map((name) => ({

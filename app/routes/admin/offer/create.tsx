@@ -80,10 +80,15 @@ export default function Page() {
 
   const handleSubmit = async (values: OfferFormValues) => {
     if (!plan.ready) {
+      const names = plan.blocking.join(', ');
       toast.error(
         plan.blocker === 'invalid-discounts'
           ? t`Fix the discounts before creating the Offer`
-          : t`Tick at least one service pricing`
+          : plan.blocker === 'unresolved-pricings'
+            ? t`Can't find ${names} in the catalog. Remove it, or try again once it's back.`
+            : plan.blocker === 'catalog-unavailable'
+              ? t`Service pricings haven't loaded, so the Offer can't be created yet`
+              : t`Tick at least one service pricing`
       );
       return;
     }
@@ -167,6 +172,7 @@ export default function Page() {
                     value={items}
                     onChange={setItems}
                     chargeTypes={plan.ready ? plan.spec.chargeTypes : []}
+                    blockingNames={plan.ready ? [] : plan.blocking}
                     isLoading={pricingsQuery.isLoading}
                     isError={pricingsQuery.isError}
                     errorMessage={

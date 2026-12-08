@@ -61,7 +61,7 @@ const displayNameSchema = z.object({
 });
 
 /** Why a Draft can't be saved, for staff. */
-const saveBlockerText = (blocker: OfferSaveBlocker): string => {
+const saveBlockerText = (blocker: OfferSaveBlocker, blocking: string[]): string => {
   switch (blocker) {
     case 'catalog-unavailable':
       return t`Service pricings haven't loaded, so the draft can't be saved yet`;
@@ -69,8 +69,10 @@ const saveBlockerText = (blocker: OfferSaveBlocker): string => {
       return t`Tick at least one service pricing`;
     case 'invalid-discounts':
       return t`Fix the discounts before saving`;
-    case 'unknown-charge-types':
-      return t`None of this Offer's service pricings are in the catalog. Remove them, or tick one that is.`;
+    case 'unresolved-pricings': {
+      const names = blocking.join(', ');
+      return t`Can't find ${names} in the catalog. Remove it from the draft, or try again once it's back.`;
+    }
   }
 };
 
@@ -106,12 +108,15 @@ function DraftConfigEditor({
     items,
     pricings: allPricings,
     catalogReady: !pricingsLoading && !pricingsError,
-    savedChargeTypes: offer.spec?.chargeTypes,
+    saved: {
+      chargeTypes: offer.spec?.chargeTypes ?? [],
+      servicePricingNames: (offer.spec?.servicePricingRefs ?? []).map((ref) => ref.name),
+    },
   });
 
   const handleSaveDraft = async () => {
     if (!plan.ready) {
-      toast.error(saveBlockerText(plan.blocker));
+      toast.error(saveBlockerText(plan.blocker, plan.blocking));
       return;
     }
     try {
@@ -142,6 +147,7 @@ function DraftConfigEditor({
         value={items}
         onChange={setItems}
         chargeTypes={plan.ready ? plan.spec.chargeTypes : []}
+        blockingNames={plan.ready ? [] : plan.blocking}
         isLoading={pricingsLoading}
         isError={pricingsError}
         errorMessage={pricingsErrorMessage}
