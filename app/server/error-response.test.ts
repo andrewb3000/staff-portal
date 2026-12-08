@@ -1,7 +1,8 @@
-import { respondWithApiError } from './error-response';
+import { respondWithApiError, safeErrorFields } from './error-response';
 import { logApiError } from '@/server/logger';
 import { NotFoundError } from '@/utils/errors';
 import { captureApiError } from '@/utils/logger';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -108,5 +109,48 @@ describe('respondWithApiError', () => {
     env.isDebug = true;
     await appThrowing(new Error('boom')).fetch(request());
     expect(debug).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['a thrown string', 'boom', { message: 'boom' }],
+    [
+      'an app error',
+      new NotFoundError('Cluster not found', 'req-1'),
+      { name: 'NotFoundError', message: 'Cluster not found', status: 404 },
+    ],
+  ])('keeps only the safe fields of %s', (_, error, expected) => {
+    expect(safeErrorFields(error)).toMatchObject(expected);
+  });
+
+  it('keeps request headers and response bodies out of the debug log', async () => {
+    env.isDebug = true;
+    const error = new AxiosError(
+      'Request failed with status code 401',
+      'ERR_BAD_REQUEST',
+      { headers: new AxiosHeaders({ Authorization: 'Bearer secret-token' }) },
+      undefined,
+      {
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: { 'set-cookie': ['session=secret-cookie'] },
+        config: { headers: new AxiosHeaders({ Cookie: 'session=secret-cookie' }) },
+        data: { token: 'secret-body' },
+      }
+    );
+
+    await appThrowing(error).fetch(request());
+
+    const logged = JSON.stringify(debug.mock.calls);
+    expect(logged).not.toContain('secret-token');
+    expect(logged).not.toContain('secret-cookie');
+    expect(logged).not.toContain('secret-body');
+    expect(debug).toHaveBeenCalledExactlyOnceWith('Full error details', {
+      error: {
+        name: 'AxiosError',
+        message: 'Request failed with status code 401',
+        code: 'ERR_BAD_REQUEST',
+        status: 401,
+      },
+    });
   });
 });
