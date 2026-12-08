@@ -101,6 +101,11 @@ msgstr "{0, plural, one {# price} other {# prices}}"
 msgid "{0, plural, one {# project unread} other {# projects unread}}"
 msgstr "{0, plural, one {# project unread} other {# projects unread}}"
 
+#. placeholder {0}: notInCatalog.length
+#: app/features/billing/components/offer-pricing-table.tsx:313
+msgid "{0, plural, one {# service pricing on this Offer isn't in the catalog} other {# service pricings on this Offer aren't in the catalog}}"
+msgstr "{0, plural, one {# service pricing on this Offer isn't in the catalog} other {# service pricings on this Offer aren't in the catalog}}"
+
 #. placeholder {0}: s.unpaidCount
 #: app/features/billing/components/billing-account-dashboard/billing-account-health-cards.tsx:98
 msgid "{0, plural, one {# unpaid invoice} other {# unpaid invoices}}"
@@ -639,7 +644,7 @@ msgstr "{recurring}."
 
 #. placeholder {0}: pricings.length
 #. placeholder {1}: pricings.length
-#: app/features/billing/components/offer-pricing-table.tsx:414
+#: app/features/billing/components/offer-pricing-table.tsx:450
 msgid "{selectedCount, plural, one {# of {0} ticked} other {# of {1} ticked}}"
 msgstr "{selectedCount, plural, one {# of {0} ticked} other {# of {1} ticked}}"
 
@@ -665,7 +670,7 @@ msgstr "{stageCount} {0}"
 msgid "{ticked} of {0} ticked"
 msgstr "{ticked} of {0} ticked"
 
-#: app/features/billing/components/offer-pricing-table.tsx:471
+#: app/features/billing/components/offer-pricing-table.tsx:507
 msgid "{ticked} of {total} ticked"
 msgstr "{ticked} of {total} ticked"
 
@@ -762,7 +767,7 @@ msgid "# of Sources"
 msgstr "# of Sources"
 
 #: app/features/billing/components/contract-editor/price-list-table.tsx:188
-#: app/features/billing/components/offer-pricing-table.tsx:369
+#: app/features/billing/components/offer-pricing-table.tsx:405
 msgid "% off"
 msgstr "% off"
 
@@ -885,7 +890,7 @@ msgstr "61+ days overdue"
 msgid "A contact with this email already exists."
 msgstr "A contact with this email already exists."
 
-#: app/features/billing/components/offer-pricing-table.tsx:428
+#: app/features/billing/components/offer-pricing-table.tsx:464
 msgid "A discount needs fixing"
 msgstr "A discount needs fixing"
 
@@ -1075,7 +1080,7 @@ msgstr "Add a note"
 msgid "Add a note about this contact… (visible to staff only)"
 msgstr "Add a note about this contact… (visible to staff only)"
 
-#: app/features/billing/components/offer-pricing-table.tsx:94
+#: app/features/billing/components/offer-pricing-table.tsx:90
 msgid "Add a ServicePricing manifest for this environment to the service's repo, and get billing's review."
 msgstr "Add a ServicePricing manifest for this environment to the service's repo, and get billing's review."
 
@@ -1192,7 +1197,7 @@ msgstr "Admin"
 msgid "after {months}"
 msgstr "after {months}"
 
-#: app/routes/admin/offer/detail.tsx:429
+#: app/routes/admin/offer/detail.tsx:439
 msgid "After publish, only the display name can change. Rate changes need a new Offer."
 msgstr "After publish, only the display name can change. Rate changes need a new Offer."
 
@@ -1449,7 +1454,7 @@ msgstr "Application not found."
 msgid "Applications"
 msgstr "Applications"
 
-#: app/features/billing/components/offer-pricing-table.tsx:327
+#: app/features/billing/components/offer-pricing-table.tsx:363
 msgid "Applies to every service without its own discount"
 msgstr "Applies to every service without its own discount"
 
@@ -1649,7 +1654,7 @@ msgstr "Back to Home"
 msgid "Back to latest version"
 msgstr "Back to latest version"
 
-#: app/routes/admin/offer/detail.tsx:205
+#: app/routes/admin/offer/detail.tsx:214
 msgid "Back to Offers"
 msgstr "Back to Offers"
 
@@ -1924,9 +1929,9 @@ msgstr "Can't go below {floor} here"
 #: app/features/user/components/user-reject-dialog.tsx:30
 #: app/routes/admin/group/detail/member.tsx:162
 #: app/routes/admin/group/detail/member.tsx:176
-#: app/routes/admin/offer/create.tsx:195
-#: app/routes/admin/offer/detail.tsx:420
-#: app/routes/admin/offer/detail.tsx:433
+#: app/routes/admin/offer/create.tsx:184
+#: app/routes/admin/offer/detail.tsx:430
+#: app/routes/admin/offer/detail.tsx:443
 #: app/routes/admin/service-catalog/detail/consumers.tsx:266
 #: app/routes/admin/service-catalog/detail/consumers.tsx:305
 #: app/routes/customer/fraud/index.tsx:195
@@ -2044,18 +2049,18 @@ msgid "Changes apply to the terms currently on the account."
 msgstr "Changes apply to the terms currently on the account."
 
 #: app/features/billing/components/offer-included-pricing-list.tsx:143
-#: app/features/billing/components/offer-pricing-table.tsx:363
+#: app/features/billing/components/offer-pricing-table.tsx:399
 msgid "Charge"
 msgstr "Charge"
 
-#: app/routes/admin/offer/detail.tsx:255
+#: app/routes/admin/offer/detail.tsx:264
 #: app/routes/admin/offer/index.tsx:84
 #: app/routes/admin/offer/index.tsx:141
 msgid "Charge types"
 msgstr "Charge types"
 
 #. placeholder {0}: formatChargeTypes(chargeTypes)
-#: app/features/billing/components/offer-pricing-table.tsx:422
+#: app/features/billing/components/offer-pricing-table.tsx:458
 msgid "Charge types: {0}"
 msgstr "Charge types: {0}"
 
@@ -2071,7 +2076,7 @@ msgstr "charged automatically, about an hour after each invoice"
 msgid "Charges start on this day, in UTC: up to {MAX_CONTRACT_BACKDATE_DAYS} days back, or up to a year ahead. A start that has passed is charged from that day on the first invoice."
 msgstr "Charges start on this day, in UTC: up to {MAX_CONTRACT_BACKDATE_DAYS} days back, or up to a year ahead. A start that has passed is charged from that day on the first invoice."
 
-#: app/features/billing/components/offer-pricing-table.tsx:119
+#: app/features/billing/components/offer-pricing-table.tsx:115
 msgid "Check that you have permission to list ServicePricings, then try again. If IAM was just updated, wait a minute for PolicyBindings to reconcile."
 msgstr "Check that you have permission to list ServicePricings, then try again. If IAM was just updated, wait a minute for PolicyBindings to reconcile."
 
@@ -2422,7 +2427,7 @@ msgstr "Copy shareable link with current filters"
 msgid "Could not load quotas"
 msgstr "Could not load quotas"
 
-#: app/features/billing/components/offer-pricing-table.tsx:115
+#: app/features/billing/components/offer-pricing-table.tsx:111
 msgid "Could not load service pricings"
 msgstr "Could not load service pricings"
 
@@ -2610,7 +2615,7 @@ msgstr "Counts for resources in this project"
 #: app/features/fraud/policy/policy-form.tsx:317
 #: app/features/group/group-dialogs.tsx:70
 #: app/features/quota/components/create-grant-dialog.tsx:96
-#: app/routes/admin/offer/create.tsx:36
+#: app/routes/admin/offer/create.tsx:31
 #: app/routes/customer/fraud/providers/create.tsx:16
 #: app/routes/customer/fraud/providers/create.tsx:134
 #: app/routes/marketing/contact-group/create.tsx:14
@@ -2622,11 +2627,11 @@ msgstr "Create"
 msgid "Create a new contact with this email"
 msgstr "Create a new contact with this email"
 
-#: app/routes/admin/offer/create.tsx:207
+#: app/routes/admin/offer/create.tsx:190
 msgid "Create draft"
 msgstr "Create draft"
 
-#: app/routes/admin/offer/create.tsx:119
+#: app/routes/admin/offer/create.tsx:107
 msgid "Create Draft Offer"
 msgstr "Create Draft Offer"
 
@@ -2645,7 +2650,7 @@ msgstr "Create Fraud Provider"
 msgid "Create Grant"
 msgstr "Create Grant"
 
-#: app/routes/admin/offer/create.tsx:40
+#: app/routes/admin/offer/create.tsx:35
 #: app/routes/admin/offer/index.tsx:178
 msgid "Create Offer"
 msgstr "Create Offer"
@@ -2679,7 +2684,7 @@ msgstr "created"
 #: app/routes/admin/group/detail/member.tsx:127
 #: app/routes/admin/group/index.tsx:75
 #: app/routes/admin/group/index.tsx:113
-#: app/routes/admin/offer/detail.tsx:267
+#: app/routes/admin/offer/detail.tsx:276
 #: app/routes/admin/offer/index.tsx:97
 #: app/routes/admin/offer/index.tsx:153
 #: app/routes/customer/fraud/providers/index.tsx:103
@@ -3149,7 +3154,7 @@ msgstr "Discard the draft?"
 msgid "Discount"
 msgstr "Discount"
 
-#: app/features/billing/components/offer-pricing-table.tsx:540
+#: app/features/billing/components/offer-pricing-table.tsx:576
 msgid "Discount for {displayName}"
 msgstr "Discount for {displayName}"
 
@@ -3157,9 +3162,9 @@ msgstr "Discount for {displayName}"
 #: app/features/organization/components/org-details-card.tsx:47
 #: app/features/project/components/project-details-card.tsx:31
 #: app/features/project/components/project-organization-card.tsx:44
-#: app/routes/admin/offer/create.tsx:134
-#: app/routes/admin/offer/detail.tsx:230
-#: app/routes/admin/offer/detail.tsx:435
+#: app/routes/admin/offer/create.tsx:122
+#: app/routes/admin/offer/detail.tsx:239
+#: app/routes/admin/offer/detail.tsx:445
 msgid "Display name"
 msgstr "Display name"
 
@@ -3176,7 +3181,7 @@ msgstr "Display Name"
 msgid "Display name is required"
 msgstr "Display name is required"
 
-#: app/routes/admin/offer/detail.tsx:179
+#: app/routes/admin/offer/detail.tsx:188
 msgid "Display name updated"
 msgstr "Display name updated"
 
@@ -3288,7 +3293,7 @@ msgstr "Draft"
 msgid "Draft changes, not published"
 msgstr "Draft changes, not published"
 
-#: app/routes/admin/offer/detail.tsx:121
+#: app/routes/admin/offer/detail.tsx:128
 msgid "Draft configuration"
 msgstr "Draft configuration"
 
@@ -3304,11 +3309,11 @@ msgstr "Draft fee change"
 msgid "Draft offer"
 msgstr "Draft offer"
 
-#: app/routes/admin/offer/create.tsx:108
+#: app/routes/admin/offer/create.tsx:96
 msgid "Draft Offer created"
 msgstr "Draft Offer created"
 
-#: app/routes/admin/offer/detail.tsx:112
+#: app/routes/admin/offer/detail.tsx:119
 msgid "Draft Offer updated"
 msgstr "Draft Offer updated"
 
@@ -3359,7 +3364,7 @@ msgstr "Each routing rule has its own pool, weighted within the rule."
 #: app/features/contact/components/edit-contact-dialog.tsx:39
 #: app/features/fraud/policy/policy-detail.tsx:318
 #: app/routes/admin/group/detail/index.tsx:79
-#: app/routes/admin/offer/detail.tsx:240
+#: app/routes/admin/offer/detail.tsx:249
 #: app/routes/customer/billing-account/detail/contract/edit.tsx:13
 #: app/routes/customer/fraud/providers/index.tsx:42
 #: app/routes/marketing/contact-group/index.tsx:49
@@ -3374,7 +3379,7 @@ msgstr "Edit billing contact"
 msgid "Edit contact"
 msgstr "Edit contact"
 
-#: app/routes/admin/offer/detail.tsx:428
+#: app/routes/admin/offer/detail.tsx:438
 msgid "Edit display name"
 msgstr "Edit display name"
 
@@ -3824,7 +3829,7 @@ msgstr "Failed ({0})"
 msgid "Failed to copy"
 msgstr "Failed to copy"
 
-#: app/routes/admin/offer/create.tsx:111
+#: app/routes/admin/offer/create.tsx:99
 msgid "Failed to create Offer"
 msgstr "Failed to create Offer"
 
@@ -3995,11 +4000,11 @@ msgstr "First Name"
 msgid "First name is required"
 msgstr "First name is required"
 
-#: app/routes/admin/offer/create.tsx:91
+#: app/routes/admin/offer/create.tsx:85
 msgid "Fix the discounts before creating the Offer"
 msgstr "Fix the discounts before creating the Offer"
 
-#: app/routes/admin/offer/detail.tsx:95
+#: app/routes/admin/offer/detail.tsx:71
 msgid "Fix the discounts before saving"
 msgstr "Fix the discounts before saving"
 
@@ -4150,9 +4155,9 @@ msgstr "Gated by Provider"
 msgid "General"
 msgstr "General"
 
-#: app/features/billing/components/offer-pricing-table.tsx:328
-#: app/features/billing/components/offer-pricing-table.tsx:333
-#: app/routes/admin/offer/detail.tsx:259
+#: app/features/billing/components/offer-pricing-table.tsx:364
+#: app/features/billing/components/offer-pricing-table.tsx:369
+#: app/routes/admin/offer/detail.tsx:268
 msgid "General discount"
 msgstr "General discount"
 
@@ -4346,8 +4351,8 @@ msgstr "HTML"
 #: app/features/project/components/project-billing-card.tsx:58
 #: app/features/project/components/project-organization-card.tsx:48
 #: app/routes/admin/group/detail/index.tsx:46
-#: app/routes/admin/offer/create.tsx:131
-#: app/routes/admin/offer/detail.tsx:222
+#: app/routes/admin/offer/create.tsx:119
+#: app/routes/admin/offer/detail.tsx:231
 #: app/routes/customer/user/detail/account-risk.tsx:207
 msgid "ID"
 msgstr "ID"
@@ -4412,9 +4417,9 @@ msgstr "Inactive"
 msgid "Include everything in the default offer, {name}"
 msgstr "Include everything in the default offer, {name}"
 
-#: app/routes/admin/offer/detail.tsx:263
-#: app/routes/admin/offer/detail.tsx:322
-#: app/routes/admin/offer/detail.tsx:388
+#: app/routes/admin/offer/detail.tsx:272
+#: app/routes/admin/offer/detail.tsx:331
+#: app/routes/admin/offer/detail.tsx:398
 msgid "Included charges"
 msgstr "Included charges"
 
@@ -4638,7 +4643,7 @@ msgstr "It's on its invoice. Once the invoice is issued, correct it with a credi
 
 #: app/features/billing/components/billing-account-dashboard/contract-services-card.tsx:633
 #: app/features/billing/components/contract-editor/price-list-table.tsx:359
-#: app/features/billing/components/offer-pricing-table.tsx:358
+#: app/features/billing/components/offer-pricing-table.tsx:394
 msgid "Item"
 msgstr "Item"
 
@@ -4759,7 +4764,7 @@ msgstr "Latest"
 msgid "Latest fraud evaluation for this user"
 msgstr "Latest fraud evaluation for this user"
 
-#: app/routes/admin/offer/detail.tsx:247
+#: app/routes/admin/offer/detail.tsx:256
 msgid "Launch stage"
 msgstr "Launch stage"
 
@@ -4856,7 +4861,7 @@ msgstr "list price"
 
 #: app/features/billing/components/billing-account-dashboard/contract-usage-rates-card.tsx:167
 #: app/features/billing/components/contract-editor/price-list-table.tsx:539
-#: app/features/billing/components/offer-pricing-table.tsx:366
+#: app/features/billing/components/offer-pricing-table.tsx:402
 msgid "List price"
 msgstr "List price"
 
@@ -4937,8 +4942,8 @@ msgstr "Loading..."
 
 #: app/features/organization/components/compute-projects-dialog.tsx:77
 #: app/features/organization/components/org-projects-card.tsx:103
-#: app/routes/admin/offer/detail.tsx:188
-#: app/routes/admin/offer/detail.tsx:310
+#: app/routes/admin/offer/detail.tsx:197
+#: app/routes/admin/offer/detail.tsx:319
 msgid "Loading…"
 msgstr "Loading…"
 
@@ -5363,11 +5368,11 @@ msgid "No"
 msgstr "No"
 
 #. placeholder {0}: defaultOffer.currentDefault
-#: app/routes/admin/offer/detail.tsx:316
+#: app/routes/admin/offer/detail.tsx:325
 msgid "No — current default is {0}"
 msgstr "No — current default is {0}"
 
-#: app/routes/admin/offer/detail.tsx:317
+#: app/routes/admin/offer/detail.tsx:326
 msgid "No — none configured"
 msgstr "No — none configured"
 
@@ -5737,7 +5742,7 @@ msgstr "No platform access record found for this user"
 msgid "No price matches “{0}”."
 msgstr "No price matches “{0}”."
 
-#: app/features/billing/components/offer-pricing-table.tsx:81
+#: app/features/billing/components/offer-pricing-table.tsx:77
 msgid "No prices available yet"
 msgstr "No prices available yet"
 
@@ -5824,7 +5829,7 @@ msgid "No service configurations have been registered yet."
 msgstr "No service configurations have been registered yet."
 
 #. placeholder {0}: search.trim()
-#: app/features/billing/components/offer-pricing-table.tsx:401
+#: app/features/billing/components/offer-pricing-table.tsx:437
 msgid "No service pricing matches “{0}”."
 msgstr "No service pricing matches “{0}”."
 
@@ -5912,6 +5917,10 @@ msgstr "None"
 msgid "None declared."
 msgstr "None declared."
 
+#: app/routes/admin/offer/detail.tsx:73
+msgid "None of this Offer's service pricings are in the catalog. Remove them, or tick one that is."
+msgstr "None of this Offer's service pricings are in the catalog. Remove them, or tick one that is."
+
 #: app/features/billing/components/billing-account-dashboard/contract-fees-card.tsx:777
 msgid "None still running"
 msgstr "None still running"
@@ -5963,7 +5972,7 @@ msgstr "Not enough data yet to show a trend."
 #: app/features/billing/components/billing-account-dashboard/account-price-list.tsx:101
 #: app/features/billing/components/billing-account-dashboard/contract-services-card.tsx:490
 #: app/features/billing/components/contract-editor/price-list-table.tsx:121
-#: app/features/billing/components/offer-pricing-table.tsx:281
+#: app/features/billing/components/offer-pricing-table.tsx:282
 msgid "Not for a service"
 msgstr "Not for a service"
 
@@ -6103,7 +6112,7 @@ msgstr "Nothing is billed from it until it's published."
 msgid "Nothing is sent to the customer."
 msgstr "Nothing is sent to the customer."
 
-#: app/features/billing/components/offer-pricing-table.tsx:403
+#: app/features/billing/components/offer-pricing-table.tsx:439
 msgid "Nothing is ticked yet."
 msgstr "Nothing is ticked yet."
 
@@ -6157,9 +6166,9 @@ msgstr "of"
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-card.tsx:123
 #: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:92
 #: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:381
-#: app/routes/admin/offer/detail.tsx:60
-#: app/routes/admin/offer/detail.tsx:185
-#: app/routes/admin/offer/detail.tsx:198
+#: app/routes/admin/offer/detail.tsx:56
+#: app/routes/admin/offer/detail.tsx:194
+#: app/routes/admin/offer/detail.tsx:207
 #: app/routes/customer/billing-account/detail/contract/edit.tsx:27
 #: app/routes/customer/billing-account/detail/contract/index.tsx:13
 #: app/routes/customer/billing-account/detail/contract/index.tsx:22
@@ -6179,7 +6188,7 @@ msgstr "offer changed"
 msgid "offer changes"
 msgstr "offer changes"
 
-#: app/routes/admin/offer/detail.tsx:380
+#: app/routes/admin/offer/detail.tsx:390
 msgid "Offer details"
 msgstr "Offer details"
 
@@ -6191,12 +6200,12 @@ msgstr "Offer fees"
 msgid "Offer fees changed"
 msgstr "Offer fees changed"
 
-#: app/routes/admin/offer/detail.tsx:201
+#: app/routes/admin/offer/detail.tsx:210
 msgid "Offer not found or you do not have permission to view it."
 msgstr "Offer not found or you do not have permission to view it."
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-draft-card.tsx:93
-#: app/routes/admin/offer/detail.tsx:170
+#: app/routes/admin/offer/detail.tsx:179
 msgid "Offer published"
 msgstr "Offer published"
 
@@ -6234,7 +6243,7 @@ msgstr "Offer version"
 msgid "Offers"
 msgstr "Offers"
 
-#: app/features/billing/components/offer-pricing-table.tsx:84
+#: app/features/billing/components/offer-pricing-table.tsx:80
 msgid "Offers bundle prices that already exist as ServicePricings. Prices are ServicePricing manifests in each service's repo; once Flux applies them, refresh to select them here."
 msgstr "Offers bundle prices that already exist as ServicePricings. Prices are ServicePricing manifests in each service's repo; once Flux applies them, refresh to select them here."
 
@@ -6294,7 +6303,7 @@ msgstr "one-time"
 msgid "One-time"
 msgstr "One-time"
 
-#: app/features/billing/components/offer-pricing-table.tsx:321
+#: app/features/billing/components/offer-pricing-table.tsx:357
 msgid "Only what's ticked"
 msgstr "Only what's ticked"
 
@@ -6461,7 +6470,7 @@ msgid "Override"
 msgstr "Override"
 
 #: app/routes/admin/group/detail/index.tsx:27
-#: app/routes/admin/offer/detail.tsx:359
+#: app/routes/admin/offer/detail.tsx:368
 #: app/routes/customer/user/detail/overview.tsx:21
 msgid "Overview"
 msgstr "Overview"
@@ -6667,7 +6676,7 @@ msgstr "Pending Approval"
 msgid "pending approvals"
 msgstr "pending approvals"
 
-#: app/routes/admin/offer/detail.tsx:285
+#: app/routes/admin/offer/detail.tsx:294
 msgid "Pending snapshot"
 msgstr "Pending snapshot"
 
@@ -6835,7 +6844,7 @@ msgid "Platform attention"
 msgstr "Platform attention"
 
 #: app/features/quota/components/grant-owner-label.tsx:8
-#: app/routes/admin/offer/detail.tsx:308
+#: app/routes/admin/offer/detail.tsx:317
 msgid "Platform default"
 msgstr "Platform default"
 
@@ -7119,12 +7128,12 @@ msgstr "Public"
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-draft-card.tsx:183
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-draft-card.tsx:228
 #: app/features/billing/components/contract-editor/contract-editor.tsx:534
-#: app/routes/admin/offer/detail.tsx:348
-#: app/routes/admin/offer/detail.tsx:419
+#: app/routes/admin/offer/detail.tsx:357
+#: app/routes/admin/offer/detail.tsx:429
 msgid "Publish"
 msgstr "Publish"
 
-#: app/routes/admin/offer/detail.tsx:417
+#: app/routes/admin/offer/detail.tsx:427
 msgid "Publish Offer"
 msgstr "Publish Offer"
 
@@ -7136,7 +7145,7 @@ msgstr "Publish the new fees?"
 msgid "Publish the offer?"
 msgstr "Publish the offer?"
 
-#: app/routes/admin/offer/detail.tsx:362
+#: app/routes/admin/offer/detail.tsx:371
 msgid "Publish to GA before this Offer can be set as the platform default for new billing accounts."
 msgstr "Publish to GA before this Offer can be set as the platform default for new billing accounts."
 
@@ -7147,7 +7156,7 @@ msgstr "Publish to GA before this Offer can be set as the platform default for n
 msgid "Published"
 msgstr "Published"
 
-#: app/routes/admin/offer/detail.tsx:280
+#: app/routes/admin/offer/detail.tsx:289
 msgid "Published at"
 msgstr "Published at"
 
@@ -7159,7 +7168,7 @@ msgstr "Published, they apply from the account's next billing date."
 msgid "Published, they apply when the offer starts."
 msgstr "Published, they apply when the offer starts."
 
-#: app/routes/admin/offer/detail.tsx:418
+#: app/routes/admin/offer/detail.tsx:428
 msgid "Publishing snapshots rates into this Offer. After GA the rates are immutable; create a new Offer version to change pricing."
 msgstr "Publishing snapshots rates into this Offer. After GA the rates are immutable; create a new Offer version to change pricing."
 
@@ -7352,6 +7361,7 @@ msgstr "Reject"
 msgid "Reject User"
 msgstr "Reject User"
 
+#: app/features/billing/components/offer-pricing-table.tsx:336
 #: app/features/contact/components/contact-groups-card.tsx:121
 msgid "Remove"
 msgstr "Remove"
@@ -7575,7 +7585,7 @@ msgstr "Same as this point last cycle"
 #: app/features/contact/components/contact-notes-table.tsx:175
 #: app/features/group/group-dialogs.tsx:125
 #: app/features/profile/components/profile-form.tsx:58
-#: app/routes/admin/offer/detail.tsx:432
+#: app/routes/admin/offer/detail.tsx:442
 msgid "Save"
 msgstr "Save"
 
@@ -7583,7 +7593,7 @@ msgstr "Save"
 msgid "Save as draft"
 msgstr "Save as draft"
 
-#: app/routes/admin/offer/detail.tsx:128
+#: app/routes/admin/offer/detail.tsx:136
 msgid "Save draft"
 msgstr "Save draft"
 
@@ -7667,7 +7677,7 @@ msgstr "Search by name or email..."
 msgid "Search by name, description, or owner..."
 msgstr "Search by name, description, or owner..."
 
-#: app/features/billing/components/offer-pricing-table.tsx:312
+#: app/features/billing/components/offer-pricing-table.tsx:348
 msgid "Search by name, service or charge type"
 msgstr "Search by name, service or charge type"
 
@@ -7798,7 +7808,7 @@ msgstr "Search resources..."
 msgid "Search secrets..."
 msgstr "Search secrets..."
 
-#: app/features/billing/components/offer-pricing-table.tsx:313
+#: app/features/billing/components/offer-pricing-table.tsx:349
 msgid "Search service pricings"
 msgstr "Search service pricings"
 
@@ -7908,7 +7918,7 @@ msgstr "Select contact group..."
 msgid "Select state"
 msgstr "Select state"
 
-#: app/features/billing/components/offer-pricing-table.tsx:103
+#: app/features/billing/components/offer-pricing-table.tsx:99
 msgid "Select the ServicePricings to include in your Offer."
 msgstr "Select the ServicePricings to include in your Offer."
 
@@ -7979,9 +7989,13 @@ msgstr "Service details"
 msgid "Service Name"
 msgstr "Service Name"
 
-#: app/routes/admin/offer/create.tsx:142
+#: app/routes/admin/offer/create.tsx:130
 msgid "Service pricings"
 msgstr "Service pricings"
+
+#: app/routes/admin/offer/detail.tsx:67
+msgid "Service pricings haven't loaded, so the draft can't be saved yet"
+msgstr "Service pricings haven't loaded, so the draft can't be saved yet"
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-page.tsx:497
 #: app/features/billing/components/billing-account-dashboard/contract-fees-card.tsx:822
@@ -8160,7 +8174,7 @@ msgstr "SKU {0}"
 msgid "SKU, for staff only"
 msgstr "SKU, for staff only"
 
-#: app/routes/admin/offer/detail.tsx:397
+#: app/routes/admin/offer/detail.tsx:407
 msgid "Snapshot not written yet — controller may still be reconciling."
 msgstr "Snapshot not written yet — controller may still be reconciling."
 
@@ -8288,11 +8302,11 @@ msgstr "Start date"
 msgid "Start Time"
 msgstr "Start Time"
 
-#: app/routes/admin/offer/create.tsx:167
+#: app/routes/admin/offer/create.tsx:155
 msgid "Start with the items on the default offer (no default offer is set)"
 msgstr "Start with the items on the default offer (no default offer is set)"
 
-#: app/routes/admin/offer/create.tsx:166
+#: app/routes/admin/offer/create.tsx:154
 msgid "Start with the items on the default offer, \"{defaultOfferName}\""
 msgstr "Start with the items on the default offer, \"{defaultOfferName}\""
 
@@ -8362,8 +8376,8 @@ msgstr "State or region is too long (128 characters max)"
 #: app/features/quota/components/quota-grant-list.tsx:139
 #: app/features/service-catalog/components/conditions-card.tsx:27
 #: app/routes/admin/group/detail/index.tsx:55
-#: app/routes/admin/offer/detail.tsx:295
-#: app/routes/admin/offer/detail.tsx:322
+#: app/routes/admin/offer/detail.tsx:304
+#: app/routes/admin/offer/detail.tsx:331
 #: app/routes/customer/fraud/providers/index.tsx:86
 #: app/routes/customer/organization/detail/project.tsx:70
 #: app/routes/customer/organization/detail/project.tsx:97
@@ -8831,6 +8845,10 @@ msgstr "These services take effect on {changeDay}"
 msgid "These terms will never take effect. The record is kept for history."
 msgstr "These terms will never take effect. The record is kept for history."
 
+#: app/features/billing/components/offer-pricing-table.tsx:321
+msgid "They stay on the Offer until you remove them. While one can't be found, the Offer also keeps the charge types it was last saved with."
+msgstr "They stay on the Offer until you remove them. While one can't be found, the Offer also keeps the charge types it was last saved with."
+
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-page.tsx:308
 msgid "This account has no custom offer"
 msgstr "This account has no custom offer"
@@ -8941,16 +8959,16 @@ msgid "Thresholds are evaluated but no enforcement action is applied — results
 msgstr "Thresholds are evaluated but no enforcement action is applied — results are logged only."
 
 #: app/features/billing/components/contract-editor/price-list-table.tsx:356
-#: app/features/billing/components/offer-pricing-table.tsx:355
+#: app/features/billing/components/offer-pricing-table.tsx:391
 msgid "Tick all"
 msgstr "Tick all"
 
-#: app/routes/admin/offer/create.tsx:87
-#: app/routes/admin/offer/detail.tsx:91
+#: app/routes/admin/offer/create.tsx:86
+#: app/routes/admin/offer/detail.tsx:69
 msgid "Tick at least one service pricing"
 msgstr "Tick at least one service pricing"
 
-#: app/routes/admin/offer/create.tsx:145
+#: app/routes/admin/offer/create.tsx:133
 msgid "Tick what the offer bills. A ticked row can have its own discount; the rest get the general discount."
 msgstr "Tick what the offer bills. A ticked row can have its own discount; the rest get the general discount."
 
@@ -8958,7 +8976,7 @@ msgstr "Tick what the offer bills. A ticked row can have its own discount; the r
 msgid "Ticket reference, or why the user needs this..."
 msgstr "Ticket reference, or why the user needs this..."
 
-#: app/routes/admin/offer/create.tsx:170
+#: app/routes/admin/offer/create.tsx:158
 msgid "Ticks its service pricings and copies its discounts. You can change them before creating the draft."
 msgstr "Ticks its service pricings and copies its discounts. You can change them before creating the draft."
 
@@ -9098,7 +9116,7 @@ msgstr "Type to search."
 
 #: app/features/organization/components/org-details-card.tsx:75
 #: app/features/organization/usage/components/spend-value.tsx:29
-#: app/routes/admin/offer/detail.tsx:312
+#: app/routes/admin/offer/detail.tsx:321
 msgid "Unavailable"
 msgstr "Unavailable"
 
@@ -9135,7 +9153,7 @@ msgid "Unnamed fee"
 msgstr "Unnamed fee"
 
 #: app/features/billing/components/contract-editor/price-list-table.tsx:356
-#: app/features/billing/components/offer-pricing-table.tsx:355
+#: app/features/billing/components/offer-pricing-table.tsx:391
 msgid "Untick all"
 msgstr "Untick all"
 
@@ -9429,7 +9447,7 @@ msgstr "Visibility"
 msgid "Void"
 msgstr "Void"
 
-#: app/features/billing/components/offer-pricing-table.tsx:100
+#: app/features/billing/components/offer-pricing-table.tsx:96
 msgid "Wait for Flux to apply it, then refresh this page."
 msgstr "Wait for Flux to apply it, then refresh this page."
 
@@ -9598,7 +9616,7 @@ msgstr "years"
 msgid "Yes"
 msgstr "Yes"
 
-#: app/routes/admin/offer/detail.tsx:314
+#: app/routes/admin/offer/detail.tsx:323
 msgid "Yes — new accounts use this Offer"
 msgstr "Yes — new accounts use this Offer"
 

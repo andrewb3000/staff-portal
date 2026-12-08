@@ -2,6 +2,7 @@ import {
   chargeTypesForPricings,
   emptyOfferItemsForm,
   offerItemsFormFromSpec,
+  planOfferSave,
   withPricingsSelected,
   type OfferItemsFormValues,
 } from './offer-form';
@@ -76,12 +77,13 @@ describe('withPricingsSelected', () => {
   });
 });
 
+const pricing = (
+  name: string,
+  chargeType: 'Usage' | 'OneTime' | 'Recurring'
+): ComMiloapisBillingV1Alpha1ServicePricing =>
+  ({ metadata: { name }, spec: { chargeType } }) as ComMiloapisBillingV1Alpha1ServicePricing;
+
 describe('chargeTypesForPricings', () => {
-  const pricing = (
-    name: string,
-    chargeType: 'Usage' | 'OneTime' | 'Recurring'
-  ): ComMiloapisBillingV1Alpha1ServicePricing =>
-    ({ metadata: { name }, spec: { chargeType } }) as ComMiloapisBillingV1Alpha1ServicePricing;
   const pricings = [
     pricing('rack', 'Recurring'),
     pricing('setup', 'OneTime'),
@@ -102,5 +104,121 @@ describe('chargeTypesForPricings', () => {
 
   it('lists nothing when no service is selected', () => {
     expect(chargeTypesForPricings(pricings, [])).toEqual([]);
+  });
+});
+
+describe('planOfferSave', () => {
+  const catalog = [
+    pricing('rack', 'Recurring'),
+    pricing('setup', 'OneTime'),
+    pricing('compute-cpu', 'Usage'),
+  ];
+  // A draft saved with a recurring fee and usage, the fee at its own discount.
+  const draft: OfferItemsFormValues = {
+    servicePricingNames: ['rack', 'compute-cpu'],
+    discounts: { general: '10', overrides: { rack: '25' } },
+  };
+  const saved = ['Usage', 'Recurring'] as const;
+
+  it('sends the charge types of what is included, with its refs and discounts', () => {
+    expect(
+      planOfferSave({ items: draft, pricings: catalog, catalogReady: true, savedChargeTypes: [] })
+    ).toEqual({
+      ready: true,
+      unresolved: [],
+      spec: {
+        chargeTypes: ['Usage', 'Recurring'],
+        discount: { percentage: 10 },
+        servicePricingRefs: [
+          { name: 'rack', namespace: 'milo-system', discount: { percentage: 25 } },
+          { name: 'compute-cpu', namespace: 'milo-system' },
+        ],
+      },
+    });
+  });
+
+  it('drops a saved charge type once nothing included has it', () => {
+    const plan = planOfferSave({
+      items: { ...draft, servicePricingNames: ['compute-cpu'] },
+      pricings: catalog,
+      catalogReady: true,
+      savedChargeTypes: [...saved],
+    });
+    expect(plan).toMatchObject({ ready: true, unresolved: [], spec: { chargeTypes: ['Usage'] } });
+  });
+
+  // A discount-only edit must not send the draft's refs with no charge types.
+  it.each([
+    ['still loading', []],
+    ['failed to load, with an earlier list still held', catalog],
+  ])('saves nothing while the catalog is unavailable: %s', (_case, pricings) => {
+    expect(
+      planOfferSave({
+        items: draft,
+        pricings,
+        catalogReady: false,
+        savedChargeTypes: [...saved],
+      })
+    ).toEqual({ ready: false, blocker: 'catalog-unavailable' });
+  });
+
+  it('keeps the saved charge types while the catalog is missing an included pricing', () => {
+    // The catalog no longer has the draft's recurring fee.
+    const incomplete = catalog.filter((item) => item.metadata?.name !== 'rack');
+    const plan = planOfferSave({
+      items: draft,
+      pricings: incomplete,
+      catalogReady: true,
+      savedChargeTypes: [...saved],
+    });
+    expect(plan).toMatchObject({
+      ready: true,
+      unresolved: ['rack'],
+      spec: {
+        chargeTypes: ['Usage', 'Recurring'],
+        servicePricingRefs: [
+          { name: 'rack', namespace: 'milo-system', discount: { percentage: 25 } },
+          { name: 'compute-cpu', namespace: 'milo-system' },
+        ],
+      },
+    });
+  });
+
+  it('adds a newly ticked type to the saved ones while a pricing is unresolved', () => {
+    const plan = planOfferSave({
+      items: { ...draft, servicePricingNames: ['retired', 'setup'] },
+      pricings: catalog,
+      catalogReady: true,
+      savedChargeTypes: ['Usage'],
+    });
+    expect(plan).toMatchObject({
+      ready: true,
+      unresolved: ['retired'],
+      spec: { chargeTypes: ['Usage', 'OneTime'] },
+    });
+  });
+
+  it('saves nothing when no charge type is known and none was saved', () => {
+    expect(
+      planOfferSave({
+        items: { ...draft, servicePricingNames: ['retired'], discounts: draft.discounts },
+        pricings: [],
+        catalogReady: true,
+        savedChargeTypes: [],
+      })
+    ).toEqual({ ready: false, blocker: 'unknown-charge-types' });
+  });
+
+  it('saves nothing without a pricing, or with an invalid discount', () => {
+    expect(
+      planOfferSave({ items: emptyOfferItemsForm, pricings: catalog, catalogReady: true })
+    ).toEqual({ ready: false, blocker: 'no-pricings' });
+    expect(
+      planOfferSave({
+        items: { ...draft, discounts: { general: '150', overrides: {} } },
+        pricings: catalog,
+        catalogReady: true,
+      })
+    ).toEqual({ ready: false, blocker: 'invalid-discounts' });
   });
 });

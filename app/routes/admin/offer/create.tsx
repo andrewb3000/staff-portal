@@ -2,16 +2,11 @@ import type { Route } from './+types/create';
 import { OfferPricingTable } from '@/features/billing';
 import { isContractResource } from '@/features/billing/lib/contract';
 import {
-  buildOfferDiscountSpec,
-  isOfferDiscountFormValid,
-} from '@/features/billing/lib/offer-discounts';
-import {
-  chargeTypesForPricings,
   emptyOfferItemsForm,
   offerItemsFormFromSpec,
+  planOfferSave,
   type OfferItemsFormValues,
 } from '@/features/billing/lib/offer-form';
-import { DEFAULT_SERVICE_PRICING_NAMESPACE } from '@/features/billing/utils';
 import { SectionCard } from '@/features/milo';
 import {
   useBillingDefaultOfferQuery,
@@ -65,9 +60,10 @@ export default function Page() {
     () => (pricingsQuery.data?.items ?? []).filter((pricing) => !isContractResource(pricing)),
     [pricingsQuery.data?.items]
   );
-  const discountsValid = isOfferDiscountFormValid(items.discounts, items.servicePricingNames);
-  const canCopyFromDefault =
-    !!defaultOfferDetailQuery.data && !pricingsQuery.isLoading && !pricingsQuery.isError;
+  const catalogReady = !pricingsQuery.isLoading && !pricingsQuery.isError;
+  // Charge types are read from the pricing list, so nothing is created until it has loaded.
+  const plan = planOfferSave({ items, pricings, catalogReady });
+  const canCopyFromDefault = !!defaultOfferDetailQuery.data && catalogReady;
 
   // Checking copies the default Offer's items into the form; unchecking clears them.
   const toggleCopyFromDefault = (next: boolean) => {
@@ -83,27 +79,19 @@ export default function Page() {
   };
 
   const handleSubmit = async (values: OfferFormValues) => {
-    if (items.servicePricingNames.length === 0) {
-      toast.error(t`Tick at least one service pricing`);
-      return;
-    }
-    if (!discountsValid) {
-      toast.error(t`Fix the discounts before creating the Offer`);
+    if (!plan.ready) {
+      toast.error(
+        plan.blocker === 'invalid-discounts'
+          ? t`Fix the discounts before creating the Offer`
+          : t`Tick at least one service pricing`
+      );
       return;
     }
     try {
       await createMutation.mutateAsync({
         name: values.name,
         displayName: values.displayName,
-        // An Offer lists the charge types of what it includes.
-        chargeTypes: chargeTypesForPricings(pricings, items.servicePricingNames),
-        ...buildOfferDiscountSpec(
-          items.discounts,
-          items.servicePricingNames.map((name) => ({
-            name,
-            namespace: DEFAULT_SERVICE_PRICING_NAMESPACE,
-          }))
-        ),
+        ...plan.spec,
       });
       toast.success(t`Draft Offer created`);
       navigate(offerRoutes.detail(values.name));
@@ -178,6 +166,7 @@ export default function Page() {
                     pricings={pricings}
                     value={items}
                     onChange={setItems}
+                    chargeTypes={plan.ready ? plan.spec.chargeTypes : []}
                     isLoading={pricingsQuery.isLoading}
                     isError={pricingsQuery.isError}
                     errorMessage={
@@ -196,13 +185,7 @@ export default function Page() {
                   </Button>
                   <Button
                     htmlType="submit"
-                    disabled={
-                      !isDirty ||
-                      !isValid ||
-                      isSubmitting ||
-                      items.servicePricingNames.length === 0 ||
-                      !discountsValid
-                    }
+                    disabled={!isDirty || !isValid || isSubmitting || !plan.ready}
                     loading={isSubmitting}>
                     <Trans>Create draft</Trans>
                   </Button>

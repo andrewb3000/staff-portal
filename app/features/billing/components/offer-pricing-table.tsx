@@ -3,11 +3,7 @@ import {
   isOfferDiscountFormValid,
   type OfferDiscountFormValues,
 } from '../lib/offer-discounts';
-import {
-  chargeTypesForPricings,
-  withPricingsSelected,
-  type OfferItemsFormValues,
-} from '../lib/offer-form';
+import { withPricingsSelected, type OfferItemsFormValues } from '../lib/offer-form';
 import { PricingInfo } from './pricing-info';
 import { BadgeState } from '@/components/badge';
 import {
@@ -222,6 +218,8 @@ type OfferPricingTableProps = {
   pricings: ServicePricing[];
   value: OfferItemsFormValues;
   onChange: (next: OfferItemsFormValues) => void;
+  /** The charge types saving would give the Offer; none while it can't be saved. */
+  chargeTypes: string[];
   isLoading?: boolean;
   isError?: boolean;
   errorMessage?: string;
@@ -234,6 +232,9 @@ type OfferPricingTableProps = {
  * applies to the rest. The Offer's charge types aren't picked: they're the
  * types among what's ticked, shown under the table.
  *
+ * A pricing a Draft already includes that isn't in the catalog can't be a
+ * row, so it's listed above the table, where staff can remove it.
+ *
  * Staff can search by name, ID, service or charge type, show only what's
  * ticked, and collapse a service. Tick all acts on the rows on screen.
  */
@@ -241,6 +242,7 @@ export function OfferPricingTable({
   pricings,
   value,
   onChange,
+  chargeTypes,
   isLoading,
   isError,
   errorMessage,
@@ -260,10 +262,9 @@ export function OfferPricingTable({
   if (pricings.length === 0) return <ServicePricingEmptyState />;
 
   const selected = new Set(value.servicePricingNames);
-  const selectedCount = pricings.filter((pricing) =>
-    selected.has(pricing.metadata?.name ?? '')
-  ).length;
-  const chargeTypes = chargeTypesForPricings(pricings, value.servicePricingNames);
+  const catalogNames = new Set(pricings.map((pricing) => pricing.metadata?.name ?? ''));
+  const selectedCount = value.servicePricingNames.filter((name) => catalogNames.has(name)).length;
+  const notInCatalog = value.servicePricingNames.filter((name) => !catalogNames.has(name));
   const discounts = value.discounts;
   // What an empty override inherits; an invalid general discount counts as none.
   const inherited = (getDiscountError(discounts.general) ? '' : discounts.general.trim()) || '0';
@@ -305,6 +306,41 @@ export function OfferPricingTable({
 
   return (
     <div className="flex flex-col gap-2">
+      {notInCatalog.length > 0 ? (
+        <Alert variant="warning">
+          <STATUS_ICONS.alert className="size-4" />
+          <AlertTitle>
+            <Plural
+              value={notInCatalog.length}
+              one="# service pricing on this Offer isn't in the catalog"
+              other="# service pricings on this Offer aren't in the catalog"
+            />
+          </AlertTitle>
+          <AlertDescription>
+            <p>
+              <Trans>
+                They stay on the Offer until you remove them. While one can&apos;t be found, the
+                Offer also keeps the charge types it was last saved with.
+              </Trans>
+            </p>
+            <ul className="mt-2 flex flex-col gap-1">
+              {notInCatalog.map((name) => (
+                <li key={name} className="flex items-center gap-3">
+                  <Text size="xs" className="font-mono break-all">
+                    {name}
+                  </Text>
+                  <button
+                    type="button"
+                    className="text-xs font-medium underline"
+                    onClick={() => setSelected([name], false)}>
+                    <Trans>Remove</Trans>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Input
           value={search}

@@ -12,17 +12,13 @@ import {
   useDefaultOfferControl,
 } from '@/features/billing';
 import { isContractResource } from '@/features/billing/lib/contract';
+import { offerDiscountFormFromSpec } from '@/features/billing/lib/offer-discounts';
 import {
-  buildOfferDiscountSpec,
-  isOfferDiscountFormValid,
-  offerDiscountFormFromSpec,
-} from '@/features/billing/lib/offer-discounts';
-import {
-  chargeTypesForPricings,
+  planOfferSave,
   type OfferItemsFormValues,
+  type OfferSaveBlocker,
 } from '@/features/billing/lib/offer-form';
 import {
-  DEFAULT_SERVICE_PRICING_NAMESPACE,
   formatChargeTypes,
   formatLaunchStage,
   getOfferDisplayName,
@@ -64,15 +60,33 @@ const displayNameSchema = z.object({
   displayName: z.string().min(1, 'Display name is required'),
 });
 
+/** Why a Draft can't be saved, for staff. */
+const saveBlockerText = (blocker: OfferSaveBlocker): string => {
+  switch (blocker) {
+    case 'catalog-unavailable':
+      return t`Service pricings haven't loaded, so the draft can't be saved yet`;
+    case 'no-pricings':
+      return t`Tick at least one service pricing`;
+    case 'invalid-discounts':
+      return t`Fix the discounts before saving`;
+    case 'unknown-charge-types':
+      return t`None of this Offer's service pricings are in the catalog. Remove them, or tick one that is.`;
+  }
+};
+
 function DraftConfigEditor({
   offer,
   pricings,
+  allPricings,
   pricingsLoading,
   pricingsError,
   pricingsErrorMessage,
 }: {
   offer: ComMiloapisBillingV1Alpha1Offer;
+  /** The catalog's pricings, which the table lists. */
   pricings: ComMiloapisBillingV1Alpha1ServicePricing[];
+  /** Every pricing loaded, to read the charge types of what the draft includes. */
+  allPricings: ComMiloapisBillingV1Alpha1ServicePricing[];
   pricingsLoading: boolean;
   pricingsError: boolean;
   pricingsErrorMessage?: string;
@@ -86,29 +100,22 @@ function DraftConfigEditor({
     discounts: offerDiscountFormFromSpec(offer.spec),
   }));
 
+  // Charge types are read from the pricing list, so nothing saves until it
+  // has loaded: a save without it would send the refs with no types.
+  const plan = planOfferSave({
+    items,
+    pricings: allPricings,
+    catalogReady: !pricingsLoading && !pricingsError,
+    savedChargeTypes: offer.spec?.chargeTypes,
+  });
+
   const handleSaveDraft = async () => {
-    if (items.servicePricingNames.length === 0) {
-      toast.error(t`Tick at least one service pricing`);
-      return;
-    }
-    if (!isOfferDiscountFormValid(items.discounts, items.servicePricingNames)) {
-      toast.error(t`Fix the discounts before saving`);
+    if (!plan.ready) {
+      toast.error(saveBlockerText(plan.blocker));
       return;
     }
     try {
-      await updateDraftMutation.mutateAsync({
-        name: offerName,
-        displayName,
-        // An Offer lists the charge types of what it includes.
-        chargeTypes: chargeTypesForPricings(pricings, items.servicePricingNames),
-        ...buildOfferDiscountSpec(
-          items.discounts,
-          items.servicePricingNames.map((name) => ({
-            name,
-            namespace: DEFAULT_SERVICE_PRICING_NAMESPACE,
-          }))
-        ),
-      });
+      await updateDraftMutation.mutateAsync({ name: offerName, displayName, ...plan.spec });
       toast.success(t`Draft Offer updated`);
     } catch (err) {
       // The API client already shows the error toast.
@@ -124,6 +131,7 @@ function DraftConfigEditor({
           type="secondary"
           theme="outline"
           onClick={handleSaveDraft}
+          disabled={!plan.ready && plan.blocker === 'catalog-unavailable'}
           loading={updateDraftMutation.isPending}>
           <Trans>Save draft</Trans>
         </Button>
@@ -133,6 +141,7 @@ function DraftConfigEditor({
         pricings={pricings}
         value={items}
         onChange={setItems}
+        chargeTypes={plan.ready ? plan.spec.chargeTypes : []}
         isLoading={pricingsLoading}
         isError={pricingsError}
         errorMessage={pricingsErrorMessage}
@@ -369,6 +378,7 @@ export default function Page() {
             key={offer.metadata?.resourceVersion ?? offerName}
             offer={offer}
             pricings={catalogPricings}
+            allPricings={pricings}
             pricingsLoading={pricingsQuery.isLoading}
             pricingsError={pricingsQuery.isError}
             pricingsErrorMessage={
