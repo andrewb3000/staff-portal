@@ -26,8 +26,8 @@ export function usePasskeyRecovery() {
         // `link.Spec.RequestedBy != caller.GetName()` in the identity apiserver's
         // passkeyregistrationlinks/rest.go:131, where `caller` comes from
         // request.UserFrom(ctx) — i.e. whatever identity the forwarded bearer token
-        // resolves to. This sends the milo User's metadata.name, which requireStaffUser
-        // read by the session's OIDC `sub`, so the two should be the same string. Nothing
+        // resolves to. This sends the milo User's metadata.name, which the Milo shell's
+        // loader (getStaffUser) read by the session's OIDC `sub`, so the two should be the same string. Nothing
         // in this repo can prove that; it needs one live send on staging. If it turns out
         // to differ, the value to send is the session subject itself (`session.sub`).
         requestedBy: currentUser?.metadata?.name ?? '',

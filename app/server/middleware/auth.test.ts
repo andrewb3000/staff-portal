@@ -1,11 +1,10 @@
-import {
-  authMiddleware,
-  clearStaffMembershipCache,
-  getToken,
-  STAFF_MEMBERSHIP_TTL_MS,
-} from './auth';
+import { authMiddleware, getToken } from './auth';
 import { authenticator } from '@/modules/auth';
-import { checkStaffMembership } from '@/modules/auth/require-staff.server';
+import {
+  clearStaffMembershipCache,
+  STAFF_MEMBERSHIP_TTL_MS,
+} from '@/modules/auth/staff-access.server';
+import { checkStaffMembership } from '@/modules/auth/staff-membership.server';
 import { EnvVariables } from '@/server/iface';
 import { assertNoCypressInProduction, env } from '@/utils/config/env.server';
 import { Hono } from 'hono';
@@ -18,7 +17,7 @@ const USER_ID = 'user-123';
 vi.mock('@/modules/auth', () => ({
   authenticator: { isAuthenticated: vi.fn(), getSession: vi.fn() },
 }));
-vi.mock('@/modules/auth/require-staff.server', () => ({ checkStaffMembership: vi.fn() }));
+vi.mock('@/modules/auth/staff-membership.server', () => ({ checkStaffMembership: vi.fn() }));
 vi.mock('@/server/logger', () => ({ logApiError: vi.fn() }));
 vi.mock('@/utils/config/env.server', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/utils/config/env.server')>();

@@ -1,11 +1,13 @@
-import { requireStaffUser } from './require-staff.server';
+import { getStaffUser, staffAccessMiddleware, staffSessionContext } from './require-staff.server';
+import { clearStaffMembershipCache, STAFF_MEMBERSHIP_TTL_MS } from './staff-access.server';
 import { authenticator } from '@/modules/auth';
 import { redirectToReauth } from '@/modules/auth/reauth.server';
 import { userDetailQuery } from '@/resources/request/server';
 import { userGroupMembershipsQuery } from '@/resources/request/server/group.request';
 import { env } from '@/utils/config/env.server';
 import { AuthorizationError } from '@/utils/errors';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createStaticHandler, RouterContextProvider, type MiddlewareFunction } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const STAFF_GROUP = 'staff-users';
 const TOKEN = 'access-token';
@@ -49,15 +51,24 @@ const membership = (groupName?: string) =>
 
 const user = { metadata: { name: USER_ID } } as never;
 
-/** Calls the gate for `path` and returns whatever it throws. */
-async function thrownBy(path = '/customers/users?tab=all'): Promise<unknown> {
+/** Runs the gate for `path` like React Router does; returns the context and whether it went on. */
+async function gate(path = '/customers/users?tab=all') {
   const url = new URL(path, 'http://localhost:3000');
+  const context = new RouterContextProvider();
+  const next = vi.fn(async () => new Response('next'));
+  const args = { request: new Request(url), url, context, params: {}, pattern: '' };
+  const result = await staffAccessMiddleware(args as never, next);
+  return { context, next, result };
+}
+
+/** Runs the gate for `path` and returns whatever it throws. */
+async function thrownBy(path = '/customers/users?tab=all'): Promise<unknown> {
   try {
-    await requireStaffUser(new Request(url), url);
+    await gate(path);
   } catch (error) {
     return error;
   }
-  throw new Error('requireStaffUser did not throw');
+  throw new Error('staffAccessMiddleware did not throw');
 }
 
 function expectRedirect(thrown: unknown, location: string) {
@@ -67,9 +78,11 @@ function expectRedirect(thrown: unknown, location: string) {
   expect(response.headers.get('Location')).toBe(location);
 }
 
-describe('requireStaffUser', () => {
+describe('staffAccessMiddleware', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    clearStaffMembershipCache();
+    env.isProd = false;
     env.isCypress = false;
     env.staffGroupName = STAFF_GROUP;
 
@@ -123,15 +136,27 @@ describe('requireStaffUser', () => {
   });
 
   describe('staff membership', () => {
-    it('returns the user when a membership points at the staff group', async () => {
+    it('lets a staff member through and records the staff session', async () => {
       memberships.mockResolvedValue([membership('billing-admins'), membership(STAFF_GROUP)]);
 
-      const url = new URL('http://localhost:3000/customers/users');
-      const result = await requireStaffUser(new Request(url), url);
+      const { context, next } = await gate('/customers/users');
 
-      expect(result).toEqual({ user });
+      expect(next).toHaveBeenCalledOnce();
+      expect(context.get(staffSessionContext)).toEqual({
+        accessToken: TOKEN,
+        userId: USER_ID,
+        isStaffCheckSkipped: false,
+      });
       expect(memberships).toHaveBeenCalledWith(TOKEN, USER_ID);
-      expect(userDetail).toHaveBeenCalledWith(TOKEN, USER_ID);
+      // The user record is display data, read by the shell loader, not the gate.
+      expect(userDetail).not.toHaveBeenCalled();
+    });
+
+    it('reuses the shared decision for the next request of the same session', async () => {
+      await gate('/customers/users');
+      await gate('/customers/organizations');
+
+      expect(memberships).toHaveBeenCalledOnce();
     });
 
     it.each([
@@ -213,25 +238,24 @@ describe('requireStaffUser', () => {
     });
   });
 
-  it('surfaces a failed user lookup for a staff member', async () => {
-    const failure = new Response(null, { status: 404 });
-    userDetail.mockRejectedValue(failure);
-
-    expect(await thrownBy()).toBe(failure);
-  });
-
   describe('under Cypress', () => {
     beforeEach(() => {
       env.isCypress = true;
     });
 
-    it('skips the staff gate and the user lookup for a valid session', async () => {
-      const url = new URL('http://localhost:3000/');
-      const result = await requireStaffUser(new Request(url), url);
+    it('skips the membership check for a valid session', async () => {
+      const { context, next } = await gate('/');
 
-      expect(result).toEqual({ user: null });
+      expect(next).toHaveBeenCalledOnce();
+      expect(context.get(staffSessionContext).isStaffCheckSkipped).toBe(true);
       expect(memberships).not.toHaveBeenCalled();
-      expect(userDetail).not.toHaveBeenCalled();
+    });
+
+    it('still checks membership when the server runs in production', async () => {
+      env.isProd = true;
+      memberships.mockResolvedValue([]);
+
+      expectRedirect(await thrownBy(), '/error/unauthorized');
     });
 
     it('still redirects an unauthenticated request to /login', async () => {
@@ -247,5 +271,139 @@ describe('requireStaffUser', () => {
 
       expect(await thrownBy('/')).toBe(reauthResponse);
     });
+  });
+});
+
+describe('getStaffUser', () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it('reads the staff user with the gated session', async () => {
+    userDetail.mockResolvedValue(user);
+
+    const result = await getStaffUser({
+      accessToken: TOKEN,
+      userId: USER_ID,
+      isStaffCheckSkipped: false,
+    });
+
+    expect(result).toBe(user);
+    expect(userDetail).toHaveBeenCalledWith(TOKEN, USER_ID);
+  });
+
+  it('surfaces a failed user lookup', async () => {
+    const failure = new Response(null, { status: 404 });
+    userDetail.mockRejectedValue(failure);
+
+    await expect(
+      getStaffUser({ accessToken: TOKEN, userId: USER_ID, isStaffCheckSkipped: false })
+    ).rejects.toBe(failure);
+  });
+
+  it('returns null under Cypress, which has no User record', async () => {
+    const result = await getStaffUser({
+      accessToken: TOKEN,
+      userId: USER_ID,
+      isStaffCheckSkipped: true,
+    });
+
+    expect(result).toBeNull();
+    expect(userDetail).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * The guarantee the gate exists for, through React Router's own server pipeline:
+ * a `.data` request whose shell loader is skipped (`shouldRevalidate` returned
+ * false) still runs the gate, and a non-staff caller gets no private data.
+ */
+describe('staff gate on route-data requests', () => {
+  const shellLoader = vi.fn(() => ({ user: 'staff user' }));
+  const projectLoader = vi.fn(() => ({ project: 'private project data' }));
+
+  const handler = createStaticHandler([
+    {
+      id: 'milo-shell',
+      path: '/',
+      // Route objects take the untyped form; the app's route module types it as server middleware.
+      middleware: [staffAccessMiddleware as MiddlewareFunction],
+      loader: shellLoader,
+      children: [
+        { id: 'project-detail', path: 'customers/projects/:projectName', loader: projectLoader },
+      ],
+    },
+  ]);
+
+  /** A client navigation's `.data` request that skips the shell loader. */
+  function navigateTo(path: string): Promise<Response> {
+    const request = new Request(`http://localhost:3000${path}`);
+    return handler.query(request, {
+      requestContext: new RouterContextProvider(),
+      filterMatchesToLoad: (match) => match.route.id !== 'milo-shell',
+      generateMiddlewareResponse: async (query) => {
+        const result = await query(request);
+        return result instanceof Response ? result : Response.json(result.loaderData);
+      },
+    }) as Promise<Response>;
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    clearStaffMembershipCache();
+    env.isCypress = false;
+    env.isProd = false;
+    env.staffGroupName = STAFF_GROUP;
+    isAuthenticated.mockResolvedValue(true);
+    isValidSession.mockResolvedValue(true);
+    getSession.mockResolvedValue({ accessToken: TOKEN, sub: USER_ID } as never);
+    shellLoader.mockReturnValue({ user: 'staff user' });
+    projectLoader.mockReturnValue({ project: 'private project data' });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('returns the entity data to a staff member without running the shell loader', async () => {
+    memberships.mockResolvedValue([membership(STAFF_GROUP)]);
+
+    const res = await navigateTo('/customers/projects/alpha');
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ 'project-detail': { project: 'private project data' } });
+    expect(shellLoader).not.toHaveBeenCalled();
+  });
+
+  it('redirects a non-staff caller before any entity loader runs', async () => {
+    memberships.mockResolvedValue([]);
+
+    const res = await navigateTo('/customers/projects/alpha');
+
+    expectRedirect(res, '/error/unauthorized');
+    expect(projectLoader).not.toHaveBeenCalled();
+  });
+
+  it('stops returning private data once a revoked membership expires from the shared decision', async () => {
+    vi.useFakeTimers();
+    memberships.mockResolvedValue([membership(STAFF_GROUP)]);
+    expect((await navigateTo('/customers/projects/alpha')).status).toBe(200);
+
+    // Removed from the staff group: the next decision after the TTL denies.
+    memberships.mockResolvedValue([]);
+    vi.advanceTimersByTime(STAFF_MEMBERSHIP_TTL_MS + 1);
+    projectLoader.mockClear();
+
+    const res = await navigateTo('/customers/projects/beta');
+
+    expectRedirect(res, '/error/unauthorized');
+    expect(projectLoader).not.toHaveBeenCalled();
+  });
+
+  it('sends an unauthenticated navigation to login without running entity loaders', async () => {
+    isAuthenticated.mockResolvedValue(false);
+
+    const res = await navigateTo('/customers/projects/alpha');
+
+    expectRedirect(res, `/login?redirectTo=${encodeURIComponent('/customers/projects/alpha')}`);
+    expect(projectLoader).not.toHaveBeenCalled();
   });
 });

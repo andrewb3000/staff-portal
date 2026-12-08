@@ -2,7 +2,11 @@ import type { Route } from './+types/milo.layout';
 import { AssistantPanel, AssistantProvider } from '@/features/assistant';
 import { MiloShell } from '@/features/milo';
 import { useEnv } from '@/hooks';
-import { requireStaffUser } from '@/modules/auth/require-staff.server';
+import {
+  getStaffUser,
+  staffAccessMiddleware,
+  staffSessionContext,
+} from '@/modules/auth/require-staff.server';
 import { AppProvider } from '@/providers/app.provider';
 import { metaObject, revalidateOnParamChange } from '@/utils/helpers';
 import { SidebarProvider } from '@datum-cloud/datum-ui/sidebar';
@@ -13,11 +17,17 @@ export const meta: Route.MetaFunction = () => {
   return metaObject('Dashboard');
 };
 
-export async function loader({ request, url }: Route.LoaderArgs) {
-  return data(await requireStaffUser(request, url));
+// The staff gate runs on every request under the shell (documents and `.data`),
+// including the ones that skip this layout's loader. Access control must not
+// depend on which loaders revalidate.
+export const middleware: Route.MiddlewareFunction[] = [staffAccessMiddleware];
+
+export async function loader({ context }: Route.LoaderArgs) {
+  return data({ user: await getStaffUser(context.get(staffSessionContext)) });
 }
 
-// Staff user is resolved once per document load; skip it on client navigation.
+// The loader only reads the signed-in staff user for display, which doesn't
+// change on client navigation. Access is checked by the middleware above.
 export const shouldRevalidate = revalidateOnParamChange();
 
 export default function MiloLayout() {
