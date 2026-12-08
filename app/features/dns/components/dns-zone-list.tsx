@@ -22,6 +22,8 @@ export interface DnsZoneListProps {
   loading: boolean;
   /** The list query's error; the table then says the list failed to load. */
   error?: unknown;
+  /** Org-wide lists: projects whose query failed; a warning above the table names them. */
+  failedProjects?: readonly string[];
   /**
    * Returns the detail URL for a row, or `null` to render the zone name as
    * non-clickable text. Used by the global view to skip rows that lack a
@@ -60,6 +62,7 @@ export function DnsZoneList({
   data,
   loading,
   error,
+  failedProjects,
   linkBuilder,
   showProjectColumn = false,
   emptyMessage,
@@ -144,6 +147,7 @@ export function DnsZoneList({
       data={data}
       loading={loading}
       error={error}
+      failedProjects={failedProjects}
       columns={columns}
       getRowId={(row) =>
         `${row.dnsZone.metadata?.namespace ?? ''}/${row.dnsZone.metadata?.name ?? ''}`

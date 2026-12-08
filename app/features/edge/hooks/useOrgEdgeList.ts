@@ -4,6 +4,7 @@ import {
   projectQueryKeys,
   useOrgProjectListQuery,
 } from '@/resources/request/client';
+import { summarizeFanOut, type FanOutSummary } from '@/utils/helpers/fan-out.helper';
 import { useQueries } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
@@ -20,7 +21,7 @@ import { useMemo } from 'react';
 export function useOrgEdgeList(orgName: string): {
   rows: EdgeRow[];
   isLoading: boolean;
-} {
+} & FanOutSummary {
   const projectsQuery = useOrgProjectListQuery(orgName);
 
   const projectNames = useMemo(
@@ -51,5 +52,8 @@ export function useOrgEdgeList(orgName: string): {
     projectsQuery.isLoading ||
     (projectNames.length > 0 && edgeQueries.some((query) => query.isLoading));
 
-  return { rows, isLoading };
+  // A failed project would otherwise just be missing from the list.
+  const failures = summarizeFanOut(projectNames, edgeQueries, projectsQuery.error);
+
+  return { rows, isLoading, ...failures };
 }

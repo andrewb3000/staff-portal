@@ -4,6 +4,7 @@ import {
   projectQueryKeys,
   useOrgProjectListQuery,
 } from '@/resources/request/client';
+import { summarizeFanOut, type FanOutSummary } from '@/utils/helpers/fan-out.helper';
 import { useQueries } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
@@ -20,7 +21,7 @@ import { useMemo } from 'react';
 export function useOrgDnsList(orgName: string): {
   rows: DnsZoneRow[];
   isLoading: boolean;
-} {
+} & FanOutSummary {
   const projectsQuery = useOrgProjectListQuery(orgName);
 
   const projectNames = useMemo(
@@ -51,5 +52,8 @@ export function useOrgDnsList(orgName: string): {
     projectsQuery.isLoading ||
     (projectNames.length > 0 && dnsQueries.some((query) => query.isLoading));
 
-  return { rows, isLoading };
+  // A failed project would otherwise just be missing from the list.
+  const failures = summarizeFanOut(projectNames, dnsQueries, projectsQuery.error);
+
+  return { rows, isLoading, ...failures };
 }

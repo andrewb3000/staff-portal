@@ -226,7 +226,7 @@ msgid "{0}'s contact, address and tax IDs. Changes show on upcoming invoices and
 msgstr "{0}'s contact, address and tax IDs. Changes show on upcoming invoices and on the account's activity; past invoices keep theirs."
 
 #. placeholder {0}: override.discount
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:243
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:242
 msgid "{0}% off"
 msgstr "{0}% off"
 
@@ -334,7 +334,7 @@ msgstr "{count, plural, one {# unhealthy} other {# unhealthy}}"
 msgid "{count, plural, one {Invoice amount far outside the normal range} other {# invoice amounts far outside the normal range}}"
 msgstr "{count, plural, one {Invoice amount far outside the normal range} other {# invoice amounts far outside the normal range}}"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:262
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:261
 msgid "{count} customer rates"
 msgstr "{count} customer rates"
 
@@ -372,7 +372,7 @@ msgid "{dependencyCount} dependencies"
 msgstr "{dependencyCount} dependencies"
 
 #: app/features/billing/components/billing-account-dashboard/account-price-list.tsx:194
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:191
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:190
 #: app/features/billing/components/billing-account-dashboard/contract-fees-card.tsx:410
 #: app/features/billing/components/billing-account-dashboard/contract-services-card.tsx:168
 #: app/features/billing/components/billing-account-dashboard/contract-services-card.tsx:357
@@ -548,6 +548,10 @@ msgstr "{name} was due <0/> and is {overdue} overdue."
 msgid "{name} was due <0/>."
 msgstr "{name} was due <0/>."
 
+#: app/components/search-resource-table/projects-load-warning.tsx:20
+msgid "{named} and {more} more"
+msgstr "{named} and {more} more"
+
 #: app/features/organization/usage/components/discounted-spend.tsx:33
 msgid "{off} ({percent}% off)"
 msgstr "{off} ({percent}% off)"
@@ -596,11 +600,11 @@ msgstr "{percent}% off"
 msgid "{percent}% vs this point last cycle"
 msgstr "{percent}% vs this point last cycle"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:238
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:237
 msgid "{price} per {unit}"
 msgstr "{price} per {unit}"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:187
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:186
 msgid "{pricingCount, plural, one {# price} other {# prices}}"
 msgstr "{pricingCount, plural, one {# price} other {# prices}}"
 
@@ -727,11 +731,11 @@ msgstr "{unread, plural, one {# project's events couldn't be read, so this list 
 msgid "{verb} {target}"
 msgstr "{verb} {target}"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:270
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:269
 msgid "{what}: {amount}"
 msgstr "{what}: {amount}"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:268
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:267
 msgid "{what}: {amount} (list {listPrice})"
 msgstr "{what}: {amount} (list {listPrice})"
 
@@ -761,7 +765,7 @@ msgid "+ {0} tax"
 msgstr "+ {0} tax"
 
 #. placeholder {0}: services.length - MAX_SERVICES
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:214
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:213
 msgid "+{0} more"
 msgstr "+{0} more"
 
@@ -793,7 +797,7 @@ msgstr "${0} per {unit}"
 msgid "0 to 100."
 msgstr "0 to 100."
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:262
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:261
 msgid "1 customer rate"
 msgstr "1 customer rate"
 
@@ -1011,7 +1015,7 @@ msgstr "Active Configuration"
 msgid "Active Sessions"
 msgstr "Active Sessions"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:173
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:172
 msgid "active since <0/>"
 msgstr "active since <0/>"
 
@@ -1173,7 +1177,7 @@ msgstr "Admin"
 msgid "after {months}"
 msgstr "after {months}"
 
-#: app/routes/admin/offer/detail.tsx:487
+#: app/routes/admin/offer/detail.tsx:482
 msgid "After publish, only the display name can change. Rate changes need a new Offer."
 msgstr "After publish, only the display name can change. Rate changes need a new Offer."
 
@@ -1630,7 +1634,7 @@ msgstr "Back to Home"
 msgid "Back to latest version"
 msgstr "Back to latest version"
 
-#: app/routes/admin/offer/detail.tsx:263
+#: app/routes/admin/offer/detail.tsx:258
 msgid "Back to Offers"
 msgstr "Back to Offers"
 
@@ -1639,7 +1643,7 @@ msgid "Backend"
 msgstr "Backend"
 
 #: app/features/edge/components/detail/edge-backends-card.tsx:115
-#: app/features/edge/components/edge-list.tsx:130
+#: app/features/edge/components/edge-list.tsx:133
 msgid "Backends"
 msgstr "Backends"
 
@@ -1875,7 +1879,7 @@ msgstr "Can't go below {floor} here"
 #: app/components/button/button-delete-action.tsx:43
 #: app/components/danger-zone-card/index.tsx:43
 #: app/features/billing/components/application-review.tsx:601
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:376
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:370
 #: app/features/billing/components/billing-contact/edit-contact-dialog.tsx:138
 #: app/features/billing/components/contract-editor/contract-editor.tsx:515
 #: app/features/billing/components/default-offer-card.tsx:77
@@ -1906,8 +1910,8 @@ msgstr "Can't go below {floor} here"
 #: app/routes/admin/group/detail/member.tsx:162
 #: app/routes/admin/group/detail/member.tsx:176
 #: app/routes/admin/offer/create.tsx:192
-#: app/routes/admin/offer/detail.tsx:478
-#: app/routes/admin/offer/detail.tsx:491
+#: app/routes/admin/offer/detail.tsx:473
+#: app/routes/admin/offer/detail.tsx:486
 #: app/routes/admin/service-catalog/detail/consumers.tsx:266
 #: app/routes/admin/service-catalog/detail/consumers.tsx:305
 #: app/routes/customer/fraud/index.tsx:195
@@ -2030,7 +2034,7 @@ msgstr "Charge"
 
 #: app/routes/admin/offer/create.tsx:137
 #: app/routes/admin/offer/detail.tsx:147
-#: app/routes/admin/offer/detail.tsx:313
+#: app/routes/admin/offer/detail.tsx:308
 #: app/routes/admin/offer/index.tsx:84
 #: app/routes/admin/offer/index.tsx:141
 msgid "Charge types"
@@ -2498,7 +2502,7 @@ msgid "Couldn't load spend"
 msgstr "Couldn't load spend"
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-page.tsx:256
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:117
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:116
 msgid "Couldn't load the account's offer"
 msgstr "Couldn't load the account's offer"
 
@@ -2555,6 +2559,10 @@ msgstr "Couldn't preview the invoice."
 #: app/features/organization/components/org-projects-card.tsx:85
 msgid "Couldn't read"
 msgstr "Couldn't read"
+
+#: app/routes/customer/organization/detail/usage/index.tsx:118
+msgid "Couldn't read the billing account, so these periods are calendar months."
+msgstr "Couldn't read the billing account, so these periods are calendar months."
 
 #: app/features/billing/components/billing-account-dashboard/contract-usage-rates-card.tsx:309
 msgid "Couldn't read the usage rates from the offer."
@@ -2641,10 +2649,10 @@ msgstr "created"
 #: app/features/contact/components/contact-list.tsx:118
 #: app/features/contact/components/contact-list.tsx:203
 #: app/features/contact/components/contact-notes-table.tsx:105
-#: app/features/dns/components/dns-zone-list.tsx:129
-#: app/features/domain/components/domain-list.tsx:111
+#: app/features/dns/components/dns-zone-list.tsx:132
+#: app/features/domain/components/domain-list.tsx:114
 #: app/features/edge/components/detail/edge-general-card.tsx:50
-#: app/features/edge/components/edge-list.tsx:153
+#: app/features/edge/components/edge-list.tsx:156
 #: app/features/fraud/detail/evaluation-sections.tsx:807
 #: app/features/fraud/policy/policy-detail.tsx:370
 #: app/features/organization/components/org-details-card.tsx:63
@@ -2656,7 +2664,7 @@ msgstr "created"
 #: app/routes/admin/group/detail/member.tsx:127
 #: app/routes/admin/group/index.tsx:75
 #: app/routes/admin/group/index.tsx:113
-#: app/routes/admin/offer/detail.tsx:325
+#: app/routes/admin/offer/detail.tsx:320
 #: app/routes/admin/offer/index.tsx:97
 #: app/routes/admin/offer/index.tsx:153
 #: app/routes/customer/fraud/providers/index.tsx:103
@@ -2752,7 +2760,7 @@ msgstr "Customer amount"
 msgid "Customer price"
 msgstr "Customer price"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:293
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:292
 msgid "Customer pricing"
 msgstr "Customer pricing"
 
@@ -3070,7 +3078,7 @@ msgid "Deprecated"
 msgstr "Deprecated"
 
 #: app/features/contact-group/components/contact-group-form.tsx:80
-#: app/features/dns/components/dns-zone-list.tsx:136
+#: app/features/dns/components/dns-zone-list.tsx:139
 #: app/features/group/group-dialogs.tsx:28
 #: app/routes/admin/group/detail/index.tsx:53
 msgid "Description"
@@ -3136,14 +3144,14 @@ msgstr "Discounts"
 #: app/features/project/components/project-details-card.tsx:31
 #: app/features/project/components/project-organization-card.tsx:44
 #: app/routes/admin/offer/create.tsx:131
-#: app/routes/admin/offer/detail.tsx:288
-#: app/routes/admin/offer/detail.tsx:493
+#: app/routes/admin/offer/detail.tsx:283
+#: app/routes/admin/offer/detail.tsx:488
 msgid "Display name"
 msgstr "Display name"
 
 #: app/features/contact-group/components/contact-group-form.tsx:63
 #: app/features/edge/components/detail/edge-config-card.tsx:12
-#: app/features/edge/components/edge-list.tsx:99
+#: app/features/edge/components/edge-list.tsx:102
 #: app/features/service-catalog/components/details-card.tsx:37
 msgid "Display Name"
 msgstr "Display Name"
@@ -3166,12 +3174,12 @@ msgstr "Display name updated"
 msgid "DNS"
 msgstr "DNS"
 
-#: app/features/dns/components/dns-zone-list.tsx:106
+#: app/features/dns/components/dns-zone-list.tsx:109
 #: app/routes/customer/project/detail/dns/detail.tsx:167
 msgid "DNS Host"
 msgstr "DNS Host"
 
-#: app/features/domain/components/domain-list.tsx:89
+#: app/features/domain/components/domain-list.tsx:92
 #: app/routes/customer/project/detail/domain/detail.tsx:74
 msgid "DNS Providers"
 msgstr "DNS Providers"
@@ -3231,7 +3239,7 @@ msgstr "Doesn't renew"
 
 #: app/features/activity/components/activity-list.tsx:391
 #: app/features/activity/components/activity-list.tsx:490
-#: app/features/domain/components/domain-list.tsx:64
+#: app/features/domain/components/domain-list.tsx:67
 #: app/features/fraud/detail/maxmind-rows.tsx:237
 #: app/features/organization/components/org-needs-attention.tsx:68
 #: app/routes/customer/project/detail/domain/detail.tsx:66
@@ -3337,7 +3345,7 @@ msgstr "Each routing rule has its own pool, weighted within the rule."
 #: app/features/contact/components/edit-contact-dialog.tsx:39
 #: app/features/fraud/policy/policy-detail.tsx:318
 #: app/routes/admin/group/detail/index.tsx:79
-#: app/routes/admin/offer/detail.tsx:298
+#: app/routes/admin/offer/detail.tsx:293
 #: app/routes/customer/billing-account/detail/contract/edit.tsx:13
 #: app/routes/customer/fraud/providers/index.tsx:42
 #: app/routes/marketing/contact-group/index.tsx:49
@@ -3352,7 +3360,7 @@ msgstr "Edit billing contact"
 msgid "Edit contact"
 msgstr "Edit contact"
 
-#: app/routes/admin/offer/detail.tsx:486
+#: app/routes/admin/offer/detail.tsx:481
 msgid "Edit display name"
 msgstr "Edit display name"
 
@@ -3759,7 +3767,7 @@ msgstr "Expand"
 msgid "Expand sidebar"
 msgstr "Expand sidebar"
 
-#: app/features/domain/components/domain-list.tsx:94
+#: app/features/domain/components/domain-list.tsx:97
 #: app/routes/customer/project/detail/domain/detail.tsx:78
 msgid "Expiration Date"
 msgstr "Expiration Date"
@@ -4130,7 +4138,7 @@ msgid "General"
 msgstr "General"
 
 #: app/features/billing/components/offer-discounts-fields.tsx:84
-#: app/routes/admin/offer/detail.tsx:317
+#: app/routes/admin/offer/detail.tsx:312
 msgid "General discount"
 msgstr "General discount"
 
@@ -4300,7 +4308,7 @@ msgid "Hostname Verified"
 msgstr "Hostname Verified"
 
 #: app/features/edge/components/detail/edge-hostnames-card.tsx:157
-#: app/features/edge/components/edge-list.tsx:120
+#: app/features/edge/components/edge-list.tsx:123
 msgid "Hostnames"
 msgstr "Hostnames"
 
@@ -4325,7 +4333,7 @@ msgstr "HTML"
 #: app/features/project/components/project-organization-card.tsx:48
 #: app/routes/admin/group/detail/index.tsx:46
 #: app/routes/admin/offer/create.tsx:128
-#: app/routes/admin/offer/detail.tsx:280
+#: app/routes/admin/offer/detail.tsx:275
 #: app/routes/customer/user/detail/account-risk.tsx:207
 msgid "ID"
 msgstr "ID"
@@ -4390,9 +4398,9 @@ msgstr "Inactive"
 msgid "Include everything in the default offer, {name}"
 msgstr "Include everything in the default offer, {name}"
 
-#: app/routes/admin/offer/detail.tsx:321
-#: app/routes/admin/offer/detail.tsx:380
-#: app/routes/admin/offer/detail.tsx:446
+#: app/routes/admin/offer/detail.tsx:316
+#: app/routes/admin/offer/detail.tsx:375
+#: app/routes/admin/offer/detail.tsx:441
 msgid "Included charges"
 msgstr "Included charges"
 
@@ -4740,7 +4748,7 @@ msgstr "Latest"
 msgid "Latest fraud evaluation for this user"
 msgstr "Latest fraud evaluation for this user"
 
-#: app/routes/admin/offer/detail.tsx:305
+#: app/routes/admin/offer/detail.tsx:300
 msgid "Launch stage"
 msgstr "Launch stage"
 
@@ -4826,8 +4834,8 @@ msgstr "List"
 msgid "list {0}"
 msgstr "list {0}"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:252
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:258
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:251
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:257
 msgid "list {listPrice}"
 msgstr "list {listPrice}"
 
@@ -4917,8 +4925,8 @@ msgstr "Loading..."
 
 #: app/features/organization/components/compute-projects-dialog.tsx:77
 #: app/features/organization/components/org-projects-card.tsx:103
-#: app/routes/admin/offer/detail.tsx:246
-#: app/routes/admin/offer/detail.tsx:368
+#: app/routes/admin/offer/detail.tsx:241
+#: app/routes/admin/offer/detail.tsx:363
 msgid "Loading…"
 msgstr "Loading…"
 
@@ -5105,7 +5113,7 @@ msgstr "More"
 msgid "More results available"
 msgstr "More results available"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:374
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:368
 msgid "Move this billing account to another published Offer. The customer's plan and quota grants update on reconcile."
 msgstr "Move this billing account to another published Offer. The customer's plan and quota grants update on reconcile."
 
@@ -5343,11 +5351,11 @@ msgid "No"
 msgstr "No"
 
 #. placeholder {0}: defaultOffer.currentDefault
-#: app/routes/admin/offer/detail.tsx:374
+#: app/routes/admin/offer/detail.tsx:369
 msgid "No — current default is {0}"
 msgstr "No — current default is {0}"
 
-#: app/routes/admin/offer/detail.tsx:375
+#: app/routes/admin/offer/detail.tsx:370
 msgid "No — none configured"
 msgstr "No — none configured"
 
@@ -5380,7 +5388,7 @@ msgstr "No activity"
 msgid "No activity yet"
 msgstr "No activity yet"
 
-#: app/features/edge/components/edge-list.tsx:170
+#: app/features/edge/components/edge-list.tsx:174
 msgid "No Application Load Balancer found."
 msgstr "No Application Load Balancer found."
 
@@ -5407,7 +5415,7 @@ msgstr "No billing accounts"
 msgid "No billing accounts found"
 msgstr "No billing accounts found"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:119
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:118
 msgid "No BillingEntitlement found for this account. New accounts pick up the default Offer automatically when catalog defaults are configured."
 msgstr "No BillingEntitlement found for this account. New accounts pick up the default Offer automatically when catalog defaults are configured."
 
@@ -5481,11 +5489,11 @@ msgstr "No description"
 msgid "No DNS records found."
 msgstr "No DNS records found."
 
-#: app/features/dns/components/dns-zone-list.tsx:156
+#: app/features/dns/components/dns-zone-list.tsx:160
 msgid "No DNS zones found."
 msgstr "No DNS zones found."
 
-#: app/features/domain/components/domain-list.tsx:130
+#: app/features/domain/components/domain-list.tsx:134
 msgid "No domains found."
 msgstr "No domains found."
 
@@ -5672,7 +5680,7 @@ msgstr "No organizations"
 msgid "No organizations found."
 msgstr "No organizations found."
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:384
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:378
 msgid "No other published Offers are available to switch to."
 msgstr "No other published Offers are available to switch to."
 
@@ -6125,11 +6133,11 @@ msgstr "of"
 
 #: app/features/billing/components/billing-account-dashboard/billing-account-attention-banner.tsx:217
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-card.tsx:123
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:93
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:387
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:92
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:381
 #: app/routes/admin/offer/detail.tsx:62
-#: app/routes/admin/offer/detail.tsx:243
-#: app/routes/admin/offer/detail.tsx:256
+#: app/routes/admin/offer/detail.tsx:238
+#: app/routes/admin/offer/detail.tsx:251
 #: app/routes/customer/billing-account/detail/contract/edit.tsx:27
 #: app/routes/customer/billing-account/detail/contract/index.tsx:13
 #: app/routes/customer/billing-account/detail/contract/index.tsx:22
@@ -6149,7 +6157,7 @@ msgstr "offer changed"
 msgid "offer changes"
 msgstr "offer changes"
 
-#: app/routes/admin/offer/detail.tsx:438
+#: app/routes/admin/offer/detail.tsx:433
 msgid "Offer details"
 msgstr "Offer details"
 
@@ -6161,7 +6169,7 @@ msgstr "Offer fees"
 msgid "Offer fees changed"
 msgstr "Offer fees changed"
 
-#: app/routes/admin/offer/detail.tsx:259
+#: app/routes/admin/offer/detail.tsx:254
 msgid "Offer not found or you do not have permission to view it."
 msgstr "Offer not found or you do not have permission to view it."
 
@@ -6186,7 +6194,7 @@ msgstr "offer stopped"
 msgid "offer stops"
 msgstr "offer stops"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:359
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:358
 msgid "Offer switched"
 msgstr "Offer switched"
 
@@ -6435,7 +6443,7 @@ msgid "Overrides the general discount. Leave empty to inherit it."
 msgstr "Overrides the general discount. Leave empty to inherit it."
 
 #: app/routes/admin/group/detail/index.tsx:27
-#: app/routes/admin/offer/detail.tsx:417
+#: app/routes/admin/offer/detail.tsx:412
 #: app/routes/customer/user/detail/overview.tsx:21
 msgid "Overview"
 msgstr "Overview"
@@ -6641,7 +6649,7 @@ msgstr "Pending Approval"
 msgid "pending approvals"
 msgstr "pending approvals"
 
-#: app/routes/admin/offer/detail.tsx:343
+#: app/routes/admin/offer/detail.tsx:338
 msgid "Pending snapshot"
 msgstr "Pending snapshot"
 
@@ -6813,7 +6821,7 @@ msgid "Platform attention"
 msgstr "Platform attention"
 
 #: app/features/quota/components/grant-owner-label.tsx:8
-#: app/routes/admin/offer/detail.tsx:366
+#: app/routes/admin/offer/detail.tsx:361
 msgid "Platform default"
 msgstr "Platform default"
 
@@ -6994,9 +7002,9 @@ msgstr "Programming DNS records for this hostname"
 #: app/features/activity/components/activity-list.tsx:491
 #: app/features/billing/components/billing-account-dashboard/billing-account-projects-card.tsx:62
 #: app/features/billing/components/billing-account-list.tsx:282
-#: app/features/dns/components/dns-zone-list.tsx:95
-#: app/features/domain/components/domain-list.tsx:74
-#: app/features/edge/components/edge-list.tsx:110
+#: app/features/dns/components/dns-zone-list.tsx:98
+#: app/features/domain/components/domain-list.tsx:77
+#: app/features/edge/components/edge-list.tsx:113
 #: app/features/organization/components/compute-projects-dialog.tsx:297
 #: app/features/organization/components/org-warning-events.tsx:148
 #: app/routes/customer/resource/index.tsx:341
@@ -7097,12 +7105,12 @@ msgstr "Public"
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-draft-card.tsx:183
 #: app/features/billing/components/billing-account-dashboard/billing-account-contract-draft-card.tsx:228
 #: app/features/billing/components/contract-editor/contract-editor.tsx:534
-#: app/routes/admin/offer/detail.tsx:406
-#: app/routes/admin/offer/detail.tsx:477
+#: app/routes/admin/offer/detail.tsx:401
+#: app/routes/admin/offer/detail.tsx:472
 msgid "Publish"
 msgstr "Publish"
 
-#: app/routes/admin/offer/detail.tsx:475
+#: app/routes/admin/offer/detail.tsx:470
 msgid "Publish Offer"
 msgstr "Publish Offer"
 
@@ -7114,7 +7122,7 @@ msgstr "Publish the new fees?"
 msgid "Publish the offer?"
 msgstr "Publish the offer?"
 
-#: app/routes/admin/offer/detail.tsx:420
+#: app/routes/admin/offer/detail.tsx:415
 msgid "Publish to GA before this Offer can be set as the platform default for new billing accounts."
 msgstr "Publish to GA before this Offer can be set as the platform default for new billing accounts."
 
@@ -7125,7 +7133,7 @@ msgstr "Publish to GA before this Offer can be set as the platform default for n
 msgid "Published"
 msgstr "Published"
 
-#: app/routes/admin/offer/detail.tsx:338
+#: app/routes/admin/offer/detail.tsx:333
 msgid "Published at"
 msgstr "Published at"
 
@@ -7137,7 +7145,7 @@ msgstr "Published, they apply from the account's next billing date."
 msgid "Published, they apply when the offer starts."
 msgstr "Published, they apply when the offer starts."
 
-#: app/routes/admin/offer/detail.tsx:476
+#: app/routes/admin/offer/detail.tsx:471
 msgid "Publishing snapshots rates into this Offer. After GA the rates are immutable; create a new Offer version to change pricing."
 msgstr "Publishing snapshots rates into this Offer. After GA the rates are immutable; create a new Offer version to change pricing."
 
@@ -7284,7 +7292,7 @@ msgstr "Recipient"
 msgid "Recorded on the audit record alongside your name."
 msgstr "Recorded on the audit record alongside your name."
 
-#: app/features/dns/components/dns-zone-list.tsx:124
+#: app/features/dns/components/dns-zone-list.tsx:127
 msgid "Records"
 msgstr "Records"
 
@@ -7302,7 +7310,7 @@ msgstr "Recurring"
 msgid "Recurring fees · usage isn't billed"
 msgstr "Recurring fees · usage isn't billed"
 
-#: app/features/domain/components/domain-list.tsx:84
+#: app/features/domain/components/domain-list.tsx:87
 #: app/routes/customer/project/detail/dns/detail.tsx:186
 #: app/routes/customer/project/detail/domain/detail.tsx:70
 msgid "Registrar"
@@ -7553,7 +7561,7 @@ msgstr "Same as this point last cycle"
 #: app/features/contact/components/contact-notes-table.tsx:175
 #: app/features/group/group-dialogs.tsx:125
 #: app/features/profile/components/profile-form.tsx:58
-#: app/routes/admin/offer/detail.tsx:490
+#: app/routes/admin/offer/detail.tsx:485
 msgid "Save"
 msgstr "Save"
 
@@ -7616,7 +7624,7 @@ msgstr "Search"
 msgid "Search activity..."
 msgstr "Search activity..."
 
-#: app/features/edge/components/edge-list.tsx:169
+#: app/features/edge/components/edge-list.tsx:173
 msgid "Search Application Load Balancer..."
 msgstr "Search Application Load Balancer..."
 
@@ -7668,11 +7676,11 @@ msgstr "Search contacts..."
 msgid "Search countries"
 msgstr "Search countries"
 
-#: app/features/dns/components/dns-zone-list.tsx:155
+#: app/features/dns/components/dns-zone-list.tsx:159
 msgid "Search DNS zones..."
 msgstr "Search DNS zones..."
 
-#: app/features/domain/components/domain-list.tsx:129
+#: app/features/domain/components/domain-list.tsx:133
 msgid "Search domains..."
 msgstr "Search domains..."
 
@@ -7857,7 +7865,7 @@ msgstr "See the invoice as Stripe will make it. Only staff with Stripe access ca
 msgid "See the usage dashboard for this project's spend"
 msgstr "See the usage dashboard for this project's spend"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:388
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:382
 msgid "Select a GA Offer"
 msgstr "Select a GA Offer"
 
@@ -7975,7 +7983,7 @@ msgstr "Service pricings"
 msgid "Services"
 msgstr "Services"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:196
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:195
 msgid "Services included"
 msgstr "Services included"
 
@@ -8146,7 +8154,7 @@ msgstr "SKU {0}"
 msgid "SKU, for staff only"
 msgstr "SKU, for staff only"
 
-#: app/routes/admin/offer/detail.tsx:455
+#: app/routes/admin/offer/detail.tsx:450
 msgid "Snapshot not written yet — controller may still be reconciling."
 msgstr "Snapshot not written yet — controller may still be reconciling."
 
@@ -8165,6 +8173,10 @@ msgstr "Some checks couldn't see every invoice"
 #: app/features/organization/components/org-projects-card.tsx:99
 msgid "Some data couldn't be loaded"
 msgstr "Some data couldn't be loaded"
+
+#: app/components/search-resource-table/projects-load-warning.tsx:26
+msgid "Some projects couldn't be loaded, so this list may be missing items from: {names}"
+msgstr "Some projects couldn't be loaded, so this list may be missing items from: {names}"
 
 #: app/features/contact/components/timeline/timeline-item.tsx:70
 msgid "someone"
@@ -8317,11 +8329,11 @@ msgstr "State or region is too long (128 characters max)"
 #: app/features/contact/components/contact-groups-table.tsx:99
 #: app/features/contact/components/contact-list.tsx:102
 #: app/features/contact/components/contact-list.tsx:191
-#: app/features/dns/components/dns-zone-list.tsx:88
+#: app/features/dns/components/dns-zone-list.tsx:91
 #: app/features/dns/components/dns-zone-status.tsx:64
-#: app/features/domain/components/domain-list.tsx:99
+#: app/features/domain/components/domain-list.tsx:102
 #: app/features/edge/components/detail/edge-general-card.tsx:24
-#: app/features/edge/components/edge-list.tsx:145
+#: app/features/edge/components/edge-list.tsx:148
 #: app/features/email/components/email-detail.tsx:56
 #: app/features/email/components/email-list.tsx:86
 #: app/features/email/components/email-list.tsx:142
@@ -8336,8 +8348,8 @@ msgstr "State or region is too long (128 characters max)"
 #: app/features/quota/components/quota-grant-list.tsx:139
 #: app/features/service-catalog/components/conditions-card.tsx:27
 #: app/routes/admin/group/detail/index.tsx:55
-#: app/routes/admin/offer/detail.tsx:353
-#: app/routes/admin/offer/detail.tsx:380
+#: app/routes/admin/offer/detail.tsx:348
+#: app/routes/admin/offer/detail.tsx:375
 #: app/routes/customer/fraud/providers/index.tsx:86
 #: app/routes/customer/organization/detail/project.tsx:70
 #: app/routes/customer/organization/detail/project.tsx:97
@@ -8439,16 +8451,16 @@ msgstr "Suspended at"
 msgid "Suspension lifted"
 msgstr "Suspension lifted"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:375
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:369
 msgid "Switch"
 msgstr "Switch"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:103
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:102
 #: app/features/billing/hooks/use-billing-account-header-actions.tsx:61
 msgid "Switch offer"
 msgstr "Switch offer"
 
-#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:373
+#: app/features/billing/components/billing-account-dashboard/billing-account-offer-card.tsx:367
 msgid "Switch Offer"
 msgstr "Switch Offer"
 
@@ -8670,15 +8682,15 @@ msgstr "The legal entity on invoices. Empty for a personal account."
 msgid "The list is limited to 2,000 results at a time. Refine your search to surface other items."
 msgstr "The list is limited to 2,000 results at a time. Refine your search to surface other items."
 
-#: app/features/edge/components/edge-list.tsx:168
+#: app/features/edge/components/edge-list.tsx:172
 msgid "The list of Application Load Balancer resources is limited to 2,000 results at a time. Refine your search to surface other resources."
 msgstr "The list of Application Load Balancer resources is limited to 2,000 results at a time. Refine your search to surface other resources."
 
-#: app/features/dns/components/dns-zone-list.tsx:154
+#: app/features/dns/components/dns-zone-list.tsx:158
 msgid "The list of DNS zones is limited to 2,000 results at a time. Refine your search to surface other zones."
 msgstr "The list of DNS zones is limited to 2,000 results at a time. Refine your search to surface other zones."
 
-#: app/features/domain/components/domain-list.tsx:128
+#: app/features/domain/components/domain-list.tsx:132
 msgid "The list of domains is limited to 2,000 results at a time. Refine your search to surface other domains."
 msgstr "The list of domains is limited to 2,000 results at a time. Refine your search to surface other domains."
 
@@ -9058,7 +9070,7 @@ msgstr "Type to search."
 
 #: app/features/organization/components/org-details-card.tsx:75
 #: app/features/organization/usage/components/spend-value.tsx:29
-#: app/routes/admin/offer/detail.tsx:370
+#: app/routes/admin/offer/detail.tsx:365
 msgid "Unavailable"
 msgstr "Unavailable"
 
@@ -9557,7 +9569,7 @@ msgstr "years"
 msgid "Yes"
 msgstr "Yes"
 
-#: app/routes/admin/offer/detail.tsx:372
+#: app/routes/admin/offer/detail.tsx:367
 msgid "Yes — new accounts use this Offer"
 msgstr "Yes — new accounts use this Offer"
 
@@ -9573,7 +9585,7 @@ msgstr "You do not have permission to view service configurations."
 msgid "You're here:"
 msgstr "You're here:"
 
-#: app/features/dns/components/dns-zone-list.tsx:73
+#: app/features/dns/components/dns-zone-list.tsx:76
 msgid "Zone Name"
 msgstr "Zone Name"
 

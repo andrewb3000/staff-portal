@@ -17,12 +17,14 @@ export const meta: Route.MetaFunction = ({ matches }) => {
 export default function Page() {
   const data = useOrganizationDetailData();
   const orgName = data?.metadata?.name ?? '';
-  const { rows, isLoading } = useOrgEdgeList(orgName);
+  const { rows, isLoading, error, failedProjects } = useOrgEdgeList(orgName);
 
   return (
     <EdgeList
       data={rows}
       loading={isLoading}
+      error={error}
+      failedProjects={failedProjects}
       showProjectColumn
       linkBuilder={(row) =>
         projectRoutes.edge.detail(row.projectName, row.edge.metadata?.name ?? '')
