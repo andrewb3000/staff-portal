@@ -7,27 +7,21 @@ import { toastUnreportedError } from '@/components/error/toast-unreported-error'
 import { PageHeader } from '@/components/page-header';
 import {
   DefaultOfferHeaderActions,
-  OfferDiscountsFields,
   OfferIncludedPricingList,
-  ServicePricingChecklist,
+  OfferPricingTable,
   useDefaultOfferControl,
 } from '@/features/billing';
 import { isContractResource } from '@/features/billing/lib/contract';
+import { offerDiscountFormFromSpec } from '@/features/billing/lib/offer-discounts';
 import {
-  buildOfferDiscountSpec,
-  isOfferDiscountFormValid,
-  offerDiscountFormFromSpec,
-  withoutOverride,
-  type OfferDiscountFormValues,
-} from '@/features/billing/lib/offer-discounts';
+  planOfferSave,
+  type OfferItemsFormValues,
+  type OfferSaveBlocker,
+} from '@/features/billing/lib/offer-form';
 import {
-  CHARGE_TYPES,
-  DEFAULT_SERVICE_PRICING_NAMESPACE,
-  formatChargeType,
   formatChargeTypes,
   formatLaunchStage,
   getOfferDisplayName,
-  type ChargeType,
 } from '@/features/billing/utils';
 import { SectionCard } from '@/features/milo';
 import {
@@ -66,15 +60,35 @@ const displayNameSchema = z.object({
   displayName: z.string().min(1, 'Display name is required'),
 });
 
+/** Why a Draft can't be saved, for staff. */
+const saveBlockerText = (blocker: OfferSaveBlocker, blocking: string[]): string => {
+  switch (blocker) {
+    case 'catalog-unavailable':
+      return t`Service pricings haven't loaded, so the draft can't be saved yet`;
+    case 'no-pricings':
+      return t`Tick at least one service pricing`;
+    case 'invalid-discounts':
+      return t`Fix the discounts before saving`;
+    case 'unresolved-pricings': {
+      const names = blocking.join(', ');
+      return t`Can't find ${names} in the catalog. Remove it from the draft, or try again once it's back.`;
+    }
+  }
+};
+
 function DraftConfigEditor({
   offer,
   pricings,
+  allPricings,
   pricingsLoading,
   pricingsError,
   pricingsErrorMessage,
 }: {
   offer: ComMiloapisBillingV1Alpha1Offer;
+  /** The catalog's pricings, which the table lists. */
   pricings: ComMiloapisBillingV1Alpha1ServicePricing[];
+  /** Every pricing loaded, to read the charge types of what the draft includes. */
+  allPricings: ComMiloapisBillingV1Alpha1ServicePricing[];
   pricingsLoading: boolean;
   pricingsError: boolean;
   pricingsErrorMessage?: string;
@@ -82,45 +96,31 @@ function DraftConfigEditor({
   const offerName = offer.metadata?.name ?? '';
   const displayName = getOfferDisplayName(offer);
   const updateDraftMutation = useUpdateDraftOfferMutation();
-  const [chargeTypes, setChargeTypes] = useState<ChargeType[]>(
-    () => (offer.spec?.chargeTypes ?? []) as ChargeType[]
-  );
-  const [servicePricingNames, setServicePricingNames] = useState<string[]>(() =>
-    (offer.spec?.servicePricingRefs ?? []).map((ref) => ref.name)
-  );
-  const [discounts, setDiscounts] = useState<OfferDiscountFormValues>(() =>
-    offerDiscountFormFromSpec(offer.spec)
-  );
+  // Every ref is kept, in the catalog or not, so saving doesn't drop one.
+  const [items, setItems] = useState<OfferItemsFormValues>(() => ({
+    servicePricingNames: (offer.spec?.servicePricingRefs ?? []).map((ref) => ref.name),
+    discounts: offerDiscountFormFromSpec(offer.spec),
+  }));
 
-  const togglePricing = (name: string, next: boolean) => {
-    setServicePricingNames((current) =>
-      next ? [...current, name] : current.filter((n) => n !== name)
-    );
-    if (!next) setDiscounts((current) => withoutOverride(current, name));
-  };
+  // Charge types are read from the pricing list, so nothing saves until it
+  // has loaded: a save without it would send the refs with no types.
+  const plan = planOfferSave({
+    items,
+    pricings: allPricings,
+    catalogReady: !pricingsLoading && !pricingsError,
+    saved: {
+      chargeTypes: offer.spec?.chargeTypes ?? [],
+      servicePricingNames: (offer.spec?.servicePricingRefs ?? []).map((ref) => ref.name),
+    },
+  });
 
   const handleSaveDraft = async () => {
-    if (chargeTypes.length === 0 || servicePricingNames.length === 0) {
-      toast.error(t`Charge types and ServicePricings are required`);
-      return;
-    }
-    if (!isOfferDiscountFormValid(discounts, servicePricingNames)) {
-      toast.error(t`Fix the discounts before saving`);
+    if (!plan.ready) {
+      toast.error(saveBlockerText(plan.blocker, plan.blocking));
       return;
     }
     try {
-      await updateDraftMutation.mutateAsync({
-        name: offerName,
-        displayName,
-        chargeTypes,
-        ...buildOfferDiscountSpec(
-          discounts,
-          servicePricingNames.map((name) => ({
-            name,
-            namespace: DEFAULT_SERVICE_PRICING_NAMESPACE,
-          }))
-        ),
-      });
+      await updateDraftMutation.mutateAsync({ name: offerName, displayName, ...plan.spec });
       toast.success(t`Draft Offer updated`);
     } catch (err) {
       // The API client already shows the error toast.
@@ -136,60 +136,22 @@ function DraftConfigEditor({
           type="secondary"
           theme="outline"
           onClick={handleSaveDraft}
+          disabled={!plan.ready && plan.blocker === 'catalog-unavailable'}
           loading={updateDraftMutation.isPending}>
           <Trans>Save draft</Trans>
         </Button>
       }
       contentClassName="pt-3">
-      <Row type="flex" gutter={[20, 20]}>
-        <Col span={24} lg={8}>
-          <Text size="sm" weight="medium" className="mb-2">
-            <Trans>Charge types</Trans>
-          </Text>
-          <div className="flex flex-col gap-1.5">
-            {CHARGE_TYPES.map((chargeType) => (
-              <label key={chargeType} className="flex items-center gap-2 text-sm">
-                <Checkbox
-                  checked={chargeTypes.includes(chargeType)}
-                  onCheckedChange={(next) =>
-                    setChargeTypes((current) =>
-                      next ? [...current, chargeType] : current.filter((c) => c !== chargeType)
-                    )
-                  }
-                />
-                {formatChargeType(chargeType)}
-              </label>
-            ))}
-          </div>
-        </Col>
-        <Col span={24} lg={16}>
-          <Text size="sm" weight="medium" className="mb-2">
-            <Trans>Service pricing refs</Trans>
-            <span className="text-muted-foreground ml-1 font-normal">
-              ({servicePricingNames.length})
-            </span>
-          </Text>
-          <ServicePricingChecklist
-            pricings={pricings}
-            selectedNames={servicePricingNames}
-            onToggle={togglePricing}
-            isLoading={pricingsLoading}
-            isError={pricingsError}
-            errorMessage={pricingsErrorMessage}
-          />
-        </Col>
-      </Row>
-      <div className="mt-5 border-t pt-4">
-        <Text size="sm" weight="medium" className="mb-3">
-          <Trans>Discounts</Trans>
-        </Text>
-        <OfferDiscountsFields
-          value={discounts}
-          onChange={setDiscounts}
-          pricings={pricings}
-          selectedNames={servicePricingNames}
-        />
-      </div>
+      <OfferPricingTable
+        pricings={pricings}
+        value={items}
+        onChange={setItems}
+        chargeTypes={plan.ready ? plan.spec.chargeTypes : []}
+        blockingNames={plan.ready ? [] : plan.blocking}
+        isLoading={pricingsLoading}
+        isError={pricingsError}
+        errorMessage={pricingsErrorMessage}
+      />
     </SectionCard>
   );
 }
@@ -422,6 +384,7 @@ export default function Page() {
             key={offer.metadata?.resourceVersion ?? offerName}
             offer={offer}
             pricings={catalogPricings}
+            allPricings={pricings}
             pricingsLoading={pricingsQuery.isLoading}
             pricingsError={pricingsQuery.isError}
             pricingsErrorMessage={
