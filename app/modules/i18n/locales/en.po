@@ -644,7 +644,7 @@ msgstr "{recurring}."
 
 #. placeholder {0}: pricings.length
 #. placeholder {1}: pricings.length
-#: app/features/billing/components/offer-pricing-table.tsx:467
+#: app/features/billing/components/offer-pricing-table.tsx:472
 msgid "{selectedCount, plural, one {# of {0} ticked} other {# of {1} ticked}}"
 msgstr "{selectedCount, plural, one {# of {0} ticked} other {# of {1} ticked}}"
 
@@ -670,7 +670,7 @@ msgstr "{stageCount} {0}"
 msgid "{ticked} of {0} ticked"
 msgstr "{ticked} of {0} ticked"
 
-#: app/features/billing/components/offer-pricing-table.tsx:524
+#: app/features/billing/components/offer-pricing-table.tsx:529
 msgid "{ticked} of {total} ticked"
 msgstr "{ticked} of {total} ticked"
 
@@ -767,7 +767,7 @@ msgid "# of Sources"
 msgstr "# of Sources"
 
 #: app/features/billing/components/contract-editor/price-list-table.tsx:188
-#: app/features/billing/components/offer-pricing-table.tsx:422
+#: app/features/billing/components/offer-pricing-table.tsx:427
 msgid "% off"
 msgstr "% off"
 
@@ -890,7 +890,7 @@ msgstr "61+ days overdue"
 msgid "A contact with this email already exists."
 msgstr "A contact with this email already exists."
 
-#: app/features/billing/components/offer-pricing-table.tsx:481
+#: app/features/billing/components/offer-pricing-table.tsx:486
 msgid "A discount needs fixing"
 msgstr "A discount needs fixing"
 
@@ -2061,7 +2061,7 @@ msgid "Changes apply to the terms currently on the account."
 msgstr "Changes apply to the terms currently on the account."
 
 #: app/features/billing/components/offer-included-pricing-list.tsx:143
-#: app/features/billing/components/offer-pricing-table.tsx:416
+#: app/features/billing/components/offer-pricing-table.tsx:421
 msgid "Charge"
 msgstr "Charge"
 
@@ -2072,7 +2072,7 @@ msgid "Charge types"
 msgstr "Charge types"
 
 #. placeholder {0}: formatChargeTypes(chargeTypes)
-#: app/features/billing/components/offer-pricing-table.tsx:475
+#: app/features/billing/components/offer-pricing-table.tsx:480
 msgid "Charge types: {0}"
 msgstr "Charge types: {0}"
 
@@ -3166,7 +3166,7 @@ msgstr "Discard the draft?"
 msgid "Discount"
 msgstr "Discount"
 
-#: app/features/billing/components/offer-pricing-table.tsx:593
+#: app/features/billing/components/offer-pricing-table.tsx:598
 msgid "Discount for {displayName}"
 msgstr "Discount for {displayName}"
 
@@ -4655,7 +4655,7 @@ msgstr "It's on its invoice. Once the invoice is issued, correct it with a credi
 
 #: app/features/billing/components/billing-account-dashboard/contract-services-card.tsx:633
 #: app/features/billing/components/contract-editor/price-list-table.tsx:359
-#: app/features/billing/components/offer-pricing-table.tsx:411
+#: app/features/billing/components/offer-pricing-table.tsx:416
 msgid "Item"
 msgstr "Item"
 
@@ -4873,7 +4873,7 @@ msgstr "list price"
 
 #: app/features/billing/components/billing-account-dashboard/contract-usage-rates-card.tsx:167
 #: app/features/billing/components/contract-editor/price-list-table.tsx:539
-#: app/features/billing/components/offer-pricing-table.tsx:419
+#: app/features/billing/components/offer-pricing-table.tsx:424
 msgid "List price"
 msgstr "List price"
 
@@ -5841,7 +5841,7 @@ msgid "No service configurations have been registered yet."
 msgstr "No service configurations have been registered yet."
 
 #. placeholder {0}: search.trim()
-#: app/features/billing/components/offer-pricing-table.tsx:454
+#: app/features/billing/components/offer-pricing-table.tsx:459
 msgid "No service pricing matches “{0}”."
 msgstr "No service pricing matches “{0}”."
 
@@ -6120,7 +6120,7 @@ msgstr "Nothing is billed from it until it's published."
 msgid "Nothing is sent to the customer."
 msgstr "Nothing is sent to the customer."
 
-#: app/features/billing/components/offer-pricing-table.tsx:456
+#: app/features/billing/components/offer-pricing-table.tsx:461
 msgid "Nothing is ticked yet."
 msgstr "Nothing is ticked yet."
 
@@ -8975,7 +8975,7 @@ msgid "Thresholds are evaluated but no enforcement action is applied — results
 msgstr "Thresholds are evaluated but no enforcement action is applied — results are logged only."
 
 #: app/features/billing/components/contract-editor/price-list-table.tsx:356
-#: app/features/billing/components/offer-pricing-table.tsx:408
+#: app/features/billing/components/offer-pricing-table.tsx:413
 msgid "Tick all"
 msgstr "Tick all"
 
@@ -9169,7 +9169,7 @@ msgid "Unnamed fee"
 msgstr "Unnamed fee"
 
 #: app/features/billing/components/contract-editor/price-list-table.tsx:356
-#: app/features/billing/components/offer-pricing-table.tsx:408
+#: app/features/billing/components/offer-pricing-table.tsx:413
 msgid "Untick all"
 msgstr "Untick all"
 
