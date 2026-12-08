@@ -1,13 +1,10 @@
 import { PrometheusService } from '@/modules/prometheus';
+import { respondWithApiError } from '@/server/error-response';
 import { EnvVariables } from '@/server/iface';
-import { logApiError, logApiSuccess } from '@/server/logger';
+import { logApiSuccess } from '@/server/logger';
 import { authMiddleware, getToken } from '@/server/middleware';
-import {
-  createErrorResponse,
-  createSuccessResponseWithHeaders,
-  extractRequestContext,
-} from '@/server/response';
-import { captureApiError, createRequestLogger } from '@/utils/logger';
+import { createSuccessResponseWithHeaders, extractRequestContext } from '@/server/response';
+import { createRequestLogger } from '@/utils/logger';
 import { Hono } from 'hono';
 
 /** Prometheus/metrics proxy — POST `/api/metrics` with `{ type, ...params }`. */
@@ -45,25 +42,6 @@ metricsRoutes.post('/', authMiddleware(), async (c) => {
 
     return createSuccessResponseWithHeaders(c, reqId, response, c.req.path);
   } catch (error) {
-    const duration = Math.round(performance.now() - startTime);
-
-    await logApiError(reqLogger, error, {
-      path: c.req.path,
-      method: c.req.method,
-      duration,
-      userAgent: requestContext.userAgent,
-      ip: requestContext.ip,
-    });
-
-    if (error instanceof Error) {
-      captureApiError(error, {
-        url: c.req.path,
-        method: c.req.method,
-        requestId: reqId,
-      });
-    }
-
-    const { response, status } = await createErrorResponse(reqId, error, '/metrics');
-    return c.json(response, status as any);
+    return respondWithApiError(c, error, { startTime, path: '/metrics' });
   }
 });

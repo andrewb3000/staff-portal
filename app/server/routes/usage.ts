@@ -1,10 +1,11 @@
 import { loadOrgUsageSummary } from '@/modules/billing/org-usage.server';
 import { loadOrgUsageDashboard } from '@/modules/billing/usage.server';
+import { respondWithApiError } from '@/server/error-response';
 import { EnvVariables } from '@/server/iface';
-import { logApiError, logApiSuccess } from '@/server/logger';
+import { logApiSuccess } from '@/server/logger';
 import { authMiddleware, getToken } from '@/server/middleware';
-import { createErrorResponse, createSuccessResponse } from '@/server/response';
-import { captureApiError, createRequestLogger } from '@/utils/logger';
+import { createSuccessResponse } from '@/server/response';
+import { createRequestLogger } from '@/utils/logger';
 import { Hono } from 'hono';
 
 const usage = new Hono<{ Variables: EnvVariables }>();
@@ -59,21 +60,7 @@ usage.get('/', authMiddleware(), async (c) => {
       Expires: '0',
     });
   } catch (error) {
-    const duration = Math.round(performance.now() - startTime);
-    await logApiError(reqLogger, error, {
-      path,
-      method: c.req.method,
-      duration,
-      userAgent: c.req.header('User-Agent'),
-      ip: c.req.header('x-forwarded-for') || 'unknown',
-    });
-
-    if (error instanceof Error) {
-      captureApiError(error, { url: path, method: c.req.method, requestId: reqId });
-    }
-
-    const { response, status } = await createErrorResponse(reqId, error, path);
-    return c.json(response, status as any);
+    return respondWithApiError(c, error, { startTime, path, logPath: path });
   }
 });
 
@@ -154,21 +141,7 @@ usage.get('/dashboard', authMiddleware(), async (c) => {
       Expires: '0',
     });
   } catch (error) {
-    const duration = Math.round(performance.now() - startTime);
-    await logApiError(reqLogger, error, {
-      path,
-      method: c.req.method,
-      duration,
-      userAgent: c.req.header('User-Agent'),
-      ip: c.req.header('x-forwarded-for') || 'unknown',
-    });
-
-    if (error instanceof Error) {
-      captureApiError(error, { url: path, method: c.req.method, requestId: reqId });
-    }
-
-    const { response, status } = await createErrorResponse(reqId, error, path);
-    return c.json(response, status as any);
+    return respondWithApiError(c, error, { startTime, path, logPath: path });
   }
 });
 

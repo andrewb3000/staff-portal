@@ -1,14 +1,11 @@
 import { apiRequest } from '@/modules/axios/axios.server';
+import { respondWithApiError } from '@/server/error-response';
 import { EnvVariables } from '@/server/iface';
 import { buildProxyRequest, isClientAbort } from '@/server/lib/proxy';
 import { proxyWatch } from '@/server/lib/watch';
 import { logApiError, logApiSuccess } from '@/server/logger';
 import { authMiddleware } from '@/server/middleware';
-import {
-  createErrorResponse,
-  createSuccessResponseWithHeaders,
-  extractRequestContext,
-} from '@/server/response';
+import { createSuccessResponseWithHeaders, extractRequestContext } from '@/server/response';
 import { env } from '@/utils/config/env.server';
 import { captureApiError, createRequestLogger } from '@/utils/logger';
 import { Hono } from 'hono';
@@ -98,29 +95,6 @@ internalRoutes.all('/*', authMiddleware(), async (c) => {
     }
 
     const path = c.req.path.replace(/^\/api\/internal/, '').replace(/^\//, '');
-    const duration = Math.round(performance.now() - startTime);
-
-    await logApiError(reqLogger, error, {
-      path,
-      method: c.req.method,
-      duration,
-      userAgent: requestContext.userAgent,
-      ip: requestContext.ip,
-    });
-
-    if (error instanceof Error) {
-      captureApiError(error, {
-        url: path,
-        method: c.req.method,
-        requestId: reqId,
-      });
-    }
-
-    if (env.isDebug) {
-      reqLogger.debug('Full error details', { error });
-    }
-
-    const { response, status } = await createErrorResponse(reqId, error, path);
-    return c.json(response, status as any);
+    return respondWithApiError(c, error, { startTime, path, logPath: path });
   }
 });

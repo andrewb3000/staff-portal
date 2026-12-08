@@ -1,10 +1,11 @@
 import { datumGet, datumPost } from '@/modules/assistant/tools/api-helpers';
+import { respondWithApiError } from '@/server/error-response';
 import { EnvVariables } from '@/server/iface';
-import { logApiError, logApiSuccess } from '@/server/logger';
+import { logApiSuccess } from '@/server/logger';
 import { authMiddleware, getToken } from '@/server/middleware';
-import { createErrorResponse, createSuccessResponse } from '@/server/response';
+import { createSuccessResponse } from '@/server/response';
 import { DAY_MS } from '@/utils/helpers/time.helper';
-import { captureApiError, createRequestLogger } from '@/utils/logger';
+import { createRequestLogger } from '@/utils/logger';
 import { Hono } from 'hono';
 import { createHash } from 'node:crypto';
 
@@ -181,18 +182,7 @@ platform.get('/growth', authMiddleware(), async (c) => {
       Expires: '0',
     });
   } catch (error) {
-    await logApiError(reqLogger, error, {
-      path,
-      method: c.req.method,
-      duration: Math.round(performance.now() - startTime),
-    });
-
-    if (error instanceof Error) {
-      captureApiError(error, { url: path, method: c.req.method, requestId: reqId });
-    }
-
-    const { response, status } = await createErrorResponse(reqId, error, path);
-    return c.json(response, status as any);
+    return respondWithApiError(c, error, { startTime, path, logPath: path });
   }
 });
 
@@ -238,18 +228,7 @@ platform.get('/email-delivery', authMiddleware(), async (c) => {
       Expires: '0',
     });
   } catch (error) {
-    await logApiError(reqLogger, error, {
-      path,
-      method: c.req.method,
-      duration: Math.round(performance.now() - startTime),
-    });
-
-    if (error instanceof Error) {
-      captureApiError(error, { url: path, method: c.req.method, requestId: reqId });
-    }
-
-    const { response, status } = await createErrorResponse(reqId, error, path);
-    return c.json(response, status as any);
+    return respondWithApiError(c, error, { startTime, path, logPath: path });
   }
 });
 

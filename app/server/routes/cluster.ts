@@ -1,10 +1,11 @@
+import { respondWithApiError } from '@/server/error-response';
 import { EnvVariables } from '@/server/iface';
 import { runVmInstantQuery } from '@/server/lib/vm-query';
-import { logApiError, logApiSuccess } from '@/server/logger';
+import { logApiSuccess } from '@/server/logger';
 import { authMiddleware } from '@/server/middleware';
-import { createErrorResponse, createSuccessResponse } from '@/server/response';
+import { createSuccessResponse } from '@/server/response';
 import { env } from '@/utils/config/env.server';
-import { captureApiError, createRequestLogger } from '@/utils/logger';
+import { createRequestLogger } from '@/utils/logger';
 import { Hono } from 'hono';
 
 export const clusterRoutes = new Hono<{ Variables: EnvVariables }>();
@@ -220,23 +221,6 @@ clusterRoutes.post('/health', authMiddleware(), async (c) => {
       Expires: '0',
     });
   } catch (error) {
-    const duration = Math.round(performance.now() - startTime);
-
-    await logApiError(reqLogger, error, {
-      path: c.req.path,
-      method: c.req.method,
-      duration,
-    });
-
-    if (error instanceof Error) {
-      captureApiError(error, {
-        url: c.req.path,
-        method: c.req.method,
-        requestId: reqId,
-      });
-    }
-
-    const { response, status } = await createErrorResponse(reqId, error, '/cluster/health');
-    return c.json(response, status as any);
+    return respondWithApiError(c, error, { startTime, path: '/cluster/health' });
   }
 });
