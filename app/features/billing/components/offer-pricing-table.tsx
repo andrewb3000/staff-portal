@@ -389,7 +389,12 @@ export function OfferPricingTable({
         </div>
       </div>
 
-      <div className="dark:border-border border-table-line max-h-[60vh] overflow-auto rounded-sm border">
+      {/*
+        relative: each Checkbox renders a hidden, absolutely positioned input.
+        Without a positioned scroller those sit outside it at their row's
+        unscrolled place, and stretch the page to the table's full height.
+      */}
+      <div className="dark:border-border border-table-line relative max-h-[60vh] overflow-auto rounded-sm border">
         <table className="w-full min-w-2xl table-fixed caption-bottom text-sm">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
