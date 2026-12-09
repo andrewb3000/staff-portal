@@ -44,7 +44,7 @@ const envSchema = z.object({
   // Infrastructure spend tools — BigQuery billing export through Grafana MCP
   SPEND_BQ_TABLE: z.string().optional(),
   SPEND_BQ_DATASOURCE_UID: z.string().optional(),
-  SPEND_GRAFANA_URL: z.string().optional(),
+  SPEND_GRAFANA_URL: z.url().optional(),
 
   // Internal wiki (Wiki.js GraphQL) — assistant knowledge source
   WIKI_API_URL: z.url().optional(),

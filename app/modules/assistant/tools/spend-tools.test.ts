@@ -208,21 +208,56 @@ describe('parseBigQueryResult', () => {
     });
   });
 
-  it('returns no rows for a response without frames', () => {
-    expect(parseBigQueryResult(text({ status: 200, data: { results: { A: {} } } }))).toEqual({
-      rows: [],
+  it('keeps an empty frame as no rows', () => {
+    expect(parseBigQueryResult(frame(['before_credits'], [[]]))).toEqual({ rows: [] });
+  });
+
+  it.each([
+    ['no query result', { status: 200, data: { results: {} } }],
+    ['no data frame', { status: 200, data: { results: { A: { status: 200 } } } }],
+    ['empty frames', { status: 200, data: { results: { A: { status: 200, frames: [] } } } }],
+  ])('reports a response with %s as an error, not as zero', (_, body) => {
+    expect(parseBigQueryResult(text(body))).toEqual({
+      error: expect.stringMatching(/^Google Cloud spend query failed: /),
     });
   });
 
   it.each([
     ['Access Denied: Table example-project:billing.export_table: User does not have permission'],
-    ['googleapi: Error 403: forbidden'],
     ['Not found: Dataset example-project:billing was not found in location US'],
     ['Not found: Table example-project:billing.export_table was not found in location US'],
-  ])('says spend is production-only for "%s"', (error) => {
+  ])('says spend is production-only for "%s" and keeps the error', (error) => {
     expect(
       parseBigQueryResult(text({ status: 400, data: { results: { A: { error, status: 500 } } } }))
-    ).toEqual({ error: GCP_PRODUCTION_ONLY });
+    ).toEqual({ error: `${GCP_PRODUCTION_ONLY} (${error})` });
+    expect(warn).toHaveBeenCalledWith('Google Cloud spend query refused', { error });
+  });
+
+  it('says spend is production-only for a 403 status', () => {
+    expect(parseBigQueryResult(text({ status: 403, data: { message: 'forbidden' } }))).toEqual({
+      error: `${GCP_PRODUCTION_ONLY} (forbidden)`,
+    });
+    expect(
+      parseBigQueryResult(text({ status: 200, data: { results: { A: { status: 403 } } } }))
+    ).toEqual({ error: `${GCP_PRODUCTION_ONLY} (HTTP 403)` });
+  });
+
+  it('does not read access errors into a raw body or a stray 403', () => {
+    expect(
+      parseBigQueryResult({ content: [{ type: 'text', text: 'Access Denied by proxy' }] })
+    ).toEqual({ error: 'Google Cloud spend query failed: Access Denied by proxy' });
+    expect(parseBigQueryResult(text({ error: 'Error 403 rows exceeded' }))).toEqual({
+      error: 'Google Cloud spend query failed: Error 403 rows exceeded',
+    });
+  });
+
+  it("reads Grafana's message on a failed request", () => {
+    expect(parseBigQueryResult(text({ status: 404, message: 'data source not found' }))).toEqual({
+      error: 'Google Cloud spend query failed: data source not found',
+    });
+    expect(
+      parseBigQueryResult(text({ status: 404, data: { message: 'data source not found' } }))
+    ).toEqual({ error: 'Google Cloud spend query failed: data source not found' });
   });
 
   it('reports other errors briefly', () => {
@@ -281,16 +316,29 @@ describe('getGcpSpend', () => {
   });
 
   it('marks the current month as not final', async () => {
-    callGrafanaMcpTool.mockResolvedValue(frame(['before_credits', 'credits'], [[null], [null]]));
+    callGrafanaMcpTool.mockResolvedValue(frame(['before_credits', 'credits'], [[10], [0]]));
     const result = await run('getGcpSpend', {});
-    expect(result).toMatchObject({ month: '2026-11', final: false, beforeCredits: 0 });
+    expect(result).toMatchObject({ month: '2026-11', final: false, beforeCredits: 10 });
     expect(result.basis).toContain('not final');
+  });
+
+  it('says there is no billing data rather than reporting zero', async () => {
+    callGrafanaMcpTool.mockResolvedValue(frame(['before_credits', 'credits'], [[null], [null]]));
+    const result = await run('getGcpSpend', { month: '2026-09' });
+    expect(result.beforeCredits).toBeUndefined();
+    expect(result.note).toBe('No Google Cloud billing data recorded for 2026-09.');
+  });
+
+  it('makes the shown figures add up', async () => {
+    callGrafanaMcpTool.mockResolvedValue(frame(['before_credits', 'credits'], [[0.005], [0.005]]));
+    const result = await run('getGcpSpend', { month: '2026-09' });
+    expect(result).toMatchObject({ beforeCredits: 0.01, credits: 0.01, afterCredits: 0.02 });
   });
 
   it('says spend is production-only when BigQuery refuses access', async () => {
     callGrafanaMcpTool.mockResolvedValue(text({ status: 403, error: 'Access Denied' }));
     const result = await run('getGcpSpend', { month: '2026-09' });
-    expect(result.error).toBe(GCP_PRODUCTION_ONLY);
+    expect(result.error).toBe(`${GCP_PRODUCTION_ONLY} (Access Denied)`);
   });
 });
 
@@ -320,6 +368,35 @@ describe('getGcpSpendBreakdown', () => {
       total: { beforeCredits: 180, credits: -13, afterCredits: 167 },
       dashboardUrl: 'https://grafana.example.test/d/gcp-spend',
     });
+  });
+
+  it('totals the rounded figures it shows', async () => {
+    callGrafanaMcpTool.mockResolvedValue(
+      frame(
+        ['name', 'before_credits', 'credits', 'position', 'other_count'],
+        [
+          [null, 'a', 'b'],
+          [0.004, 1.004, 1.004],
+          [0, 0, 0],
+          [0, 1, 2],
+          [1, 0, 0],
+        ]
+      )
+    );
+    const result = await run('getGcpSpendBreakdown', { month: '2026-09', by: 'service', top: 2 });
+    expect(result.total.beforeCredits).toBe(2);
+  });
+
+  it('says there is no billing data for an empty month', async () => {
+    callGrafanaMcpTool.mockResolvedValue(
+      frame(
+        ['name', 'before_credits', 'credits', 'position', 'other_count'],
+        [[null], [0], [0], [0], [0]]
+      )
+    );
+    const result = await run('getGcpSpendBreakdown', { month: '2026-09', by: 'service' });
+    expect(result.items).toBeUndefined();
+    expect(result.note).toBe('No Google Cloud billing data recorded for 2026-09.');
   });
 });
 
@@ -384,8 +461,8 @@ describe('getSpendTrend', () => {
       {
         month: '2026-08',
         final: true,
-        gcpBeforeCredits: 0,
-        gcpCredits: 0,
+        gcpBeforeCredits: null,
+        gcpCredits: null,
         hosting: null,
         hostingTotal: null,
       },
@@ -417,7 +494,7 @@ describe('getSpendTrend', () => {
       vector([{ metric: { provider: 'netactuate', period: '2026-10' }, value: '40' }])
     );
     const result = await run('getSpendTrend', {});
-    expect(result.gcpError).toBe(GCP_PRODUCTION_ONLY);
+    expect(result.gcpError).toBe(`${GCP_PRODUCTION_ONLY} (Not found: Table x)`);
     expect(result.months).toHaveLength(6);
     expect(result.months.at(-1)).toMatchObject({
       month: '2026-10',

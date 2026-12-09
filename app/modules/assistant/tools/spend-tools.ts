@@ -7,7 +7,7 @@ import { z } from 'zod';
 const PACIFIC_TIME_ZONE = 'America/Los_Angeles';
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 const BIGQUERY_TABLE_PATTERN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+$/;
-const ACCESS_ERROR_PATTERN = /Access Denied|\b403\b|Not found: (Dataset|Table)/i;
+const ACCESS_ERROR_PATTERN = /Access Denied|Not found: (Dataset|Table)/i;
 const MAX_MONTHS_BACK = 18;
 const FINAL_AFTER_DAY = 5;
 const MAX_ERROR_CHARS = 300;
@@ -222,40 +222,52 @@ function asMessage(value: unknown): string | undefined {
   return typeof value === 'string' ? value : JSON.stringify(value);
 }
 
-function gcpError(message: string): { error: string } {
-  if (ACCESS_ERROR_PATTERN.test(message)) return { error: GCP_PRODUCTION_ONLY };
+function gcpStructuredError(message: string, forbidden: boolean): { error: string } {
+  if (forbidden || ACCESS_ERROR_PATTERN.test(message)) {
+    logger.warn('Google Cloud spend query refused', { error: shorten(message) });
+    return { error: `${GCP_PRODUCTION_ONLY} (${shorten(message)})` };
+  }
   return { error: `Google Cloud spend query failed: ${shorten(message)}` };
+}
+
+function gcpRawError(text: string): { error: string } {
+  return { error: `Google Cloud spend query failed: ${shorten(text)}` };
 }
 
 export function parseBigQueryResult(result: any): QueryResult<Record<string, unknown>> {
   const callError = asMessage(result?.error);
-  if (callError) return gcpError(callError);
+  if (callError) return gcpStructuredError(callError, false);
 
   const text = textOf(result?.content);
-  if (!text) return gcpError('empty response');
+  if (!text) return gcpRawError('empty response');
 
   let parsed: any;
   try {
     parsed = JSON.parse(text);
   } catch {
-    return gcpError(text);
+    return gcpRawError(text);
   }
 
   const response = parsed?.data?.results?.A;
   const status = Number(parsed?.status);
+  const forbidden = status === 403 || Number(response?.status) === 403;
   const message =
     asMessage(parsed?.error) ??
     asMessage(response?.error) ??
-    asMessage(parsed?.data?.message) ??
-    (result?.isError ? text : undefined) ??
-    (status >= 400 ? `HTTP ${status}` : undefined);
-  if (message) return gcpError(message);
+    asMessage(parsed?.message) ??
+    asMessage(parsed?.data?.message);
+  if (message || forbidden) return gcpStructuredError(message ?? 'HTTP 403', forbidden);
+  if (result?.isError) return gcpRawError(text);
+  if (status >= 400) return gcpRawError(`HTTP ${status}`);
 
-  const frame = response?.frames?.[0];
-  const names: unknown[] = Array.isArray(frame?.schema?.fields)
+  if (!response) return gcpRawError('the response has no query result');
+  const frame = Array.isArray(response.frames) ? response.frames[0] : undefined;
+  if (!frame) return gcpRawError('the query result has no data frame');
+
+  const names: unknown[] = Array.isArray(frame.schema?.fields)
     ? frame.schema.fields.map((field: any) => field?.name)
     : [];
-  const columns: unknown[][] = Array.isArray(frame?.data?.values) ? frame.data.values : [];
+  const columns: unknown[][] = Array.isArray(frame.data?.values) ? frame.data.values : [];
 
   let rowCount = 0;
   for (const column of columns) {
@@ -312,6 +324,14 @@ export function providerDisplayName(provider: string): string {
   return PROVIDER_NAMES[provider] ?? provider;
 }
 
+function noGcpData(month: string): string {
+  return `No Google Cloud billing data recorded for ${month}.`;
+}
+
+function isMissing(value: unknown): boolean {
+  return value === null || value === undefined;
+}
+
 function gcpBasis(final: boolean): string {
   return final ? GCP_BASIS : `${GCP_BASIS} ${NOT_FINAL_BASIS}`;
 }
@@ -359,11 +379,11 @@ export function mergeTrend(
     return {
       month,
       final: isMonthFinal(month, now),
-      gcpBeforeCredits: gcp ? round2(gcpMonth?.beforeCredits ?? 0) : null,
-      gcpCredits: gcp ? round2(gcpMonth?.credits ?? 0) : null,
+      gcpBeforeCredits: gcpMonth ? round2(gcpMonth.beforeCredits) : null,
+      gcpCredits: gcpMonth ? round2(gcpMonth.credits) : null,
       hosting: hostingRows.length ? hostingByProvider : null,
       hostingTotal: hostingRows.length
-        ? round2(hostingRows.reduce((sum, row) => sum + row.amount, 0))
+        ? round2(Object.values(hostingByProvider).reduce((sum, amount) => sum + amount, 0))
         : null,
     };
   });
@@ -439,13 +459,16 @@ function buildSpendTools(config: SpendConfig) {
           return { month, error: result.error, dashboardUrl: dashboards.overview(month) };
 
         const row = result.rows[0] ?? {};
-        const beforeCredits = toNumber(row.before_credits);
-        const credits = toNumber(row.credits);
+        if (isMissing(row.before_credits) && isMissing(row.credits)) {
+          return { month, final, note: noGcpData(month), dashboardUrl: dashboards.overview(month) };
+        }
+        const beforeCredits = round2(toNumber(row.before_credits));
+        const credits = round2(toNumber(row.credits));
         return {
           month,
           final,
-          beforeCredits: round2(beforeCredits),
-          credits: round2(credits),
+          beforeCredits,
+          credits,
           afterCredits: round2(beforeCredits + credits),
           basis: gcpBasis(final),
           dashboardUrl: dashboards.overview(month),
@@ -487,38 +510,32 @@ function buildSpendTools(config: SpendConfig) {
           .filter((row) => toNumber(row.position) > 0)
           .map((row) => ({
             name: String(row.name ?? (by === 'project' ? 'no project' : 'unknown')),
-            beforeCredits: toNumber(row.before_credits),
-            credits: toNumber(row.credits),
+            beforeCredits: round2(toNumber(row.before_credits)),
+            credits: round2(toNumber(row.credits)),
           }));
         const otherRow = result.rows.find((row) => toNumber(row.position) === 0);
         const other = {
           count: toNumber(otherRow?.other_count),
-          beforeCredits: toNumber(otherRow?.before_credits),
-          credits: toNumber(otherRow?.credits),
+          beforeCredits: round2(toNumber(otherRow?.before_credits)),
+          credits: round2(toNumber(otherRow?.credits)),
         };
-        const totalBefore = items.reduce(
-          (sum, item) => sum + item.beforeCredits,
-          other.beforeCredits
+        if (!items.length && !other.count) {
+          return { month, final, by, note: noGcpData(month), dashboardUrl: dashboards.gcp() };
+        }
+        const totalBefore = round2(
+          items.reduce((sum, item) => sum + item.beforeCredits, other.beforeCredits)
         );
-        const totalCredits = items.reduce((sum, item) => sum + item.credits, other.credits);
+        const totalCredits = round2(items.reduce((sum, item) => sum + item.credits, other.credits));
 
         return {
           month,
           final,
           by,
-          items: items.map((item) => ({
-            name: item.name,
-            beforeCredits: round2(item.beforeCredits),
-            credits: round2(item.credits),
-          })),
-          other: {
-            count: other.count,
-            beforeCredits: round2(other.beforeCredits),
-            credits: round2(other.credits),
-          },
+          items,
+          other,
           total: {
-            beforeCredits: round2(totalBefore),
-            credits: round2(totalCredits),
+            beforeCredits: totalBefore,
+            credits: totalCredits,
             afterCredits: round2(totalBefore + totalCredits),
           },
           basis: gcpBasis(final),
@@ -559,7 +576,7 @@ function buildSpendTools(config: SpendConfig) {
         return {
           month,
           providers,
-          total: round2(result.rows.reduce((sum, row) => sum + row.value, 0)),
+          total: round2(providers.reduce((sum, provider) => sum + provider.amount, 0)),
           basis: HOSTING_BASIS,
           dashboardUrl,
         };
@@ -609,7 +626,7 @@ function buildSpendTools(config: SpendConfig) {
         return {
           months: mergeTrend(months, gcp, hosting),
           basis: {
-            gcp: `${GCP_BASIS} Completed invoice months only; a month marked final: false can still move.`,
+            gcp: `${GCP_BASIS} Completed invoice months only; a month marked final: false can still move. A null Google Cloud figure means no billing data is recorded for that month, or gcpError says why it could not be read.`,
             hosting: `${HOSTING_BASIS} A null hosting entry means no invoice lines are recorded for that month.`,
           },
           ...('error' in gcpResult ? { gcpError: gcpResult.error } : {}),

@@ -4,9 +4,15 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 const CLIENT_TTL_MS = 5 * 60 * 1000;
-const GRAFANA_MCP_PATH = '/logs';
+const GRAFANA_MCP_PATH = 'logs';
 
 const cache = new Map<string, { client: Client; connectedAt: number }>();
+
+export function mcpEndpointUrl(mcpUrl: string, path?: string): URL {
+  if (!path) return new URL(mcpUrl);
+  const base = mcpUrl.endsWith('/') ? mcpUrl : `${mcpUrl}/`;
+  return new URL(path, base);
+}
 
 function mcpEndpoint(path?: string): URL | null {
   if (!env.mcpUrl || !env.mcpApiKey) {
@@ -16,7 +22,7 @@ function mcpEndpoint(path?: string): URL | null {
     });
     return null;
   }
-  return path ? new URL(path, env.mcpUrl) : new URL(env.mcpUrl);
+  return mcpEndpointUrl(env.mcpUrl, path);
 }
 
 async function getCachedClient(url: URL): Promise<Client | null> {
