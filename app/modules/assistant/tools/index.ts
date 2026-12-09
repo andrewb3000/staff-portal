@@ -7,6 +7,7 @@ import { createFraudTools } from './fraud-tools';
 import { createMetricsTools } from './metrics-tools';
 import { createResourceTools } from './resource-tools';
 import { createSentryTools } from './sentry-tools';
+import { createSpendTools } from './spend-tools';
 import { createUtilityTools } from './utility-tools';
 import { createWikiTools } from './wiki-tools';
 
@@ -25,6 +26,7 @@ export function createAssistantTools({ accessToken }: ToolDeps) {
     ...createMetricsTools({ accessToken }),
     ...createSentryTools(),
     ...createClusterTools(),
+    ...createSpendTools(),
     ...createUtilityTools(),
     ...createWikiTools(),
   };
