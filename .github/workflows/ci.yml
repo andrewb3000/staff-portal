@@ -203,11 +203,14 @@ jobs:
           sudo install -m 0755 datumctl /usr/local/bin/datumctl
           # Later steps run the PR's own code, so the long-lived key must not
           # outlive this step: drop datumctl's session, the key copy that
-          # `logout` leaves under its config dir, and the credentials file.
-          # Only the short-lived ACCESS_TOKEN carries on, for the smoke tests.
+          # `logout` leaves under its config dir, the ~/.datumctl file store
+          # it falls back to without a system keyring, and the credentials
+          # file. Only the short-lived ACCESS_TOKEN carries on, for the
+          # smoke tests.
           cleanup_key() {
             datumctl logout --all >/dev/null 2>&1 || true
-            rm -rf "${XDG_CONFIG_HOME:-$HOME/.config}/datumctl" "$RUNNER_TEMP/datum-sa.json"
+            rm -rf "${XDG_CONFIG_HOME:-$HOME/.config}/datumctl" "$HOME/.datumctl" \
+              "$RUNNER_TEMP/datum-sa.json"
           }
           trap cleanup_key EXIT
           # Write the service-account credentials JSON
