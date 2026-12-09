@@ -193,9 +193,26 @@ jobs:
           # Install datumctl. Pinned to v0.17.2 — v0.17.3+ (datumctl#239) gates
           # login on org onboarding and hard-exits for the org-less CI service
           # account. Revert to /latest once that's resolved upstream.
-          curl -fsSL https://github.com/datum-cloud/datumctl/releases/download/v0.17.2/datumctl_Linux_x86_64.tar.gz \
-            | tar -xz datumctl
+          # The SHA-256 is the one published in datumctl_0.17.2_checksums.txt.
+          # Verify before unpacking: this binary gets the service-account key.
+          DATUMCTL_SHA256=79f479fa24e92720c76d6be068b7e47479e3acabb1f7dd7fb2308aabd1eb7ebe
+          curl -fsSL -o "$RUNNER_TEMP/datumctl.tar.gz" \
+            https://github.com/datum-cloud/datumctl/releases/download/v0.17.2/datumctl_Linux_x86_64.tar.gz
+          echo "$DATUMCTL_SHA256  $RUNNER_TEMP/datumctl.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/datumctl.tar.gz" datumctl
           sudo install -m 0755 datumctl /usr/local/bin/datumctl
+          # Later steps run the PR's own code, so the long-lived key must not
+          # outlive this step: drop datumctl's session, the key copy that
+          # `logout` leaves under its config dir, the ~/.datumctl file store
+          # it falls back to without a system keyring, and the credentials
+          # file. Only the short-lived ACCESS_TOKEN carries on, for the
+          # smoke tests.
+          cleanup_key() {
+            datumctl logout --all >/dev/null 2>&1 || true
+            rm -rf "${XDG_CONFIG_HOME:-$HOME/.config}/datumctl" "$HOME/.datumctl" \
+              "$RUNNER_TEMP/datum-sa.json"
+          }
+          trap cleanup_key EXIT
           # Write the service-account credentials JSON
           printf '%s' "$DATUM_SA_CREDENTIALS" > "$RUNNER_TEMP/datum-sa.json"
           AUTH_HOST="$(printf '%s' "$AUTH_OIDC_ISSUER" | sed -E 's#^https?://##; s#/.*$##')"
