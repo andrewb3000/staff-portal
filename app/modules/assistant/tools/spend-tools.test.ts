@@ -1,10 +1,13 @@
 import {
   GCP_PRODUCTION_ONLY,
+  HOSTING_FRESHNESS_QUERY,
   buildGcpBreakdownSql,
   buildGcpTotalSql,
   buildGcpTrendSql,
   buildHostingMonthQuery,
+  checkHostingFreshness,
   createSpendTools,
+  isHostingDataStale,
   isMonthFinal,
   isValidBigQueryTable,
   mergeTrend,
@@ -76,6 +79,17 @@ const vector = (result: Array<{ metric: Record<string, string>; value: string }>
       result: result.map(({ metric, value }) => ({ metric, value: [1700000000, value] })),
     },
   });
+
+const lastSuccess = (iso: string) =>
+  vector([{ metric: {}, value: String(new Date(iso).getTime() / 1000) }]);
+
+const FRESH_RUN = '2026-11-20T04:17:00.000Z';
+const STALE_RUN = '2026-11-18T04:17:00.000Z';
+
+const vmReturns = (data: unknown, freshness: unknown = lastSuccess(FRESH_RUN)) =>
+  callMcpTool.mockImplementation(async (_name: string, args: { query: string }) =>
+    args.query === HOSTING_FRESHNESS_QUERY ? freshness : data
+  );
 
 const sentSql = (call = 0) =>
   JSON.parse(callGrafanaMcpTool.mock.calls[call][1].body).queries[0].rawSql as string;
@@ -165,6 +179,12 @@ describe('query builders', () => {
     );
     expect(sql).toContain(
       "invoice.month < FORMAT_DATE('%Y%m', CURRENT_DATE('America/Los_Angeles'))"
+    );
+  });
+
+  it('reads the newest exporter success over 30 days', () => {
+    expect(HOSTING_FRESHNESS_QUERY).toBe(
+      'max(last_over_time(hosting_cost_exporter_last_success_timestamp_seconds[30d]))'
     );
   });
 
@@ -281,6 +301,35 @@ describe('parseVmVector', () => {
     expect(parseVmVector(text({ status: 'error', error: 'bad query' }))).toEqual({
       error: 'Hosting spend query failed: bad query',
     });
+    expect(parseVmVector({ error: 'unreachable' }, 'Hosting freshness query')).toEqual({
+      error: 'Hosting freshness query failed: unreachable',
+    });
+  });
+});
+
+describe('hosting freshness', () => {
+  it('is stale after 30 hours without a successful run, or with none at all', () => {
+    const now = new Date('2026-11-20T12:00:00Z');
+    expect(isHostingDataStale(new Date('2026-11-19T07:00:00Z'), now)).toBe(false);
+    expect(isHostingDataStale(new Date('2026-11-19T06:00:00Z'), now)).toBe(false);
+    expect(isHostingDataStale(new Date('2026-11-19T05:59:00Z'), now)).toBe(true);
+    expect(isHostingDataStale(null, now)).toBe(true);
+  });
+
+  it('reads the success time, a missing sample, and a failed query', () => {
+    expect(checkHostingFreshness(parseVmVector(lastSuccess(FRESH_RUN)))).toEqual({
+      state: 'fresh',
+      lastSuccessAt: new Date(FRESH_RUN),
+    });
+    expect(checkHostingFreshness(parseVmVector(lastSuccess(STALE_RUN)))).toEqual({
+      state: 'stale',
+      lastSuccessAt: new Date(STALE_RUN),
+    });
+    expect(checkHostingFreshness(parseVmVector(vector([])))).toEqual({
+      state: 'stale',
+      lastSuccessAt: null,
+    });
+    expect(checkHostingFreshness({ error: 'boom' })).toEqual({ state: 'unknown', error: 'boom' });
   });
 });
 
@@ -401,16 +450,19 @@ describe('getGcpSpendBreakdown', () => {
 });
 
 describe('getHostingSpend', () => {
+  const twoProviders = vector([
+    { metric: { provider: 'netactuate' }, value: '100.00' },
+    { metric: { provider: 'serverscom' }, value: '250.5' },
+  ]);
+
   it('reports each provider and the total', async () => {
-    callMcpTool.mockResolvedValue(
-      vector([
-        { metric: { provider: 'netactuate' }, value: '100.00' },
-        { metric: { provider: 'serverscom' }, value: '250.5' },
-      ])
-    );
+    vmReturns(twoProviders);
     const result = await run('getHostingSpend', { month: '2026-10' });
     expect(callMcpTool).toHaveBeenCalledWith('victoria-metrics-mcp-server__query', {
       query: buildHostingMonthQuery('2026-10'),
+    });
+    expect(callMcpTool).toHaveBeenCalledWith('victoria-metrics-mcp-server__query', {
+      query: HOSTING_FRESHNESS_QUERY,
     });
     expect(result).toEqual({
       month: '2026-10',
@@ -425,11 +477,79 @@ describe('getHostingSpend', () => {
   });
 
   it('says when no invoice lines are recorded for the month', async () => {
-    callMcpTool.mockResolvedValue(vector([]));
+    vmReturns(vector([]));
     const result = await run('getHostingSpend', { month: '2026-11' });
-    expect(result.providers).toEqual([]);
+    expect(result).toEqual({
+      month: '2026-11',
+      providers: [],
+      note: 'No hosting invoice lines recorded for 2026-11 yet.',
+      basis: 'Invoiced amount for the month of service.',
+      dashboardUrl: 'https://grafana.example.test/d/hosting-spend?var-period=2026-11',
+    });
+  });
+
+  it('keeps the figures but flags them when the exporter has not succeeded lately', async () => {
+    vmReturns(twoProviders, lastSuccess(STALE_RUN));
+    const result = await run('getHostingSpend', { month: '2026-10' });
+    expect(result).toMatchObject({
+      total: 350.5,
+      stale: true,
+      lastSuccessfulRun: STALE_RUN,
+      note: `Hosting data may be out of date or incomplete: the hosting cost exporter last succeeded at ${STALE_RUN}. Check the dashboard.`,
+    });
+  });
+
+  it('does not read an empty month as no cost when the data is stale', async () => {
+    vmReturns(vector([]), lastSuccess(STALE_RUN));
+    const result = await run('getHostingSpend', { month: '2026-11' });
     expect(result.total).toBeUndefined();
-    expect(result.note).toBe('No hosting invoice lines recorded for 2026-11 yet.');
+    expect(result).toMatchObject({ stale: true, lastSuccessfulRun: STALE_RUN });
+    expect(result.note).toBe(
+      `No hosting data was returned for 2026-11. This does not mean hosting cost nothing. Hosting data may be out of date or incomplete: the hosting cost exporter last succeeded at ${STALE_RUN}. Check the dashboard.`
+    );
+    expect(result.note).not.toContain('No hosting invoice lines recorded');
+  });
+
+  it('treats no recorded exporter success as stale', async () => {
+    vmReturns(vector([]), vector([]));
+    const result = await run('getHostingSpend', { month: '2026-11' });
+    expect(result).toMatchObject({ stale: true, lastSuccessfulRun: null });
+    expect(result.note).toContain('does not mean hosting cost nothing');
+    expect(result.note).toContain(
+      'there is no record of a successful hosting cost exporter run in the last 30 days'
+    );
+  });
+
+  it('still returns the figures when freshness cannot be checked', async () => {
+    vmReturns(twoProviders, { error: 'MCP tool call failed: timeout' });
+    const result = await run('getHostingSpend', { month: '2026-10' });
+    expect(result).toMatchObject({
+      total: 350.5,
+      freshnessUnknown: true,
+      freshnessError: 'Hosting freshness query failed: MCP tool call failed: timeout',
+      note: 'Could not check whether hosting data is up to date. Check the dashboard.',
+    });
+    expect(result.stale).toBeUndefined();
+    expect(result.error).toBeUndefined();
+  });
+
+  it('does not claim no invoice lines when the month is empty and freshness is unknown', async () => {
+    vmReturns(vector([]), { error: 'unreachable' });
+    const result = await run('getHostingSpend', { month: '2026-11' });
+    expect(result.freshnessUnknown).toBe(true);
+    expect(result.note).toBe(
+      'No hosting data was returned for 2026-11, and it could not be checked whether hosting data is up to date, so this may be missing data rather than no invoice lines. Check the dashboard.'
+    );
+  });
+
+  it('reports a failed hosting query as an error, not as zero', async () => {
+    vmReturns(text({ status: 'error', error: 'bad query' }));
+    const result = await run('getHostingSpend', { month: '2026-10' });
+    expect(result).toEqual({
+      month: '2026-10',
+      error: 'Hosting spend query failed: bad query',
+      dashboardUrl: 'https://grafana.example.test/d/hosting-spend?var-period=2026-10',
+    });
   });
 });
 
@@ -445,7 +565,7 @@ describe('getSpendTrend', () => {
         ]
       )
     );
-    callMcpTool.mockResolvedValue(
+    vmReturns(
       vector([
         { metric: { provider: 'netactuate', period: '2026-10' }, value: '40' },
         { metric: { provider: 'serverscom', period: '2026-10' }, value: '60' },
@@ -490,9 +610,7 @@ describe('getSpendTrend', () => {
     callGrafanaMcpTool.mockResolvedValue(
       text({ status: 400, data: { results: { A: { error: 'Not found: Table x', status: 500 } } } })
     );
-    callMcpTool.mockResolvedValue(
-      vector([{ metric: { provider: 'netactuate', period: '2026-10' }, value: '40' }])
-    );
+    vmReturns(vector([{ metric: { provider: 'netactuate', period: '2026-10' }, value: '40' }]));
     const result = await run('getSpendTrend', {});
     expect(result.gcpError).toBe(`${GCP_PRODUCTION_ONLY} (Not found: Table x)`);
     expect(result.months).toHaveLength(6);
@@ -500,6 +618,41 @@ describe('getSpendTrend', () => {
       month: '2026-10',
       gcpBeforeCredits: null,
       hostingTotal: 40,
+    });
+  });
+
+  describe('hosting basis', () => {
+    const trend = async (freshness: unknown) => {
+      callGrafanaMcpTool.mockResolvedValue(
+        frame(['invoice_month', 'before_credits', 'credits'], [[], [], []])
+      );
+      vmReturns(vector([]), freshness);
+      return run('getSpendTrend', { months: 3 });
+    };
+
+    it('reads a null hosting entry as no invoice lines only when the data is fresh', async () => {
+      const result = await trend(lastSuccess(FRESH_RUN));
+      expect(result.basis.hosting).toBe(
+        'Invoiced amount for the month of service. A null hosting entry means no invoice lines are recorded for that month.'
+      );
+      expect(result.stale).toBeUndefined();
+      expect(result.freshnessUnknown).toBeUndefined();
+    });
+
+    it('says a null hosting entry may be missing data when the data is stale', async () => {
+      const result = await trend(lastSuccess(STALE_RUN));
+      expect(result).toMatchObject({ stale: true, lastSuccessfulRun: STALE_RUN });
+      expect(result.basis.hosting).toBe(
+        `Invoiced amount for the month of service. Hosting data may be out of date or incomplete: the hosting cost exporter last succeeded at ${STALE_RUN}. Check the dashboard. A null hosting entry may mean missing data, not that no invoice lines exist.`
+      );
+    });
+
+    it('says a null hosting entry may be missing data when freshness is unknown', async () => {
+      const result = await trend({ error: 'unreachable' });
+      expect(result.freshnessUnknown).toBe(true);
+      expect(result.basis.hosting).toContain('Could not check whether hosting data is up to date.');
+      expect(result.basis.hosting).toContain('may mean missing data');
+      expect(result.basis.hosting).not.toContain('means no invoice lines');
     });
   });
 

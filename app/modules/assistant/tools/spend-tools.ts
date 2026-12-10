@@ -11,6 +11,8 @@ const ACCESS_ERROR_PATTERN = /Access Denied|Not found: (Dataset|Table)/i;
 const MAX_MONTHS_BACK = 18;
 const FINAL_AFTER_DAY = 5;
 const MAX_ERROR_CHARS = 300;
+const HOSTING_STALE_AFTER_HOURS = 30;
+const HOSTING_FRESHNESS_WINDOW_DAYS = 30;
 
 export const GCP_PRODUCTION_ONLY =
   'Google Cloud spend data is only available in the production staff portal.';
@@ -178,6 +180,8 @@ export function buildHostingMonthQuery(month: string): string {
 export const HOSTING_TREND_QUERY =
   'sum by (provider, period) (last_over_time(hosting_invoice_line_amount_usd[2d]))';
 
+export const HOSTING_FRESHNESS_QUERY = `max(last_over_time(hosting_cost_exporter_last_success_timestamp_seconds[${HOSTING_FRESHNESS_WINDOW_DAYS}d]))`;
+
 export function buildBigQueryPayload(datasourceUid: string, sql: string) {
   return {
     from: 'now-1h',
@@ -290,26 +294,27 @@ interface VectorSample {
   value: number;
 }
 
-export function parseVmVector(result: any): QueryResult<VectorSample> {
+export function parseVmVector(
+  result: any,
+  label = 'Hosting spend query'
+): QueryResult<VectorSample> {
+  const failed = (message: string) => ({ error: `${label} failed: ${shorten(message)}` });
+
   const callError = asMessage(result?.error);
-  if (callError) return { error: `Hosting spend query failed: ${shorten(callError)}` };
+  if (callError) return failed(callError);
 
   const text = textOf(result?.content);
-  if (!text) return { error: 'Hosting spend query failed: empty response' };
-  if (result?.isError) return { error: `Hosting spend query failed: ${shorten(text)}` };
+  if (!text) return failed('empty response');
+  if (result?.isError) return failed(text);
 
   let parsed: any;
   try {
     parsed = JSON.parse(text);
   } catch {
-    return { error: `Hosting spend query failed: ${shorten(text)}` };
+    return failed(text);
   }
 
-  if (parsed?.status !== 'success') {
-    return {
-      error: `Hosting spend query failed: ${shorten(asMessage(parsed?.error) ?? 'unknown error')}`,
-    };
-  }
+  if (parsed?.status !== 'success') return failed(asMessage(parsed?.error) ?? 'unknown error');
 
   const series: unknown[] = Array.isArray(parsed?.data?.result) ? parsed.data.result : [];
   return {
@@ -318,6 +323,85 @@ export function parseVmVector(result: any): QueryResult<VectorSample> {
       value: toNumber(Array.isArray(entry?.value) ? entry.value[1] : undefined),
     })),
   };
+}
+
+export type HostingFreshness =
+  | { state: 'fresh'; lastSuccessAt: Date }
+  | { state: 'stale'; lastSuccessAt: Date | null }
+  | { state: 'unknown'; error: string };
+
+function parseHostingLastSuccess(
+  result: QueryResult<VectorSample>
+): { lastSuccessAt: Date | null } | { error: string } {
+  if ('error' in result) return { error: result.error };
+  const seconds = result.rows[0]?.value ?? 0;
+  return { lastSuccessAt: seconds > 0 ? new Date(seconds * 1000) : null };
+}
+
+export function isHostingDataStale(lastSuccessAt: Date | null, now = new Date()): boolean {
+  if (!lastSuccessAt) return true;
+  return now.getTime() - lastSuccessAt.getTime() > HOSTING_STALE_AFTER_HOURS * 60 * 60 * 1000;
+}
+
+export function checkHostingFreshness(
+  result: QueryResult<VectorSample>,
+  now = new Date()
+): HostingFreshness {
+  const parsed = parseHostingLastSuccess(result);
+  if ('error' in parsed) return { state: 'unknown', error: parsed.error };
+  if (!parsed.lastSuccessAt || isHostingDataStale(parsed.lastSuccessAt, now)) {
+    return { state: 'stale', lastSuccessAt: parsed.lastSuccessAt };
+  }
+  return { state: 'fresh', lastSuccessAt: parsed.lastSuccessAt };
+}
+
+function lastRunText(lastSuccessAt: Date | null): string {
+  return lastSuccessAt
+    ? `the hosting cost exporter last succeeded at ${lastSuccessAt.toISOString()}`
+    : `there is no record of a successful hosting cost exporter run in the last ${HOSTING_FRESHNESS_WINDOW_DAYS} days`;
+}
+
+function hostingStaleNote(lastSuccessAt: Date | null): string {
+  return `Hosting data may be out of date or incomplete: ${lastRunText(lastSuccessAt)}. Check the dashboard.`;
+}
+
+const HOSTING_FRESHNESS_UNKNOWN_NOTE =
+  'Could not check whether hosting data is up to date. Check the dashboard.';
+
+function freshnessFields(freshness: HostingFreshness) {
+  if (freshness.state === 'stale') {
+    return { stale: true, lastSuccessfulRun: freshness.lastSuccessAt?.toISOString() ?? null };
+  }
+  if (freshness.state === 'unknown') {
+    return { freshnessUnknown: true, freshnessError: freshness.error };
+  }
+  return {};
+}
+
+function hostingSpendNote(freshness: HostingFreshness, month: string, empty: boolean) {
+  if (freshness.state === 'fresh') {
+    return empty ? `No hosting invoice lines recorded for ${month} yet.` : undefined;
+  }
+  if (freshness.state === 'stale') {
+    const note = hostingStaleNote(freshness.lastSuccessAt);
+    return empty
+      ? `No hosting data was returned for ${month}. This does not mean hosting cost nothing. ${note}`
+      : note;
+  }
+  return empty
+    ? `No hosting data was returned for ${month}, and it could not be checked whether hosting data is up to date, so this may be missing data rather than no invoice lines. Check the dashboard.`
+    : HOSTING_FRESHNESS_UNKNOWN_NOTE;
+}
+
+function hostingTrendBasis(freshness: HostingFreshness): string {
+  if (freshness.state === 'fresh') {
+    return `${HOSTING_BASIS} A null hosting entry means no invoice lines are recorded for that month.`;
+  }
+  const reason =
+    freshness.state === 'stale'
+      ? hostingStaleNote(freshness.lastSuccessAt)
+      : HOSTING_FRESHNESS_UNKNOWN_NOTE;
+  return `${HOSTING_BASIS} ${reason} A null hosting entry may mean missing data, not that no invoice lines exist.`;
 }
 
 export function providerDisplayName(provider: string): string {
@@ -442,8 +526,11 @@ function buildSpendTools(config: SpendConfig) {
       })
     );
 
-  const queryVm = async (query: string) =>
-    parseVmVector(await callMcpTool('victoria-metrics-mcp-server__query', { query }));
+  const queryVm = async (query: string, label?: string) =>
+    parseVmVector(await callMcpTool('victoria-metrics-mcp-server__query', { query }), label);
+
+  const queryHostingFreshness = async () =>
+    checkHostingFreshness(await queryVm(HOSTING_FRESHNESS_QUERY, 'Hosting freshness query'));
 
   return {
     getGcpSpend: tool({
@@ -552,7 +639,10 @@ function buildSpendTools(config: SpendConfig) {
       execute: async ({ month: input }: { month?: string }) => {
         const month = input ?? currentPacificMonth();
         const dashboardUrl = dashboards.hosting(month);
-        const result = await queryVm(buildHostingMonthQuery(month));
+        const [result, freshness] = await Promise.all([
+          queryVm(buildHostingMonthQuery(month)),
+          queryHostingFreshness(),
+        ]);
         if ('error' in result) return { month, error: result.error, dashboardUrl };
 
         const providers: HostingProviderAmount[] = result.rows
@@ -562,21 +652,17 @@ function buildSpendTools(config: SpendConfig) {
             amount: round2(row.value),
           }))
           .sort((a, b) => b.amount - a.amount);
-
-        if (!providers.length) {
-          return {
-            month,
-            providers,
-            note: `No hosting invoice lines recorded for ${month} yet.`,
-            basis: HOSTING_BASIS,
-            dashboardUrl,
-          };
-        }
+        const empty = !providers.length;
+        const note = hostingSpendNote(freshness, month, empty);
 
         return {
           month,
           providers,
-          total: round2(providers.reduce((sum, provider) => sum + provider.amount, 0)),
+          ...(empty
+            ? {}
+            : { total: round2(providers.reduce((sum, provider) => sum + provider.amount, 0)) }),
+          ...freshnessFields(freshness),
+          ...(note ? { note } : {}),
           basis: HOSTING_BASIS,
           dashboardUrl,
         };
@@ -598,9 +684,10 @@ function buildSpendTools(config: SpendConfig) {
       }),
       execute: async ({ months: count }: { months: number }) => {
         const months = completedMonths(count);
-        const [gcpResult, hostingResult] = await Promise.all([
+        const [gcpResult, hostingResult, freshness] = await Promise.all([
           queryBigQuery(buildGcpTrendSql(config.table, count)),
           queryVm(HOSTING_TREND_QUERY),
+          queryHostingFreshness(),
         ]);
 
         const gcp =
@@ -627,8 +714,9 @@ function buildSpendTools(config: SpendConfig) {
           months: mergeTrend(months, gcp, hosting),
           basis: {
             gcp: `${GCP_BASIS} Completed invoice months only; a month marked final: false can still move. A null Google Cloud figure means no billing data is recorded for that month, or gcpError says why it could not be read.`,
-            hosting: `${HOSTING_BASIS} A null hosting entry means no invoice lines are recorded for that month.`,
+            hosting: hostingTrendBasis(freshness),
           },
+          ...freshnessFields(freshness),
           ...('error' in gcpResult ? { gcpError: gcpResult.error } : {}),
           ...('error' in hostingResult ? { hostingError: hostingResult.error } : {}),
           dashboardUrl: dashboards.overview(),

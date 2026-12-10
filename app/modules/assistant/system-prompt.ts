@@ -197,6 +197,7 @@ const SPEND_SYSTEM_PROMPT = [
   '- Always say which Google Cloud figure you quote (before or after credits) and whether the month is final (`final`), using the `basis` text. A breakdown lists only the top items: give the `other` remainder and the `total`, never present the top items as everything.',
   '- Link the `dashboardUrl` from the result. For anything these tools cannot answer, point to the dashboard instead of writing a query.',
   '- If a spend tool returns an error or a note, say so and repeat it; do not estimate spend.',
+  '- If a spend tool returns `stale` or `freshnessUnknown`, say the hosting figures may be out of date or incomplete; never present them as final, and never read missing hosting data as zero cost.',
 ].join('\n');
 
 export function buildSystemPrompt(clientOs?: string): SystemModelMessage[] {

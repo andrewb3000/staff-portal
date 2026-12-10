@@ -40,5 +40,6 @@ describe('buildSystemPrompt', () => {
     expect(messages[1].content).toContain('## Infrastructure spend tools');
     expect(messages[1].content).toContain('`getGcpSpend`');
     expect(messages[1].content).toContain('Never use `queryClusterMetrics`');
+    expect(messages[1].content).toMatch(/`stale` or `freshnessUnknown`.*may be out of date/);
   });
 });
